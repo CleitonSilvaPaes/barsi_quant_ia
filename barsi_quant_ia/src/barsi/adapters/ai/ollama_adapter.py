@@ -58,7 +58,7 @@ Análise: [Sua análise crítica em 2 frases]
 
         start_time = time.time()
         try:
-            async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=self.timeout_sec) as client:
                 resp = await client.post(f"{self.base_url}/api/generate", json=payload)
                 resp.raise_for_status()
                 data = resp.json()

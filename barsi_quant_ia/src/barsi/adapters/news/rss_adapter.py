@@ -23,7 +23,7 @@ class GoogleNewsRSSAdapter(NewsPort):
         try:
             @network_retry
             async def _fetch():
-                async with httpx.AsyncClient(timeout=self.timeout_sec, headers=headers) as client:
+                async with httpx.AsyncClient(trust_env=False, timeout=self.timeout_sec, headers=headers) as client:
                     resp = await client.get(url)
                     resp.raise_for_status()
                     return resp.text

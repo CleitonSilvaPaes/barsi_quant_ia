@@ -311,7 +311,7 @@ async def google_callback(request: Request, code: Optional[str] = None, state: O
         "grant_type": "authorization_code",
     }
     try:
-        async with httpx.AsyncClient(timeout=10.0) as client:
+        async with httpx.AsyncClient(trust_env=False, timeout=10.0) as client:
             token_resp = await client.post(token_url, data=token_data)
             if token_resp.status_code != 200:
                 logger.error("google_oauth_token_exchange_failed", status=token_resp.status_code, body=token_resp.text)

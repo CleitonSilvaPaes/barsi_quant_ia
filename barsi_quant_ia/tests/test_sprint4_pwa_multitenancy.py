@@ -71,8 +71,9 @@ def test_pwa_icons_exist():
 def test_pwa_icons_are_tracked_in_git():
     """Garante que os ícones PWA (SVG e PNG) estão devidamente rastreados pelo git."""
     import subprocess
+    repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
     result = subprocess.run(
-        ["git", "ls-files", "barsi_quant_ia/src/barsi/api/static/icons/"],
+        ["git", "-C", repo_root, "ls-files", "barsi_quant_ia/src/barsi/api/static/icons/"],
         capture_output=True,
         text=True,
         check=False

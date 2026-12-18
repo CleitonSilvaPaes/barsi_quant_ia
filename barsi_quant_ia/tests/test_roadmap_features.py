@@ -20,6 +20,17 @@ from barsi.config import settings
 
 client = TestClient(app)
 
+def _mes_offset(n):
+    """Mes YYYY-MM deslocado de n meses do mes corrente (testes sem bomba-relogio)."""
+    hoje = datetime.now()
+    total = hoje.year * 12 + (hoje.month - 1) + n
+    return f"{total // 12:04d}-{total % 12 + 1:02d}"
+
+
+def _mes_atual():
+    return _mes_offset(0)
+
+
 def test_position_custo_medio_and_yield_on_cost():
     """Valida cálculo de Yield on Cost: (div_proj / custo_medio) * 100."""
     p = Position(
@@ -1177,7 +1188,7 @@ def test_reconcile_ofx_to_positions_liquidation_and_direct_buy(tmp_path):
             self.detalhes_ativos = detalhes
 
     resumos = {
-        "2026-11": DummyResumo({
+        _mes_atual(): DummyResumo({
             "BBAS3": 504.0,     # Ordem em aberto de 18 cotas liquidada: (100*25 + 504) / 118 = 25.46
             "MXRF11": 311.95,   # Ordem em aberto de 35 cotas liquidada: (310*10 + 311.95) / 345 = 9.89
             "CPLE6": 200.0,     # Compra direta: 200 // 10.0 = 20 novas cotas: (300*9 + 200) / 320 = 9.06
@@ -1232,7 +1243,7 @@ def test_api_extratos_returns_reconciliation_count(tmp_path, monkeypatch):
 
     # Mock do parser para simular retorno com BBAS3
     mock_resumo = ResumoExtratoMes(
-        mes_ano="2026-11",
+        mes_ano=_mes_atual(),
         detalhes_ativos={"BBAS3": 504.0},
         compras_acoes_barsi=504.0,
         total_investimentos=504.0
@@ -1240,7 +1251,7 @@ def test_api_extratos_returns_reconciliation_count(tmp_path, monkeypatch):
 
     monkeypatch.setattr(
         "barsi.services.ofx_service.OFXParserService.processar_diretorio_extratos",
-        lambda d: {"2026-11": mock_resumo}
+        lambda d: {_mes_atual(): mock_resumo}
     )
 
     # Mock de sheets para evitar chamada de rede
@@ -1275,7 +1286,7 @@ def test_reconcile_ofx_to_positions_is_idempotent(tmp_path):
     class DummyResumo:
         detalhes_ativos = {"BBAS3": 504.0}
 
-    resumos = {"2026-11": DummyResumo()}
+    resumos = {_mes_atual(): DummyResumo()}
 
     r1 = repo.reconcile_ofx_to_positions(resumos)
     assert r1 == 1
@@ -1301,7 +1312,7 @@ def test_reconcile_fallback_keeps_history_when_custo_medio_zero(tmp_path):
     class DummyResumo:
         detalhes_ativos = {"BBAS3": 400.0}
 
-    repo.reconcile_ofx_to_positions({"2026-11": DummyResumo()})
+    repo.reconcile_ofx_to_positions({_mes_atual(): DummyResumo()})
     p = {x.ticker: x for x in repo.load_positions()}["BBAS3"]
 
     # (100 * 28.0 + 400.0) / 118 = 3200 / 118 = 27.12
@@ -1317,10 +1328,10 @@ def test_reconcile_uses_fitid_as_canonical_key(tmp_path):
         Position(ticker="BBAS3", row_index=1, qtd_antes=100, qtd_aporte=0, preco_atual=28.0, custo_medio=25.0),
     ])
 
-    tx1 = Transacao(id_transacao="fit-001", tipo="DEBIT", data="2026-11-06",
+    tx1 = Transacao(id_transacao="fit-001", tipo="DEBIT", data=f"{_mes_atual()}-06",
                     valor=-300.0, descricao="Compra BBAS3", categoria="Aporte Ações/FIIs",
                     ticker_relacionado="BBAS3")
-    tx2 = Transacao(id_transacao="fit-002", tipo="DEBIT", data="2026-11-06",
+    tx2 = Transacao(id_transacao="fit-002", tipo="DEBIT", data=f"{_mes_atual()}-06",
                     valor=-200.0, descricao="Compra BBAS3", categoria="Aporte Ações/FIIs",
                     ticker_relacionado="BBAS3")
 
@@ -1328,7 +1339,7 @@ def test_reconcile_uses_fitid_as_canonical_key(tmp_path):
         detalhes_ativos = {"BBAS3": 500.0}
         transacoes = [tx1, tx2]
 
-    resumos = {"2026-11": DummyResumo()}
+    resumos = {_mes_atual(): DummyResumo()}
 
     # 1ª execução
     r1 = repo.reconcile_ofx_to_positions(resumos)
@@ -1357,25 +1368,25 @@ def test_reconcile_applies_new_fitid_in_same_month(tmp_path):
         Position(ticker="BBAS3", row_index=1, qtd_antes=100, qtd_aporte=0, preco_atual=28.0, custo_medio=25.0),
     ])
 
-    tx1 = Transacao(id_transacao="fit-001", tipo="DEBIT", data="2026-11-06",
+    tx1 = Transacao(id_transacao="fit-001", tipo="DEBIT", data=f"{_mes_atual()}-06",
                     valor=-300.0, descricao="Compra", categoria="Aporte Ações/FIIs",
                     ticker_relacionado="BBAS3")
     class R1:
         detalhes_ativos = {"BBAS3": 300.0}
         transacoes = [tx1]
 
-    repo.reconcile_ofx_to_positions({"2026-11": R1()})
+    repo.reconcile_ofx_to_positions({_mes_atual(): R1()})
     assert {p.ticker: p for p in repo.load_positions()}["BBAS3"].qtd_antes == 110  # 100 + int(300/28)
 
     # Chega OFX complementar com FITID novo
-    tx2 = Transacao(id_transacao="fit-999", tipo="DEBIT", data="2026-11-20",
+    tx2 = Transacao(id_transacao="fit-999", tipo="DEBIT", data=f"{_mes_atual()}-20",
                     valor=-140.0, descricao="Compra", categoria="Aporte Ações/FIIs",
                     ticker_relacionado="BBAS3")
     class R2:
         detalhes_ativos = {"BBAS3": 140.0}
         transacoes = [tx2]
 
-    r = repo.reconcile_ofx_to_positions({"2026-11": R2()})
+    r = repo.reconcile_ofx_to_positions({_mes_atual(): R2()})
     assert r == 1
     # 110 + int(140/28) = 110 + 5 = 115
     assert {p.ticker: p for p in repo.load_positions()}["BBAS3"].qtd_antes == 115
@@ -1396,7 +1407,7 @@ def test_reconcile_ignores_historical_direct_buys_prior_to_current_month(tmp_pat
         detalhes_ativos = {"KNCR11": 1500.0}
         transacoes = [tx_old]
 
-    res = repo.reconcile_ofx_to_positions({"2026-05": ROld(), "2026-11": ROld()})
+    res = repo.reconcile_ofx_to_positions({_mes_offset(-6): ROld(), _mes_atual(): ROld()})
     # Como as transações são de 2026-05 e o mês corrente é 2026-11, não deve somar em qtd_antes
     reloaded = {p.ticker: p for p in repo.load_positions()}["KNCR11"]
     assert reloaded.qtd_antes == 15
@@ -1412,17 +1423,17 @@ def test_reconcile_net_value_excludes_refunds(tmp_path):
                  preco_atual=28.0, custo_medio=25.0),
     ])
 
-    tx_buy = Transacao(id_transacao="fit-001", tipo="DEBIT", data="2026-11-06",
+    tx_buy = Transacao(id_transacao="fit-001", tipo="DEBIT", data=f"{_mes_atual()}-06",
                        valor=-312.40, descricao="Compra BBAS3", categoria="Aporte Ações/FIIs",
                        ticker_relacionado="BBAS3")
-    tx_refund = Transacao(id_transacao="fit-002", tipo="CREDIT", data="2026-11-06",
+    tx_refund = Transacao(id_transacao="fit-002", tipo="CREDIT", data=f"{_mes_atual()}-06",
                           valor=+12.40, descricao="Refund BBAS3", categoria="Aporte Ações/FIIs",
                           ticker_relacionado="BBAS3")
     class R:
         detalhes_ativos = {"BBAS3": 300.0}
         transacoes = [tx_buy, tx_refund]
 
-    repo.reconcile_ofx_to_positions({"2026-11": R()})
+    repo.reconcile_ofx_to_positions({_mes_atual(): R()})
     p = {x.ticker: x for x in repo.load_positions()}["BBAS3"]
 
     # Com signed net buy: 312.40 - 12.40 = 300.00 -> 300 // 28 = 10 cotas (100 + 10 = 110)
@@ -1431,7 +1442,7 @@ def test_reconcile_net_value_excludes_refunds(tmp_path):
 
 
 def test_reconcile_processes_previous_month_if_explicitly_targeted(tmp_path):
-    """Se o usuário definir target_month='2026-11', deve processar nov/26 mesmo com lotes contendo meses posteriores."""
+    """Se o usuário definir target_month=_mes_atual(), deve processar nov/26 mesmo com lotes contendo meses posteriores."""
     from barsi.services.ofx_service import Transacao
     repo = BudgetRepository(str(tmp_path / "target_batch.db"))
     repo.save_positions([
@@ -1439,7 +1450,7 @@ def test_reconcile_processes_previous_month_if_explicitly_targeted(tmp_path):
                  preco_atual=28.0, custo_medio=25.0),
     ])
 
-    tx_nov = Transacao(id_transacao="fit-nov-01", tipo="DEBIT", data="2026-11-06",
+    tx_nov = Transacao(id_transacao="fit-nov-01", tipo="DEBIT", data=f"{_mes_atual()}-06",
                        valor=-500.0, descricao="Compra nov", categoria="Aporte Ações/FIIs",
                        ticker_relacionado="BBAS3")
     class RNov:
@@ -1451,16 +1462,16 @@ def test_reconcile_processes_previous_month_if_explicitly_targeted(tmp_path):
         transacoes = []
 
     # Sem target_month explícito quando há mês 2026-12 no lote: 2026-11 é considerado anterior
-    repo.reconcile_ofx_to_positions({"2026-11": RNov(), "2026-12": RDez()})
+    repo.reconcile_ofx_to_positions({_mes_atual(): RNov(), _mes_offset(1): RDez()})
     assert {x.ticker: x for x in repo.load_positions()}["BBAS3"].qtd_antes == 100
 
-    # Com target_month='2026-11' explícito: processa a transação de nov
+    # Com target_month=_mes_atual() explícito: processa a transação de nov
     repo2 = BudgetRepository(str(tmp_path / "target_batch2.db"))
     repo2.save_positions([
         Position(ticker="BBAS3", row_index=1, qtd_antes=100, qtd_aporte=0,
                  preco_atual=28.0, custo_medio=25.0),
     ])
-    repo2.reconcile_ofx_to_positions({"2026-11": RNov(), "2026-12": RDez()}, target_month="2026-11")
+    repo2.reconcile_ofx_to_positions({_mes_atual(): RNov(), _mes_offset(1): RDez()}, target_month=_mes_atual())
     assert {x.ticker: x for x in repo2.load_positions()}["BBAS3"].qtd_antes == 117  # 100 + int(500/28)
 
 
@@ -1473,7 +1484,7 @@ def test_reconcile_skips_old_batch_when_current_month_missing(tmp_path):
                  preco_atual=28.0, custo_medio=25.0),
     ])
 
-    tx_old = Transacao(id_transacao="fit-old-01", tipo="DEBIT", data="2026-10-15",
+    tx_old = Transacao(id_transacao="fit-old-01", tipo="DEBIT", data=f"{_mes_offset(-1)}-15",
                        valor=-500.0, descricao="Compra passada", categoria="Aporte Ações/FIIs",
                        ticker_relacionado="BBAS3")
     class R:
@@ -1482,7 +1493,7 @@ def test_reconcile_skips_old_batch_when_current_month_missing(tmp_path):
 
     # Sem target_month, o mês corrente (2026-11) é considerado o limite
     # Transação de 2026-10 é ignorada (não infla qtd_antes)
-    repo.reconcile_ofx_to_positions({"2026-10": R()})
+    repo.reconcile_ofx_to_positions({_mes_offset(-1): R()})
     p = {x.ticker: x for x in repo.load_positions()}["BBAS3"]
     assert p.qtd_antes == 100
 

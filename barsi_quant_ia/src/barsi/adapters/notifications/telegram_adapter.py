@@ -41,7 +41,7 @@ class TelegramNotifier(NotificationsPort):
         }
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=self.timeout_sec) as client:
                 resp = await client.post(self.url, json=payload)
                 if resp.status_code == 200:
                     logger.info("telegram_notification_sent", title=title, level=level)
@@ -79,7 +79,7 @@ class TelegramNotifier(NotificationsPort):
         files = {"document": (filename, content, mime)}
 
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=30.0) as client:
                 resp = await client.post(doc_url, data=data, files=files)
                 if resp.status_code == 200:
                     logger.info("telegram_document_sent", filename=filename)
@@ -111,7 +111,7 @@ class TelegramNotifier(NotificationsPort):
         files = {"photo": (filename, content, "image/png")}
 
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=30.0) as client:
                 resp = await client.post(photo_url, data=data, files=files)
                 if resp.status_code == 200:
                     logger.info("telegram_photo_sent", filename=filename)

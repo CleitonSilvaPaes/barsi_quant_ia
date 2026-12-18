@@ -50,7 +50,7 @@ class WhatsAppCallMeBotNotifier(NotificationsPort):
         }
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=self.timeout_sec) as client:
                 resp = await client.get(self.base_url, params=params)
                 if resp.status_code == 200:
                     logger.info("whatsapp_callmebot_sent", title=title, level=level)
@@ -109,7 +109,7 @@ class WhatsAppEvolutionNotifier(NotificationsPort):
         }
 
         try:
-            async with httpx.AsyncClient(timeout=self.timeout_sec) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=self.timeout_sec) as client:
                 resp = await client.post(url, json=payload, headers=headers)
                 if resp.status_code in (200, 201):
                     logger.info("whatsapp_evolution_sent", title=title, level=level)
