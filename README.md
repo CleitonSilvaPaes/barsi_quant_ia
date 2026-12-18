@@ -27,7 +27,7 @@ Consulte a documentação completa do projeto em:
 .\.venv\Scripts\Activate.ps1   # Windows
 # source .venv/bin/activate    # Linux/Mac
 
-# 2. Executar suíte de testes com cobertura (108 testes)
+# 2. Executar suíte de testes com cobertura
 pytest barsi_quant_ia/tests/ -v --cov=barsi --cov-fail-under=40
 
 # 3. Rodar ciclo diário quantitativo

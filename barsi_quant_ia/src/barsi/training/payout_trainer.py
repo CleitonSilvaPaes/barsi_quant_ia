@@ -162,7 +162,12 @@ def train_and_export_payout_model(
     intercept = round(float(model.intercept_[0]), 4)
 
     metrics = {
+        # Metricas calculadas NOS dados de treino: nao medem generalizacao.
+        # Validacao fora da amostra (walk-forward) e trabalho futuro.
         "accuracy": round(acc, 4),
+        "train_accuracy": round(acc, 4),
+        "train_log_loss": round(loss, 4),
+        "evaluation_scope": "train_only_not_generalization",
         "log_loss": round(loss, 4),
         "n_samples": int(len(X)),
         "rlhf_samples": int(rlhf_count),

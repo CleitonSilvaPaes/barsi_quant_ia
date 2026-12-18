@@ -2,6 +2,7 @@
 import os
 import re
 import math
+import unicodedata
 from typing import Dict, List, Tuple, Optional, Any
 from barsi.domain.models import Position, AcaoBarsi, InsightResult
 from barsi.domain.tiny_mlp import TinyMLP
@@ -31,8 +32,14 @@ class SentimentNLPNeuralNet:
             "risco": -1.0, "divida": -0.9, "pressao": -0.8, "adiamento": -1.0
         }
 
+    # Negacoes que invertem o peso da palavra seguinte (janela de 2 tokens).
+    _NEGATIONS = {"nao", "nunca", "jamais", "sem", "nem"}
+
     def _tokenize(self, text: str) -> List[str]:
-        clean = re.sub(r"[^\w\s]", " ", text.lower())
+        # Normaliza acentos (prejuizo == prejuízo) como em early_warning.py.
+        nfkd = unicodedata.normalize("NFKD", text.lower())
+        sem_acento = "".join(c for c in nfkd if not unicodedata.combining(c))
+        clean = re.sub(r"[^\w\s]", " ", sem_acento)
         return [w for w in clean.split() if len(w) > 2]
 
     def predict_sentiment(self, text: str) -> Tuple[float, str]:
@@ -47,12 +54,17 @@ class SentimentNLPNeuralNet:
         if not tokens:
             return 0.0, "NEUTRO"
 
-        # Camada 1: Projeção de Embedding
+        # Soma lexico ponderada, com inversao por negacao proxima:
+        # "nao houve corte de dividendos" nao deve pontuar como corte.
         score_sum = 0.0
         matches = 0
-        for t in tokens:
+        for idx, t in enumerate(tokens):
             if t in self.lexicon_weights:
-                score_sum += self.lexicon_weights[t]
+                peso = self.lexicon_weights[t]
+                janela = tokens[max(0, idx - 2):idx]
+                if any(w in self._NEGATIONS for w in janela):
+                    peso = -peso
+                score_sum += peso
                 matches += 1
 
         if matches == 0:
