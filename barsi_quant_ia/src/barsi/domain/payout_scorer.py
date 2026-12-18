@@ -41,10 +41,15 @@ def extract_position_features(posicao: Position, extras: Optional[Dict[str, Any]
     div_proj = float(posicao.div_proj or 0.0)
     preco = max(float(posicao.preco_atual or 1.0), 0.01)
     margem = float(posicao.margem_seguranca or 0.0)
-    lucro_estimado = max(float(extras.get("lucro_estimado", 1.0)), 0.01)
-
-    # 1. Payout ratio normalizado
-    f_payout = min(div_proj * 4.0 / lucro_estimado, 2.0) / 2.0
+    # 1. Payout ratio = dividendo projetado / lucro por acao estimado.
+    # Sem lucro informado, usa valor neutro (0.60) em vez de saturar em 1.0:
+    # o default anterior (lucro=1.0 e fator x4) saturava qualquer
+    # div_proj acima de R$ 0,50, apagando a informacao da feature.
+    if "lucro_estimado" in extras:
+        lucro_estimado = max(float(extras["lucro_estimado"]), 0.01)
+        f_payout = min(max(div_proj / lucro_estimado, 0.0), 1.5) / 1.5
+    else:
+        f_payout = 0.60 / 1.5
     # 2. Dividend Yield projetado normalizado (base 15% a.a.)
     f_dy = min(div_proj / preco, 0.15) / 0.15
     # 3. Inverso da Dívida Líquida / EBITDA (quanto menor a dívida, maior o score)

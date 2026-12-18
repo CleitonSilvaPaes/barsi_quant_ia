@@ -149,7 +149,7 @@ A suíte de testes utiliza `pytest` com asserções estritas, isolamento via `tm
 pytest tests/ -v --cov=barsi --cov-fail-under=40
 ```
 
-- **Total de Testes**: 91 testes automatizados (100% passando).
+- **Total de Testes**: suíte em evolução (rode `pytest --collect-only -q` para a contagem atual; testes e2e exigem `playwright install`).
 - **Cobertura de Código**: > 61% (superando o gate do CI).
 - **Isolamento**: Testes de endpoints, repositórios e serviços rodam de forma independente e determinística.
 
@@ -287,6 +287,6 @@ A suíte de testes utiliza `pytest` com asserções estritas, isolamento via `tm
 pytest barsi_quant_ia/tests/ -v --cov=barsi --cov-fail-under=40
 ```
 
-- **Total de Testes**: 108 testes automatizados (100% passando).
+- **Total de Testes**: suíte em evolução (rode `pytest --collect-only -q` para a contagem atual; testes e2e exigem `playwright install`).
 - **Cobertura de Código**: > 62% (superando amplamente o gate do CI).
 - **Isolamento**: Testes de endpoints, repositórios e serviços rodam de forma independente e determinística.

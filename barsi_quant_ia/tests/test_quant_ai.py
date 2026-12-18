@@ -60,3 +60,16 @@ def test_gerar_insight_quant_avancado_integrado():
     assert "Diretriz RL" in res.insight
     assert res.acao_sugerida == AcaoBarsi.ACUMULAR
 
+
+
+def test_nlp_sentiment_acentos_e_negacao():
+    nlp = SentimentNLPNeuralNet()
+    # Acentos nao podem impedir o casamento com o lexico.
+    score_acento, _ = nlp.predict_sentiment("Empresa registra prejuízo e suspensão de proventos")
+    score_sem_acento, _ = nlp.predict_sentiment("Empresa registra prejuizo e suspensao de proventos")
+    assert score_acento == score_sem_acento
+    assert score_acento < 0
+    # Negacao inverte o sinal: "nao houve corte" nao e noticia de corte.
+    score_corte, _ = nlp.predict_sentiment("Houve corte de dividendos")
+    score_sem_corte, _ = nlp.predict_sentiment("Nao houve corte de dividendos")
+    assert score_corte < 0 < score_sem_corte

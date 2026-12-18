@@ -423,3 +423,14 @@ def test_payout_feature_map_js_alignment_with_backend():
 
 
 
+
+
+def test_payout_feature_nao_satura_sem_lucro(sample_position_bbas3):
+    """Sem lucro informado, payout e neutro (nao satura em 1.0)."""
+    feats = extract_position_features(sample_position_bbas3, extras={"perenidade": 0.95})
+    assert feats[0] == pytest.approx(0.60 / 1.5)
+    # Com lucro informado, payout = div_proj / lucro, normalizado por 1.5.
+    feats2 = extract_position_features(
+        sample_position_bbas3, extras={"perenidade": 0.95, "lucro_estimado": 5.0}
+    )
+    assert feats2[0] == pytest.approx((2.85 / 5.0) / 1.5)
