@@ -51,7 +51,7 @@ async def send_telegram_message(bot_token: str, chat_id: str, reply_text: str):
         return
     url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
     try:
-        async with httpx.AsyncClient(timeout=8.0) as client:
+        async with httpx.AsyncClient(trust_env=False, timeout=8.0) as client:
             await client.post(url, json={
                 "chat_id": chat_id,
                 "text": reply_text,
@@ -110,7 +110,7 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
 
         file_id = document.get("file_id")
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(trust_env=False, timeout=30.0) as client:
                 r1 = await client.get(
                     f"https://api.telegram.org/bot{bot_token}/getFile",
                     params={"file_id": file_id}

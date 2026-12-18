@@ -27,7 +27,7 @@ class BrapiAdapter(MarketDataPort):
         try:
             @network_retry
             async def _fetch():
-                async with httpx.AsyncClient(timeout=6.0) as client:
+                async with httpx.AsyncClient(trust_env=False, timeout=6.0) as client:
                     resp = await client.get(url, params=params)
                     resp.raise_for_status()
                     return resp.json()
@@ -58,7 +58,7 @@ class BrapiAdapter(MarketDataPort):
         try:
             @network_retry
             async def _fetch():
-                async with httpx.AsyncClient(timeout=8.0) as client:
+                async with httpx.AsyncClient(trust_env=False, timeout=8.0) as client:
                     resp = await client.get(url, params=params)
                     resp.raise_for_status()
                     return resp.json()
