@@ -73,8 +73,15 @@ def sugerir_alocacao(
     restante = float(orcamento)
     gasto_setor: Dict[str, float] = {}
     sugestoes: List[Dict[str, Any]] = []
-    # Duas passadas: a segunda redistribui sobras de cotas inteiras.
-    for _ in range(2):
+    # Alvo proporcional ao score (com tetos), nao guloso: o guloso enchia
+    # os primeiros ate o teto e deixava elegiveis bons com zero.
+    soma_scores = sum(c["_score"] for c in ranqueados) or 1.0
+    for c in ranqueados:
+        c["_alvo"] = min(orcamento * c["_score"] / soma_scores,
+                         orcamento * max_por_ativo)
+    # Passadas: 1) alvo proporcional; 2) redistribui sobras de cotas
+    # inteiras/tetos entre quem ainda cabe.
+    for passada in range(2):
         for c in ranqueados:
             if restante <= 0:
                 break
@@ -84,7 +91,8 @@ def sugerir_alocacao(
             teto_setor = orcamento * max_por_setor - gasto_setor.get(setor, 0.0)
             ja = next((s for s in sugestoes if s["ticker"] == c["ticker"]), None)
             ja_gasto = ja["valor"] if ja else 0.0
-            disponivel = min(restante, teto_ativo - ja_gasto, teto_setor)
+            limite = c["_alvo"] if passada == 0 else teto_ativo
+            disponivel = min(restante, limite - ja_gasto, teto_setor)
             cotas = int(disponivel // preco)
             if cotas <= 0:
                 continue
