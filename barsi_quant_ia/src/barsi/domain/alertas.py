@@ -75,7 +75,7 @@ def avaliar_alertas(
                            if inicio < date.fromisoformat(str(d["data"])[:10]) <= fim)
             ultimos = soma(hoje - timedelta(days=365), hoje)
             anteriores = soma(hoje - timedelta(days=730), hoje - timedelta(days=365))
-            if anteriores > 0 and ultimos < 0.8 * anteriores:
+            if anteriores >= 10.0 and ultimos < 0.8 * anteriores:
                 alertas.append(Alerta(
                     ticker, "queda_proventos", "GRAVE",
                     f"Proventos de {ticker} cairam de R$ {anteriores:.2f} para "
