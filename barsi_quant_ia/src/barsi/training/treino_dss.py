@@ -125,7 +125,8 @@ def treinar_e_validar() -> Dict[str, Any]:
             "coef": [round(float(c), 6) for c in modelo.coef_[0]],
             "intercept": round(float(modelo.intercept_[0]), 6),
             "features": ["payout", "dy", "divida", "roe", "perenidade",
-                         "anos_pagando", "tendencia", "regularidade"],
+                         "anos_pagando", "tendencia", "regularidade",
+                         "preco_tendencia", "volatilidade", "sem_corte"],
         }
     return resultado
 

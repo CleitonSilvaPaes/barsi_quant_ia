@@ -148,12 +148,48 @@ def build_samples(
                      if as_of - timedelta(days=horizonte_dias) < _parse(d["data"]) <= as_of}
             f_regularidade = min(len(meses) / 12.0, 1.0)
 
+            # Preco: tendencia 12m e volatilidade dos snapshots mensais
+            # conhecidos ate as_of (fundamentos com campo preco).
+            precos = sorted(
+                (_parse(f["data"]), float(f["preco"]))
+                for f in por_ticker_fund.get(ticker, [])
+                if f.get("preco") and _parse(f["data"]) <= as_of)
+            if len(precos) >= 13:
+                p_atual = precos[-1][1]
+                p_12m = precos[-13][1]
+                f_preco_tendencia = min(max(p_atual / p_12m, 0.0), 2.0) / 2.0 if p_12m else 0.5
+                retornos = [precos[i][1] / precos[i - 1][1] - 1.0
+                            for i in range(max(1, len(precos) - 12), len(precos))
+                            if precos[i - 1][1] > 0]
+                if retornos:
+                    media = sum(retornos) / len(retornos)
+                    var = sum((r - media) ** 2 for r in retornos) / len(retornos)
+                    f_volatilidade = 1.0 / (1.0 + (var ** 0.5) * 10.0)
+                else:
+                    f_volatilidade = 0.5
+            else:
+                f_preco_tendencia = 0.5
+                f_volatilidade = 0.5
+
+            # Historico de corte: ja cortou >20% alguma vez no passado?
+            f_sem_corte = 1.0
+            for ano_offset in range(1, 6):
+                fim_janela = as_of - timedelta(days=horizonte_dias * (ano_offset - 1))
+                soma = _soma_proventos(divs, fim_janela - timedelta(days=horizonte_dias), fim_janela)
+                soma_ant = _soma_proventos(
+                    divs, fim_janela - timedelta(days=2 * horizonte_dias),
+                    fim_janela - timedelta(days=horizonte_dias))
+                if soma_ant > 0 and soma < 0.8 * soma_ant:
+                    f_sem_corte = 0.0
+                    break
+
             amostras.append(Sample(
                 ticker=ticker,
                 as_of=as_of,
                 features=[round(f, 4) for f in
                           (f_payout, f_dy, f_debt, f_roe, f_perenidade, f_anos,
-                           f_tendencia, f_regularidade)],
+                           f_tendencia, f_regularidade,
+                           f_preco_tendencia, f_volatilidade, f_sem_corte)],
                 label=label,
                 missing=missing,
             ))
