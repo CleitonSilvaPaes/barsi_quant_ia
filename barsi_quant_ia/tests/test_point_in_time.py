@@ -63,3 +63,23 @@ def test_walk_forward_treino_sempre_antes_do_teste():
     resultado = evaluate_walk_forward(amostras, n_janelas=2)
     assert resultado["evaluation_scope"] == "walk_forward_out_of_sample"
     assert "baseline_accuracy" in resultado and "test_accuracy" in resultado
+
+
+def test_upload_processa_so_arquivo_enviado(tmp_path):
+    """Regressao: upload nao pode reprocessar meses antigos do diretorio."""
+    from barsi.services.ofx_service import OFXParserService
+
+    def ofx(fitid, data, valor):
+        return ("OFXHEADER:100\n<OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKTRANLIST>"
+                f"<STMTTRN><TRNTYPE>DEBIT<DTPOSTED>{data}<TRNAMT>{valor}"
+                f"<FITID>{fitid}<MEMO>Teste {fitid}</STMTTRN>"
+                "</BANKTRANLIST></STMTRS></STMTTRNRS></BANKMSGSRSV1></OFX>")
+
+    antigo = tmp_path / "antigo.ofx"
+    antigo.write_text(ofx("old1", "20260110", "-50.00"))
+    novo = tmp_path / "novo.ofx"
+    novo.write_text(ofx("new1", "20261210", "-70.00"))
+
+    resumos = OFXParserService.processar_diretorio_extratos(
+        str(tmp_path), apenas_arquivos=[str(novo)])
+    assert list(resumos.keys()) == ["2026-12"]

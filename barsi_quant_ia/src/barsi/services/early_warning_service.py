@@ -136,6 +136,14 @@ class EarlyWarningService:
             if t.get("feedback_usuario") == "OK_ANOMALIA":
                 continue
 
+            # Fluxos de investimento conhecidos nao sao anomalia:
+            # aportes, reserva/RDB e proventos sao o comportamento
+            # esperado do metodo, nao gasto incomum.
+            if str(t.get("categoria") or "") in (
+                "Aporte Ações/FIIs", "Reserva / RDB", "Proventos B3",
+            ):
+                continue
+
             detection = detector.detect(t)
             if not detection["is_anomaly"]:
                 continue

@@ -321,6 +321,7 @@ class OFXParserService:
         dir_path: str = "extratos",
         titular_nomes: Optional[List[str]] = None,
         familiar_keywords: Optional[List[str]] = None,
+        apenas_arquivos: Optional[List[str]] = None,
     ) -> Dict[str, ResumoExtratoMes]:
         """Processa todos os extratos de um diretório e consolida os resumos mensais.
 
@@ -349,11 +350,17 @@ class OFXParserService:
         rdb_aplicacoes: Dict[str, float] = {}
         rdb_resgates: Dict[str, float] = {}
 
-        todos_ofx = glob.glob(os.path.join(dir_path, "**", "*.ofx"), recursive=True)
-        arquivos_ofx = [
-            arq for arq in todos_ofx
-            if not any(p.lower() in ("processado", "processados") for p in os.path.normpath(arq).split(os.sep))
-        ]
+        if apenas_arquivos is not None:
+            # Upload: processa SOMENTE o arquivo enviado. Reprocessar o
+            # diretorio inteiro a cada upload conciliava meses antigos
+            # (e ate futuros, de arquivos velhos) sem necessidade.
+            arquivos_ofx = [a for a in apenas_arquivos if a.lower().endswith(".ofx")]
+        else:
+            todos_ofx = glob.glob(os.path.join(dir_path, "**", "*.ofx"), recursive=True)
+            arquivos_ofx = [
+                arq for arq in todos_ofx
+                if not any(p.lower() in ("processado", "processados") for p in os.path.normpath(arq).split(os.sep))
+            ]
         for arq in sorted(arquivos_ofx):
             try:
                 with open(arq, "r", encoding="utf-8", errors="ignore") as file_handle:

@@ -241,8 +241,10 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
     with open(target_file, "wb") as f:
         f.write(contents)
 
+    arquivos_enviados = [target_file]
     if file.filename.lower().endswith(".zip"):
         import zipfile
+        arquivos_enviados = []
         try:
             with zipfile.ZipFile(target_file, "r") as z:
                 for fname in z.namelist():
@@ -250,10 +252,12 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
                         out_p = os.path.join("extratos", os.path.basename(fname))
                         with open(out_p, "wb") as out_f:
                             out_f.write(z.read(fname))
+                        arquivos_enviados.append(out_p)
         except Exception as e:
             logger.warn("zip_extract_error", error=str(e))
 
-    resumos = OFXParserService.processar_diretorio_extratos("extratos")
+    resumos = OFXParserService.processar_diretorio_extratos(
+        "extratos", apenas_arquivos=arquivos_enviados)
     repo = BudgetRepository(settings.sqlite_db_path)
     todas = [t for r in resumos.values() for t in r.transacoes]
     if todas:
