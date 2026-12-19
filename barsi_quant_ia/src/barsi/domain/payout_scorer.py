@@ -35,6 +35,19 @@ def _sigmoid(x: float) -> float:
     return ex / (1.0 + ex)
 
 
+def payout_feature(payout_ratio: float) -> float:
+    """Payout em U invertido: otimo perto de 55% do lucro.
+
+    Payout muito alto (>90%) e risco de corte, nao virtude: a feature
+    cai dos dois lados do pico em vez de premiar monotonicamente.
+    """
+    return round(min(max(1.0 - ((payout_ratio - 0.55) / 0.75) ** 2, 0.0), 1.0), 4)
+
+
+# Extras cuja ausencia deve ser explicita (nunca default silencioso).
+_EXTRAS_ESPERADOS = ["lucro_estimado", "deb_ebitda", "roe", "anos_pagando", "vol_anual"]
+
+
 def extract_position_features(posicao: Position, extras: Optional[Dict[str, Any]] = None) -> List[float]:
     """Extrai e normaliza as 8 features de sustentabilidade a partir da Posição e indicadores extras."""
     extras = extras or {}
@@ -47,9 +60,10 @@ def extract_position_features(posicao: Position, extras: Optional[Dict[str, Any]
     # div_proj acima de R$ 0,50, apagando a informacao da feature.
     if "lucro_estimado" in extras:
         lucro_estimado = max(float(extras["lucro_estimado"]), 0.01)
-        f_payout = min(max(div_proj / lucro_estimado, 0.0), 1.5) / 1.5
+        f_payout = payout_feature(div_proj / lucro_estimado)
     else:
-        f_payout = 0.60 / 1.5
+        # Ausente != otimo: valor neutro, e a ausencia entra na confianca.
+        f_payout = 0.5
     # 2. Dividend Yield projetado normalizado (base 15% a.a.)
     f_dy = min(div_proj / preco, 0.15) / 0.15
     # 3. Inverso da Dívida Líquida / EBITDA (quanto menor a dívida, maior o score)
@@ -75,6 +89,24 @@ def extract_position_features(posicao: Position, extras: Optional[Dict[str, Any]
         round(f_anos, 4),
         round(f_vol_inv, 4),
     ]
+
+
+def extract_position_features_detailed(
+    posicao: Position, extras: Optional[Dict[str, Any]] = None
+) -> Dict[str, Any]:
+    """Features + ausencia explicita + confianca do score.
+
+    Cada extra esperado que falta reduz a confianca reportada, em vez de
+    ser preenchido com default inventado sem deixar rastro.
+    """
+    extras = extras or {}
+    missing = [k for k in _EXTRAS_ESPERADOS if k not in extras]
+    confidence = round(max(0.4, 1.0 - 0.12 * len(missing)), 2)
+    return {
+        "features": extract_position_features(posicao, extras),
+        "missing_features": missing,
+        "confidence": confidence,
+    }
 
 
 class PayoutScorer:
@@ -234,5 +266,8 @@ class PayoutScorer:
                 "model_version": "v2_logistic_regression",
             }
 
-        features = extract_position_features(posicao, extras)
-        return self.score_features(features)
+        detailed = extract_position_features_detailed(posicao, extras)
+        result = self.score_features(detailed["features"])
+        result["missing_features"] = detailed["missing_features"]
+        result["confidence"] = detailed["confidence"]
+        return result
