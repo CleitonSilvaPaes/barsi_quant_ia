@@ -92,6 +92,22 @@
   let chartPatrimonio = null;
   let homeArtifactCharts = {};
 
+  // Push via WebSocket (/ws/live): atualiza patrimonio e cotacoes sem reload.
+  document.addEventListener('barsi:live', function (ev) {
+    const d = ev.detail;
+    const card = document.getElementById('card-patrimonio');
+    if (card && d.patrimonio) card.innerText = formatBRL(d.patrimonio);
+    (d.posicoes || []).forEach(function (pos) {
+      const celPreco = document.querySelector('[data-live-preco="' + pos.ticker + '"]');
+      if (celPreco && pos.preco) celPreco.innerText = 'R$ ' + Number(pos.preco).toFixed(2);
+      const celMargem = document.querySelector('[data-live-margem="' + pos.ticker + '"]');
+      if (celMargem && pos.margem !== null && pos.margem !== undefined) {
+        celMargem.innerText = Number(pos.margem).toFixed(1) + '%';
+        celMargem.style.color = pos.margem >= 0 ? 'var(--green)' : 'var(--red)';
+      }
+    });
+  });
+
   async function carregarHome() {
     try {
       const [resSummary, resSnapshots] = await Promise.all([
@@ -121,9 +137,9 @@
         tbody.innerHTML += `
           <tr>
             <td><strong>${item.ticker}</strong> <span style="font-size:0.75rem; color:var(--text-muted);">(${item.setor || 'B.E.S.T.'})</span></td>
-            <td style="text-align: right;">R$ ${item.preco.toFixed(2)}</td>
+            <td style="text-align: right;" data-live-preco="${item.ticker}">R$ ${item.preco.toFixed(2)}</td>
             <td style="text-align: right;">R$ ${item.teto.toFixed(2)}</td>
-            <td style="text-align: right; color: ${margemColor}; font-weight:700;">${item.margem.toFixed(1)}%</td>
+            <td style="text-align: right; color: ${margemColor}; font-weight:700;" data-live-margem="${item.ticker}">${item.margem.toFixed(1)}%</td>
             <td style="text-align: center;"><span class="${badge}">${item.status}</span></td>
             <td style="font-size:0.8rem; color:#cbd5e1; max-width:380px;">${item.insight_resumo || 'Margem de segurança atrativa para acúmulo previdenciário.'}</td>
             <td style="text-align: center;">${fbStatus}</td>
