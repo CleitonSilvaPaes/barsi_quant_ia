@@ -365,12 +365,26 @@ def gerar_insight_quant_avancado(posicao: Position, noticias: str = "", feedback
         detalhe_acao = "AGUARDAR OPORTUNIDADE MELHOR"
         aviso_teto = ""
 
+    # Veto do DSS (PR 3): padrao sombra -- registra o que teria mudado
+    # sem alterar a acao. BARSI_DSS_VETO_MODE=active liga o veto.
+    from barsi.domain.dss_veto import evaluate_dss_veto
+    veto = evaluate_dss_veto(acao, dss)
+    aviso_dss = ""
+    if veto["applied"]:
+        acao = veto["acao_final"]
+        detalhe_acao = "AGUARDAR (VETO DSS)"
+        aviso_dss = f" DSS vetou o ACUMULAR: {veto['reason']}."
+    elif veto["would_veto"]:
+        aviso_dss = f" [sombra DSS: teria rebaixado para AGUARDAR -- {veto['reason']}]"
+    elif veto["alert"]:
+        aviso_dss = f" Alerta DSS: {veto['reason']}."
+
     # Redação com padrão matemático e estatístico rico
     insight_text = (
         f"Score Quant B.E.S.T.: {score_quant}/100 (Z-Score {z_score:+.2f}, DY Real {dy_real:.1f}%, YoC {yoc_real:.1f}%). "
         f"Sentimento NLP B3: {sent_label} ({sent_score:+.2f}). "
         f"Diretriz RL: {detalhe_acao} frente ao teto de R$ {posicao.preco_teto:.2f} (margem {posicao.margem_seguranca:.1f}%). "
-        f"Sustentabilidade do dividendo: {dss['badge']} {dss['label']} ({dss['score']:.0%}).{aviso_teto}"
+        f"Sustentabilidade do dividendo: {dss['badge']} {dss['label']} ({dss['score']:.0%}).{aviso_teto}{aviso_dss}"
     )
 
     return InsightResult(
