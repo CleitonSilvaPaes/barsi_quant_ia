@@ -210,6 +210,71 @@ async def quant_projecao(request: Request, aporte: float = 800.0, anos: int = 10
         "patrimonio_atual": round(patrimonio, 2),
         **monte_carlo(patrimonio, aporte, anos * 12, 0.12, 0.18)})
 
+@router.post("/api/notificacoes")
+async def receber_notificacao(request: Request):
+    """Recebe notificacao do celular (MacroDroid/Tasker) e classifica.
+
+    Autenticacao por token compartilhado no header X-Notif-Token
+    (env/.env BARSI_NOTIF_TOKEN). Proventos com ticker+valor entram
+    em dividends_received; tudo fica registrado em notificacoes_celular.
+    """
+    import os
+    import sqlite3
+    from datetime import date as _date
+    token_esperado = os.environ.get("BARSI_NOTIF_TOKEN", "")
+    if not token_esperado:
+        try:
+            with open(".env", encoding="utf-8") as f:
+                for linha in f:
+                    if linha.startswith("BARSI_NOTIF_TOKEN="):
+                        token_esperado = linha.split("=", 1)[1].strip().strip('"')
+        except OSError:
+            pass
+    if not token_esperado or request.headers.get("x-notif-token") != token_esperado:
+        raise HTTPException(status_code=401, detail="Token invalido")
+    dados = await request.json()
+    from barsi.domain.notificacoes import parse_notificacao
+    evento = parse_notificacao(str(dados.get("app", "")),
+                               str(dados.get("titulo", "")),
+                               str(dados.get("texto", "")))
+    conn = sqlite3.connect(settings.sqlite_db_path)
+    conn.execute(
+        "CREATE TABLE IF NOT EXISTS notificacoes_celular ("
+        "id INTEGER PRIMARY KEY AUTOINCREMENT, app TEXT, tipo TEXT,"
+        " valor REAL, ticker TEXT, titulo TEXT, texto TEXT,"
+        " created_at TEXT DEFAULT (datetime('now')))")
+    conn.execute(
+        "INSERT INTO notificacoes_celular (app,tipo,valor,ticker,titulo,texto)"
+        " VALUES (?,?,?,?,?,?)",
+        (evento["app"], evento["tipo"], evento["valor"], evento["ticker"],
+         evento["titulo"], evento["texto"]))
+    if evento["tipo"] == "provento" and evento["ticker"] and evento["valor"]:
+        hoje = _date.today().isoformat()
+        conn.execute(
+            "INSERT INTO dividends_received (ticker,data_pagamento,mes_ano,"
+            "valor_total,valor_por_cota,quantidade,tipo,fonte,user_id)"
+            " VALUES (?,?,?,?,0,0,'RENDIMENTO','notificacao_celular',1)",
+            (evento["ticker"], hoje, hoje[:7], evento["valor"]))
+    conn.commit()
+    conn.close()
+    return JSONResponse(content=evento)
+
+@router.get("/api/notificacoes")
+async def listar_notificacoes(request: Request):
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    import sqlite3
+    conn = sqlite3.connect(settings.sqlite_db_path)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = [dict(r) for r in conn.execute(
+            "SELECT * FROM notificacoes_celular ORDER BY id DESC LIMIT 100")]
+    except sqlite3.OperationalError:
+        rows = []
+    conn.close()
+    return JSONResponse(content=rows)
+
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
 def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) -> Dict[str, Any]:
