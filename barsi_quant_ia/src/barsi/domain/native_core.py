@@ -1,6 +1,6 @@
 """Ponte ctypes para o nucleo nativo (native/c ou native/rust).
 
-Opt-in: so carrega com BARSI_NATIVE=1. Sem a lib compilada, retorna None
+Carrega se a lib compilada existir; BARSI_NATIVE=0 desliga. Sem a lib, retorna None
 e quem chama usa o caminho Python puro — comportamento atual preservado.
 Caminho da lib: BARSI_NATIVE_LIB ou native/build/libbarsi_core.so na raiz
 do repositorio.
@@ -18,7 +18,7 @@ def _load():
     if _tried:
         return _lib
     _tried = True
-    if os.environ.get("BARSI_NATIVE") != "1":
+    if os.environ.get("BARSI_NATIVE") == "0":
         return None
     candidatos = []
     if os.environ.get("BARSI_NATIVE_LIB"):
