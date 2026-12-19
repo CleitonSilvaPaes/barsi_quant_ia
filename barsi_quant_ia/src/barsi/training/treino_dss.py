@@ -76,11 +76,15 @@ def datas_corte_mensais(inicio: date, fim: date) -> List[date]:
 
 def treinar_e_validar() -> Dict[str, Any]:
     dividendos, fundamentos = coletar(sorted(UNIVERSO))
+    from barsi.training.cvm_fundamentos import coletar_fundamentos_cvm
+    fundamentos_cvm = coletar_fundamentos_cvm()
+    fundamentos = fundamentos + fundamentos_cvm
     cortes = datas_corte_mensais(date(2016, 1, 1), date(2025, 12, 1))
     amostras = build_samples(dividendos, fundamentos, cortes)
     resultado = evaluate_walk_forward(amostras, n_janelas=4)
     resultado["dividendos_coletados"] = len(dividendos)
-    resultado["snapshots_preco"] = len(fundamentos)
+    resultado["snapshots_preco"] = len(fundamentos) - len(fundamentos_cvm)
+    resultado["fundamentos_cvm"] = len(fundamentos_cvm)
     resultado["tickers"] = sorted({a.ticker for a in amostras})
     if amostras:
         resultado["rotulos_positivos"] = round(

@@ -1,0 +1,103 @@
+"""Fundamentos point-in-time da CVM (dados abertos, DFP anual).
+
+Fonte oficial e gratuita: dados.cvm.gov.br. A data de cada registro e
+DT_RECEB (quando o documento chegou a CVM), nao o fim do exercicio --
+e isso que torna a feature point-in-time de verdade: o modelo so usa
+o fundamento depois que ele era publico.
+
+Extrai por companhia/ano: lucro liquido consolidado (DRE 3.11),
+patrimonio liquido (BPP, conta "Patrimonio Liquido Consolidado") e
+acoes totais (composicao de capital) -> ROE e lucro por acao.
+"""
+import csv
+import io
+import urllib.request
+import zipfile
+from typing import Any, Dict, List
+
+# DENOM_CIA na CVM -> ticker (universo de acoes; FIIs nao tem DFP aqui).
+DENOM_PARA_TICKER = {
+    "BCO BRASIL S.A.": "BBAS3",
+    "ITAU UNIBANCO HOLDING S.A.": "ITUB4",
+    "BCO BRADESCO S.A.": "BBDC4",
+    "BCO SANTANDER (BRASIL) S.A.": "SANB11",
+    "BB SEGURIDADE PARTICIPAÇÕES S.A.": "BBSE3",
+    "PORTO SEGURO S.A.": "PSSA3",
+    "CIA ENERGETICA DE MINAS GERAIS - CEMIG": "CMIG4",
+    "CIA PARANAENSE DE ENERGIA - COPEL": "CPLE6",
+    "ENGIE BRASIL ENERGIA S.A.": "EGIE3",
+    "CIA SANEAMENTO DO PARANA - SANEPAR": "SAPR4",
+    "TIM S.A.": "TIMS3",
+    "PETROLEO BRASILEIRO S.A. PETROBRAS": "PETR4",
+    "VALE S.A.": "VALE3",
+    "WEG S.A.": "WEGE3",
+    "AMBEV S.A.": "ABEV3",
+}
+
+URL_DFP = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_{ano}.zip"
+
+
+def _linhas(z: zipfile.ZipFile, nome: str) -> List[Dict[str, str]]:
+    with z.open(nome) as f:
+        return list(csv.DictReader(io.TextIOWrapper(f, encoding="latin-1"),
+                                    delimiter=";"))
+
+
+def fundamentos_ano(ano: int) -> List[Dict[str, Any]]:
+    req = urllib.request.Request(URL_DFP.format(ano=ano),
+                                 headers={"User-Agent": "barsi-quant-ia"})
+    with urllib.request.urlopen(req, timeout=120) as resp:
+        dados = resp.read()
+    z = zipfile.ZipFile(io.BytesIO(dados))
+
+    receb: Dict[str, str] = {}
+    for r in _linhas(z, f"dfp_cia_aberta_{ano}.csv"):
+        if r["DENOM_CIA"] in DENOM_PARA_TICKER:
+            receb[r["DENOM_CIA"]] = r["DT_RECEB"]
+
+    lucro: Dict[str, float] = {}
+    for r in _linhas(z, f"dfp_cia_aberta_DRE_con_{ano}.csv"):
+        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
+                and r["CD_CONTA"] == "3.11"):
+            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
+            lucro[r["DENOM_CIA"]] = float(r["VL_CONTA"]) * escala
+
+    patrimonio: Dict[str, float] = {}
+    for r in _linhas(z, f"dfp_cia_aberta_BPP_con_{ano}.csv"):
+        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
+                and r["DS_CONTA"] == "Patrimônio Líquido Consolidado"):
+            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
+            patrimonio[r["DENOM_CIA"]] = float(r["VL_CONTA"]) * escala
+
+    acoes: Dict[str, float] = {}
+    for r in _linhas(z, f"dfp_cia_aberta_composicao_capital_{ano}.csv"):
+        if r["DENOM_CIA"] in DENOM_PARA_TICKER:
+            total = float(r["QT_ACAO_TOTAL_CAP_INTEGR"] or 0)
+            tesouro = float(r["QT_ACAO_TOTAL_TESOURO"] or 0)
+            if total > tesouro:
+                acoes[r["DENOM_CIA"]] = total - tesouro
+
+    registros = []
+    for denom, ticker in DENOM_PARA_TICKER.items():
+        if denom not in receb or denom not in lucro:
+            continue
+        pl = patrimonio.get(denom)
+        n_acoes = acoes.get(denom)
+        registros.append({
+            "ticker": ticker,
+            "data": receb[denom],  # publico a partir daqui (point-in-time)
+            "roe": (lucro[denom] / pl) if pl and pl > 0 else None,
+            "lucro_por_acao": (lucro[denom] / n_acoes) if n_acoes else None,
+            "fonte": "cvm_dfp",
+        })
+    return registros
+
+
+def coletar_fundamentos_cvm(anos: range = range(2015, 2025)) -> List[Dict[str, Any]]:
+    registros: List[Dict[str, Any]] = []
+    for ano in anos:
+        try:
+            registros.extend(fundamentos_ano(ano))
+        except Exception:
+            continue  # ano indisponivel nao derruba o treino
+    return registros

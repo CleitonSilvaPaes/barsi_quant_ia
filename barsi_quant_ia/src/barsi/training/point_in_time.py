@@ -48,10 +48,19 @@ def _fundamento_em(
     fundamentos: Sequence[Dict[str, Any]], as_of: date
 ) -> Optional[Dict[str, Any]]:
     """Ultimo fundamento conhecido ate as_of (point-in-time, sem futuro)."""
-    candidatos = [f for f in fundamentos if _parse(f["data"]) <= as_of]
+    candidatos = sorted(
+        (f for f in fundamentos if _parse(f["data"]) <= as_of),
+        key=lambda f: _parse(f["data"]))
     if not candidatos:
         return None
-    return max(candidatos, key=lambda f: _parse(f["data"]))
+    # Mescla campo a campo: preco vem de snapshot mensal, ROE/LPA do DFP
+    # anual; o mais recente de cada campo vence, sem usar o futuro.
+    mesclado: Dict[str, Any] = {}
+    for f in candidatos:
+        for chave, valor in f.items():
+            if valor is not None:
+                mesclado[chave] = valor
+    return mesclado
 
 
 def build_samples(
