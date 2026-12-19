@@ -88,12 +88,25 @@ def fundamentos_ano(ano: int) -> List[Dict[str, Any]]:
             escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
             lucro[r["DENOM_CIA"]] = float(r["VL_CONTA"]) * escala
 
+    lucro_operacional: Dict[str, float] = {}
+    for r in _linhas(z, f"dfp_cia_aberta_DRE_con_{ano}.csv"):
+        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
+                and r["CD_CONTA"] == "3.05"):
+            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
+            lucro_operacional[r["DENOM_CIA"]] = float(r["VL_CONTA"]) * escala
+
+    divida: Dict[str, float] = {}
     patrimonio: Dict[str, float] = {}
     for r in _linhas(z, f"dfp_cia_aberta_BPP_con_{ano}.csv"):
         if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
                 and r["DS_CONTA"] == "Patrimônio Líquido Consolidado"):
             escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
             patrimonio[r["DENOM_CIA"]] = float(r["VL_CONTA"]) * escala
+        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
+                and "Empréstimos e Financiamentos" in r["DS_CONTA"]
+                and r["CD_CONTA"].count(".") == 2):
+            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
+            divida[r["DENOM_CIA"]] = divida.get(r["DENOM_CIA"], 0.0) + float(r["VL_CONTA"]) * escala
 
     acoes: Dict[str, float] = {}
     for r in _linhas(z, f"dfp_cia_aberta_composicao_capital_{ano}.csv"):
@@ -114,6 +127,10 @@ def fundamentos_ano(ano: int) -> List[Dict[str, Any]]:
             "data": receb[denom],  # publico a partir daqui (point-in-time)
             "roe": (lucro[denom] / pl) if pl and pl > 0 else None,
             "lucro_por_acao": (lucro[denom] / n_acoes) if n_acoes else None,
+            # Proxy divida/EBITDA: emprestimos (CP+LP) / lucro operacional.
+            "deb_ebitda": (divida[denom] / lucro_operacional[denom]
+                           if denom in divida and lucro_operacional.get(denom, 0) > 0
+                           else None),
             "fonte": "cvm_dfp",
         })
     return registros

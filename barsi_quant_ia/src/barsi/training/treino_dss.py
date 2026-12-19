@@ -68,7 +68,7 @@ def coletar(tickers: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, An
                         "valor_por_cota": float(valor),
                     })
         try:
-            hist = ativo.history(period="15y", interval="1mo", auto_adjust=False)
+            hist = ativo.history(period="max", interval="1mo", auto_adjust=False)
         except Exception:
             hist = None
         if hist is not None and not hist.empty:
@@ -100,7 +100,7 @@ def treinar_e_validar() -> Dict[str, Any]:
     from barsi.training.cvm_fundamentos import coletar_fundamentos_cvm
     fundamentos_cvm = coletar_fundamentos_cvm()
     fundamentos = fundamentos + fundamentos_cvm
-    cortes = datas_corte_mensais(date(2016, 1, 1), date(2025, 12, 1))
+    cortes = datas_corte_mensais(date(2011, 1, 1), date(2025, 12, 1))
     amostras = build_samples(dividendos, fundamentos, cortes)
     resultado = evaluate_walk_forward(amostras, n_janelas=4)
     resultado["dividendos_coletados"] = len(dividendos)
@@ -114,21 +114,40 @@ def treinar_e_validar() -> Dict[str, Any]:
                                 max(a.as_of for a in amostras).isoformat()]
     aprovado = (
         resultado.get("janelas", 0) > 0
-        and resultado.get("test_accuracy", 0) > resultado.get("baseline_accuracy", 1)
+        and resultado.get("gbm_accuracy", 0) > resultado.get("baseline_accuracy", 1)
     )
     resultado["aprovado_para_producao"] = bool(aprovado)
     if aprovado:
-        from sklearn.linear_model import LogisticRegression
-        modelo = LogisticRegression(max_iter=1000, C=1.0)
+        from sklearn.ensemble import HistGradientBoostingClassifier
+        modelo = HistGradientBoostingClassifier(max_iter=200, random_state=42)
         modelo.fit([a.features for a in amostras], [a.label for a in amostras])
-        resultado["pesos"] = {
-            "coef": [round(float(c), 6) for c in modelo.coef_[0]],
-            "intercept": round(float(modelo.intercept_[0]), 6),
-            "features": ["payout", "dy", "divida", "roe", "perenidade",
-                         "anos_pagando", "tendencia", "regularidade",
-                         "preco_tendencia", "volatilidade", "sem_corte"],
-        }
+        resultado["gbm_modelo"] = exportar_gbm(modelo)
     return resultado
+
+
+def exportar_gbm(modelo) -> Dict[str, Any]:
+    """Serializa as arvores do HistGBM para inferencia sem sklearn."""
+    arvores = []
+    for preditores in modelo._predictors:
+        for preditor in preditores:
+            nos = []
+            for no in preditor.nodes:
+                nos.append({
+                    "value": float(no["value"]),
+                    "is_leaf": bool(no["is_leaf"]),
+                    "feature_idx": int(no["feature_idx"]),
+                    "threshold": float(no["num_threshold"]),
+                    "left": int(no["left"]),
+                    "right": int(no["right"]),
+                })
+            arvores.append({"nodes": nos})
+    return {
+        "baseline_prediction": float(modelo._baseline_prediction.ravel()[0]),
+        "trees": arvores,
+        "features": ["payout", "dy", "divida", "roe", "perenidade",
+                     "anos_pagando", "tendencia", "regularidade",
+                     "preco_tendencia", "volatilidade", "sem_corte"],
+    }
 
 
 def main() -> None:

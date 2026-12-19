@@ -295,6 +295,32 @@ class DividendSustainabilityScorer:
         div_proj = float(posicao.div_proj or 0.0)
         if div_proj <= 0.0:
             return {"score": 0.0, "label": "BAIXA", "badge": "🔴"}
+        # GBM validado walk-forward (memory/dss_gbm.json) tem prioridade.
+        from barsi.domain.gbm_inference import GbmDss
+        from barsi.domain.payout_scorer import payout_feature
+        gbm = GbmDss()
+        if gbm.is_loaded:
+            extras = extras or {}
+            preco = max(float(posicao.preco_atual or 1.0), 0.01)
+            features = [
+                payout_feature(div_proj / extras["lucro_estimado"])
+                if extras.get("lucro_estimado") else 0.5,
+                min(div_proj / preco, 0.15) / 0.15,
+                1.0 / (1.0 + max(float(extras.get("deb_ebitda", 2.0)), 0.0)),
+                min(max(float(extras.get("roe", 0.15)), 0.0), 0.30) / 0.30,
+                float(extras.get("perenidade", 0.85)),
+                min(max(float(extras.get("anos_pagando", 5.0)), 0.0) / 10.0, 1.0),
+                float(extras.get("tendencia", 0.5)),
+                float(extras.get("regularidade", 0.5)),
+                float(extras.get("preco_tendencia", 0.5)),
+                float(extras.get("volatilidade", 0.5)),
+                float(extras.get("sem_corte", 1.0)),
+            ]
+            prob = round(gbm.predict_proba(features), 3)
+            label = "ALTA" if prob >= 0.70 else ("MÉDIA" if prob >= 0.40 else "BAIXA")
+            badge = "🟢" if prob >= 0.70 else ("🟡" if prob >= 0.40 else "🔴")
+            return {"score": prob, "label": label, "badge": badge,
+                    "is_loaded": True, "model_version": "gbm_walk_forward"}
         if not self.scorer.is_loaded:
             return {"score": 0.5, "label": "NÃO TREINADO", "badge": "⚪", "is_loaded": False}
         return self.scorer.score(posicao, extras)
