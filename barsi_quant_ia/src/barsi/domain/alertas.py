@@ -1,0 +1,83 @@
+"""Alertas inteligentes de tese e preco-teto (regras puras, testaveis).
+
+Complementa o early_warning (noticias) com sinais da propria carteira:
+- cruzou o preco-teto (margem ficou negativa) ou margem muito atrativa
+- DY projetado abaixo do minimo Barsi (6%)
+- concentracao excessiva num ativo
+- FII sem rendimento ha mais de 45 dias (provento atrasado)
+- queda de proventos recebidos nos ultimos 12m vs 12m anteriores
+"""
+from dataclasses import dataclass
+from datetime import date, timedelta
+from typing import Any, Dict, List, Sequence
+
+
+@dataclass
+class Alerta:
+    ticker: str
+    tipo: str
+    severidade: str  # INFO | ATENCAO | GRAVE
+    mensagem: str
+
+
+def avaliar_alertas(
+    posicoes: Sequence[Dict[str, Any]],
+    proventos: Sequence[Dict[str, Any]],
+    hoje: date,
+) -> List[Alerta]:
+    alertas: List[Alerta] = []
+    patrimonio = sum(
+        float(p.get("qtd") or 0) * float(p.get("preco") or 0.0) for p in posicoes)
+
+    por_ticker: Dict[str, List[Dict[str, Any]]] = {}
+    for d in proventos:
+        por_ticker.setdefault(str(d["ticker"]).upper(), []).append(d)
+
+    for p in posicoes:
+        ticker = str(p["ticker"]).upper()
+        preco = float(p.get("preco") or 0.0)
+        margem = p.get("margem")
+        div_proj = float(p.get("div_proj") or 0.0)
+        qtd = float(p.get("qtd") or 0)
+
+        if margem is not None and margem < 0:
+            alertas.append(Alerta(
+                ticker, "acima_do_teto", "ATENCAO",
+                f"{ticker} acima do preco-teto (margem {margem:.1f}%): "
+                "pausar aportes neste ativo."))
+        elif margem is not None and margem >= 15:
+            alertas.append(Alerta(
+                ticker, "margem_atrativa", "INFO",
+                f"{ticker} com margem de seguranca de {margem:.1f}%: "
+                "janela atrativa para aporte."))
+        if preco > 0 and div_proj > 0 and (div_proj / preco * 100) < 6.0:
+            alertas.append(Alerta(
+                ticker, "dy_abaixo_minimo", "ATENCAO",
+                f"{ticker} com DY projetado de {div_proj / preco * 100:.1f}% "
+                "(abaixo dos 6% do metodo): revisar tese."))
+        if patrimonio > 0 and qtd * preco / patrimonio > 0.35:
+            alertas.append(Alerta(
+                ticker, "concentracao", "ATENCAO",
+                f"{ticker} concentra {qtd * preco / patrimonio:.0%} da carteira: "
+                "diversificar proximos aportes."))
+
+        recebidos = por_ticker.get(ticker, [])
+        if ticker.endswith("11") and recebidos:
+            ultimo = max(date.fromisoformat(str(d["data"])[:10]) for d in recebidos)
+            if hoje - ultimo > timedelta(days=45):
+                alertas.append(Alerta(
+                    ticker, "provento_atrasado", "GRAVE",
+                    f"{ticker} sem rendimento ha {(hoje - ultimo).days} dias "
+                    f"(ultimo em {ultimo.isoformat()}): verificar o fundo."))
+        if recebidos:
+            def soma(inicio: date, fim: date) -> float:
+                return sum(float(d.get("valor") or 0.0) for d in recebidos
+                           if inicio < date.fromisoformat(str(d["data"])[:10]) <= fim)
+            ultimos = soma(hoje - timedelta(days=365), hoje)
+            anteriores = soma(hoje - timedelta(days=730), hoje - timedelta(days=365))
+            if anteriores > 0 and ultimos < 0.8 * anteriores:
+                alertas.append(Alerta(
+                    ticker, "queda_proventos", "GRAVE",
+                    f"Proventos de {ticker} cairam de R$ {anteriores:.2f} para "
+                    f"R$ {ultimos:.2f} em 12m: possivel quebra de tese."))
+    return alertas

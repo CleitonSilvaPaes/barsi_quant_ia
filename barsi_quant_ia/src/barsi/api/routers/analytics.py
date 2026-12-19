@@ -143,6 +143,24 @@ async def get_alocacao(request: Request, orcamento: float = 800.0):
     resultado["orcamento"] = float(orcamento)
     return JSONResponse(content=resultado)
 
+@router.post("/api/alertas/scan")
+async def scan_alertas(request: Request):
+    """Varredura de alertas de tese/preco-teto da carteira."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.services.monitoramento_service import MonitoramentoService
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    return JSONResponse(content=MonitoramentoService(repo).varrer())
+
+@router.get("/api/alertas")
+async def listar_alertas(request: Request):
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    return JSONResponse(content=repo.list_thesis_alerts(active_only=True))
+
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
 def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) -> Dict[str, Any]:
