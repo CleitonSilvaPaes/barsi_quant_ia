@@ -55,3 +55,23 @@ mod tests {
         assert!((logistic(&[2.0, 1.0], &[1.0, -1.0], 0.0) - sigmoid(1.0)).abs() < 1e-12);
     }
 }
+
+#[no_mangle]
+pub extern "C" fn barsi_mlp_forward_batch(
+    x: *const f64, n_rows: i32, n_inputs: i32, w1: *const f64, b1: *const f64,
+    w2: *const f64, b2: f64, n_hidden: i32, out: *mut f64,
+) {
+    let (nr, ni, nh) = (n_rows as usize, n_inputs as usize, n_hidden as usize);
+    unsafe {
+        let xs = std::slice::from_raw_parts(x, nr * ni);
+        let (w1s, b1s, w2s) = (
+            std::slice::from_raw_parts(w1, ni * nh),
+            std::slice::from_raw_parts(b1, nh),
+            std::slice::from_raw_parts(w2, nh),
+        );
+        let outs = std::slice::from_raw_parts_mut(out, nr);
+        for (r, chunk) in xs.chunks_exact(ni).enumerate() {
+            outs[r] = mlp_forward(chunk, w1s, b1s, w2s, b2);
+        }
+    }
+}
