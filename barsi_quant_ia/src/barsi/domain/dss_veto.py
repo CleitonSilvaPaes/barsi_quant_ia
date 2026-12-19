@@ -22,7 +22,16 @@ ALERT_THRESHOLD = 0.60  # entre veto e alerta: so avisa no texto
 
 
 def veto_mode() -> str:
-    mode = os.environ.get("BARSI_DSS_VETO_MODE", "shadow").strip().lower()
+    mode = os.environ.get("BARSI_DSS_VETO_MODE", "").strip().lower()
+    if not mode:
+        # systemd nao exporta o .env: le direto do arquivo do projeto.
+        try:
+            with open(".env", encoding="utf-8") as f:
+                for linha in f:
+                    if linha.startswith("BARSI_DSS_VETO_MODE="):
+                        mode = linha.split("=", 1)[1].strip().strip('"').lower()
+        except OSError:
+            pass
     return mode if mode in ("shadow", "active", "off") else "shadow"
 
 
