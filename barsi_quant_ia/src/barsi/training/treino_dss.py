@@ -1,0 +1,121 @@
+"""Treino validado do DSS com dados reais (universo Barsi via yfinance).
+
+Coleta historico de proventos por cota e precos mensais, monta amostras
+point-in-time (features so com o passado, rotulo = sustentacao nos 12m
+seguintes) e avalia walk-forward contra o baseline trivial. Os pesos so
+sao exportados se o modelo superar o baseline fora da amostra; caso
+contrario o DSS continua em modo sombra com pesos antigos.
+
+Uso: python -m barsi.training.treino_dss [--saida relatorio.json]
+"""
+import argparse
+import json
+from datetime import date
+from typing import Any, Dict, List, Tuple
+
+from barsi.training.point_in_time import build_samples, evaluate_walk_forward
+
+# Universo perene (B.E.S.T. + FIIs de papel/tijolo acompanhados).
+UNIVERSO: Dict[str, float] = {
+    "BBAS3": 0.95, "ITUB4": 0.95, "BBDC4": 0.90, "SANB11": 0.90,
+    "BBSE3": 0.92, "PSSA3": 0.88, "TAEE11": 0.92, "CMIG4": 0.85,
+    "CPLE6": 0.85, "EGIE3": 0.88, "SAPR4": 0.90, "SBSP3": 0.85,
+    "VIVT3": 0.88, "TIMS3": 0.80, "PETR4": 0.75, "VALE3": 0.70,
+    "WEGE3": 0.85, "ABEV3": 0.85, "MXRF11": 0.80, "KNCR11": 0.82,
+    "HGCR11": 0.80, "XPLG11": 0.80, "HGLG11": 0.85, "KNRI11": 0.85,
+}
+
+
+def coletar(tickers: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Dividendos por cota + snapshots mensais de preco (point-in-time)."""
+    import yfinance as yf
+
+    dividendos: List[Dict[str, Any]] = []
+    fundamentos: List[Dict[str, Any]] = []
+    for ticker in tickers:
+        ativo = yf.Ticker(f"{ticker}.SA")
+        try:
+            divs = ativo.dividends
+        except Exception:
+            divs = None
+        if divs is not None:
+            for data, valor in divs.items():
+                if float(valor) > 0:
+                    dividendos.append({
+                        "ticker": ticker,
+                        "data": data.date().isoformat(),
+                        "valor_por_cota": float(valor),
+                    })
+        try:
+            hist = ativo.history(period="15y", interval="1mo", auto_adjust=False)
+        except Exception:
+            hist = None
+        if hist is not None and not hist.empty:
+            for data, linha in hist.iterrows():
+                preco = float(linha.get("Close") or 0.0)
+                if preco > 0:
+                    fundamentos.append({
+                        "ticker": ticker,
+                        "data": data.date().isoformat(),
+                        "preco": preco,
+                        "perenidade": UNIVERSO.get(ticker, 0.85),
+                    })
+    return dividendos, fundamentos
+
+
+def datas_corte_mensais(inicio: date, fim: date) -> List[date]:
+    datas = []
+    ano, mes = inicio.year, inicio.month
+    while (ano, mes) <= (fim.year, fim.month):
+        datas.append(date(ano, mes, 1))
+        mes += 1
+        if mes > 12:
+            ano, mes = ano + 1, 1
+    return datas
+
+
+def treinar_e_validar() -> Dict[str, Any]:
+    dividendos, fundamentos = coletar(sorted(UNIVERSO))
+    cortes = datas_corte_mensais(date(2016, 1, 1), date(2025, 12, 1))
+    amostras = build_samples(dividendos, fundamentos, cortes)
+    resultado = evaluate_walk_forward(amostras, n_janelas=4)
+    resultado["dividendos_coletados"] = len(dividendos)
+    resultado["snapshots_preco"] = len(fundamentos)
+    resultado["tickers"] = sorted({a.ticker for a in amostras})
+    if amostras:
+        resultado["rotulos_positivos"] = round(
+            sum(a.label for a in amostras) / len(amostras), 4)
+        resultado["periodo"] = [min(a.as_of for a in amostras).isoformat(),
+                                max(a.as_of for a in amostras).isoformat()]
+    aprovado = (
+        resultado.get("janelas", 0) > 0
+        and resultado.get("test_accuracy", 0) > resultado.get("baseline_accuracy", 1)
+    )
+    resultado["aprovado_para_producao"] = bool(aprovado)
+    if aprovado:
+        from sklearn.linear_model import LogisticRegression
+        modelo = LogisticRegression(max_iter=1000, C=1.0)
+        modelo.fit([a.features for a in amostras], [a.label for a in amostras])
+        resultado["pesos"] = {
+            "coef": [round(float(c), 6) for c in modelo.coef_[0]],
+            "intercept": round(float(modelo.intercept_[0]), 6),
+            "features": ["payout", "dy", "divida", "roe", "perenidade",
+                         "anos_pagando", "tendencia", "regularidade"],
+        }
+    return resultado
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--saida", default=None, help="arquivo JSON do relatorio")
+    args = parser.parse_args()
+    resultado = treinar_e_validar()
+    texto = json.dumps(resultado, ensure_ascii=False, indent=2)
+    print(texto)
+    if args.saida:
+        with open(args.saida, "w", encoding="utf-8") as f:
+            f.write(texto)
+
+
+if __name__ == "__main__":
+    main()

@@ -125,11 +125,26 @@ def build_samples(
             anos = len({ _parse(d["data"]).year for d in divs if _parse(d["data"]) <= as_of })
             f_anos = min(anos / 10.0, 1.0)
 
+            # Tendencia: proventos dos ultimos 12m vs 12m anteriores.
+            anterior = _soma_proventos(
+                divs, as_of - timedelta(days=2 * horizonte_dias),
+                as_of - timedelta(days=horizonte_dias))
+            if anterior > 0:
+                f_tendencia = min(max(passado / anterior, 0.0), 2.0) / 2.0
+            else:
+                f_tendencia = 0.5
+            # Regularidade: fracao dos ultimos 12 meses com provento.
+            meses = {(_parse(d["data"]).year, _parse(d["data"]).month)
+                     for d in divs
+                     if as_of - timedelta(days=horizonte_dias) < _parse(d["data"]) <= as_of}
+            f_regularidade = min(len(meses) / 12.0, 1.0)
+
             amostras.append(Sample(
                 ticker=ticker,
                 as_of=as_of,
                 features=[round(f, 4) for f in
-                          (f_payout, f_dy, f_debt, f_roe, f_perenidade, f_anos)],
+                          (f_payout, f_dy, f_debt, f_roe, f_perenidade, f_anos,
+                           f_tendencia, f_regularidade)],
                 label=label,
                 missing=missing,
             ))
@@ -172,9 +187,12 @@ def evaluate_walk_forward(samples: Sequence[Sample], n_janelas: int = 3) -> Dict
     if not splits:
         return {"janelas": 0, "motivo": "amostras insuficientes para walk-forward"}
 
+    from sklearn.ensemble import HistGradientBoostingClassifier
     from sklearn.linear_model import LogisticRegression
+    from sklearn.metrics import roc_auc_score
 
-    accs, losses, base_accs = [], [], []
+    accs, losses, base_accs, aucs = [], [], [], []
+    accs_gbm, aucs_gbm = [], []
     for treino, teste in splits:
         X_tr = [s.features for s in treino]
         y_tr = [s.label for s in treino]
@@ -182,9 +200,18 @@ def evaluate_walk_forward(samples: Sequence[Sample], n_janelas: int = 3) -> Dict
         y_te = [s.label for s in teste]
         if len(set(y_tr)) < 2:
             continue
-        modelo = LogisticRegression(max_iter=1000, C=1.0)
+        modelo = LogisticRegression(max_iter=1000, C=1.0, class_weight="balanced")
         modelo.fit(X_tr, y_tr)
         probs = modelo.predict_proba(X_te)[:, list(modelo.classes_).index(1)]
+        if len(set(y_te)) == 2:
+            aucs.append(roc_auc_score(y_te, probs))
+        gbm = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05,
+                                             max_depth=3, random_state=42)
+        gbm.fit(X_tr, y_tr)
+        probs_gbm = gbm.predict_proba(X_te)[:, list(gbm.classes_).index(1)]
+        accs_gbm.append(sum((p >= 0.5) == y for p, y in zip(probs_gbm, y_te)) / len(y_te))
+        if len(set(y_te)) == 2:
+            aucs_gbm.append(roc_auc_score(y_te, probs_gbm))
         accs.append(sum((p >= 0.5) == y for p, y in zip(probs, y_te)) / len(y_te))
         eps = 1e-12
         losses.append(-sum(
@@ -201,5 +228,8 @@ def evaluate_walk_forward(samples: Sequence[Sample], n_janelas: int = 3) -> Dict
         "test_accuracy": round(sum(accs) / len(accs), 4),
         "test_log_loss": round(sum(losses) / len(losses), 4),
         "baseline_accuracy": round(sum(base_accs) / len(base_accs), 4),
+        "test_auc": round(sum(aucs) / len(aucs), 4) if aucs else None,
+        "gbm_accuracy": round(sum(accs_gbm) / len(accs_gbm), 4) if accs_gbm else None,
+        "gbm_auc": round(sum(aucs_gbm) / len(aucs_gbm), 4) if aucs_gbm else None,
         "evaluation_scope": "walk_forward_out_of_sample",
     }
