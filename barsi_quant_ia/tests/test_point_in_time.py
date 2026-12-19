@@ -83,3 +83,18 @@ def test_upload_processa_so_arquivo_enviado(tmp_path):
     resumos = OFXParserService.processar_diretorio_extratos(
         str(tmp_path), apenas_arquivos=[str(novo)])
     assert list(resumos.keys()) == ["2026-12"]
+
+
+def test_parse_proventos_b3():
+    from barsi.training.b3_proventos import parse_proventos_rows, resumo_proventos
+    rows = [
+        ("Produto", "Pagamento", "Tipo de Evento", "Instituição",
+         "Quantidade", "Preço unitário", "Valor líquido"),
+        ("MXRF11 - MAXI RENDA FII", "14/12/2026", "Rendimento", "NU", "345", 0.10, 32.77),
+        ("PETR4 - PETROBRAS", "23/12/2024", "Dividendo", "NU", "32", 1.55, 49.65),
+    ]
+    regs = parse_proventos_rows(rows)
+    assert [r["ticker"] for r in regs] == ["PETR4", "MXRF11"]  # ordenado por data
+    assert regs[0]["data"] == "2024-12-23" and regs[0]["valor_por_cota"] == 1.55
+    resumo = resumo_proventos(regs)
+    assert resumo["total"] == 82.42 and resumo["por_ano"]["2026"] == 32.77
