@@ -195,3 +195,14 @@ def test_dss_reload_endpoint(monkeypatch, tmp_path):
 
 
 
+
+
+def test_ws_live_exige_sessao():
+    from fastapi.testclient import TestClient
+    from barsi.api.http import app
+    from starlette.websockets import WebSocketDisconnect
+    import pytest as _pytest
+    client = TestClient(app)
+    with _pytest.raises(WebSocketDisconnect):
+        with client.websocket_connect("/ws/live") as ws:
+            ws.receive_json()
