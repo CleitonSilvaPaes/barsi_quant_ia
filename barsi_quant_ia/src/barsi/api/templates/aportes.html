@@ -45,6 +45,11 @@
   </div>
 </div>
 
+<div class="card">
+  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🎯 Alocação Sugerida do Aporte (regras Barsi + restrições)</h3>
+  <div id="alocacao-ia" style="font-size: 0.9rem; color: var(--text-muted);">Calculando com a carteira atual...</div>
+</div>
+
 <div class="card" style="padding:0; overflow:hidden;">
   <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
     <h3 style="font-size: 1rem; color: #fff;">📋 Distribuição Sugerida de Ordens Fracionárias</h3>
@@ -77,6 +82,28 @@
 
 <script>
   let ordensOriginais = [];
+
+  async function carregarAlocacao() {
+    const el = document.getElementById("alocacao-ia");
+    const orcamento = parseFloat(document.getElementById("slider-orcamento").value) || 1000;
+    try {
+      const res = await fetch("/api/alocacao?orcamento=" + orcamento);
+      if (!res.ok) { el.innerText = "Alocação indisponível no momento."; return; }
+      const d = await res.json();
+      if (!d.sugestoes || !d.sugestoes.length) {
+        el.innerText = "Nenhum ativo passa nas regras Barsi agora; o aporte fica em caixa.";
+        return;
+      }
+      el.innerHTML = d.sugestoes.map(s =>
+        `<div style="display:flex; justify-content:space-between; padding:0.35rem 0; border-bottom:1px solid var(--border);">
+           <span><strong>${s.ticker}</strong> <span style="color:var(--text-muted); font-size:0.8rem;">${s.motivo}</span></span>
+           <span>${s.cotas} cotas = <strong>${formatBRL(s.valor)}</strong></span>
+         </div>`).join("") +
+        `<div style="padding-top:0.5rem; color:var(--text-muted); font-size:0.8rem;">Caixa restante: ${formatBRL(d.caixa_restante)} · ${d.aviso}</div>`;
+    } catch (e) { el.innerText = "Erro ao calcular alocação: " + e; }
+  }
+  document.getElementById("slider-orcamento").addEventListener("change", carregarAlocacao);
+  carregarAlocacao();
 
   async function carregarSimulador() {
     const tbody = document.getElementById("tbl-simulador-body");

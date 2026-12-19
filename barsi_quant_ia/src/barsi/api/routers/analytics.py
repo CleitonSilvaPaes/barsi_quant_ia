@@ -122,6 +122,27 @@ async def get_simulador(request: Request):
         logger.warning("api_simulador_fallback", error=str(e))
         return JSONResponse(content=[])
 
+@router.get("/api/alocacao")
+async def get_alocacao(request: Request, orcamento: float = 800.0):
+    """Sugestao de alocacao do aporte (regras Barsi + restricoes explicaveis)."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.domain.allocation import sugerir_alocacao
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    posicoes = repo.load_positions()
+    patrimonio = sum((p.qtd_antes or 0) * (p.preco_atual or 0.0) for p in posicoes)
+    candidatos = [{
+        "ticker": p.ticker, "setor": p.setor, "preco": p.preco_atual,
+        "dy": round((p.div_proj or 0.0) / p.preco_atual * 100, 2) if p.preco_atual else 0.0,
+        "margem_seguranca": p.margem_seguranca,
+        "valor_atual": (p.qtd_antes or 0) * (p.preco_atual or 0.0),
+    } for p in posicoes]
+    resultado = sugerir_alocacao(float(orcamento), candidatos, patrimonio)
+    resultado["patrimonio"] = round(patrimonio, 2)
+    resultado["orcamento"] = float(orcamento)
+    return JSONResponse(content=resultado)
+
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
 def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) -> Dict[str, Any]:
