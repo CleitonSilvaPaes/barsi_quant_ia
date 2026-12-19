@@ -489,7 +489,7 @@ def render_page(template_name: str, request: Request, page_title: str, active_na
         content_html = f"<div class='card'>Página {template_name} em desenvolvimento.</div>"
 
     role_badge = f"{user['role'].upper()}"
-    navs = ["home", "carteira", "metas", "aportes", "budget", "extratos", "insights", "analytics", "settings", "admin", "help"]
+    navs = ["home", "carteira", "metas", "aportes", "budget", "extratos", "insights", "quant", "analytics", "settings", "admin", "help"]
 
     is_admin = (user.get("role") == "admin")
     admin_nav_html = f'<a href="/admin" class="nav-item {"active" if active_nav == "admin" else ""}"><span class="icon">🔐</span> Admin & Usuários</a>' if is_admin else ""

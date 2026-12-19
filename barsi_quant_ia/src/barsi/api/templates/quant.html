@@ -1,0 +1,120 @@
+<div style="margin-bottom: 1.5rem;">
+  <h2 style="font-size: 1.35rem; font-weight: 700; color: var(--text);">📐 Quant — Risco, Correlação e Projeção</h2>
+  <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem;">Finanças quantitativas aplicadas à carteira: volatilidade, Sharpe vs CDI, drawdown, VaR, correlação e Monte Carlo.</p>
+</div>
+<!-- Quant: risco, correlacao e projecao Monte Carlo -->
+<div class="card">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+    <h3 style="color: var(--accent); font-size: 1.05rem;">📐 Quant — Risco, Correlação e Projeção</h3>
+    <span style="font-size: 0.75rem; color: var(--text-muted);">vol/Sharpe/drawdown/VaR do histórico de pregões</span>
+  </div>
+  <div style="overflow-x: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Ativo</th>
+          <th style="text-align: right;">Volatilidade (a.a.)</th>
+          <th style="text-align: right;">Sharpe vs CDI</th>
+          <th style="text-align: right;">Drawdown máx.</th>
+          <th style="text-align: right;">VaR 95% (pregão)</th>
+          <th style="text-align: right;">Amostras</th>
+        </tr>
+      </thead>
+      <tbody id="tbl-quant-risco">
+        <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Carregando risco...</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div id="quant-correlacao" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.75rem;"></div>
+  <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-top: 1rem;">
+    <label style="font-size: 0.8rem; color: var(--text-muted);">Aporte mensal (R$, exemplo editável)
+      <input id="quant-aporte" type="number" min="0" step="50" value="800" style="display:block; margin-top:0.25rem;">
+    </label>
+    <label style="font-size: 0.8rem; color: var(--text-muted);">Anos
+      <input id="quant-anos" type="number" min="1" max="40" step="1" value="10" style="display:block; margin-top:0.25rem;">
+    </label>
+    <button class="btn btn-outline" onclick="carregarProjecaoQuant()">Recalcular projeção</button>
+  </div>
+  <div id="quant-projecao" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Projetando (Monte Carlo, 2.000 simulações)...</div>
+</div>
+
+
+<div class="card">
+  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🧠 DSS em produção e alertas</h3>
+  <p style="font-size: 0.9rem; color: var(--text-muted);">O score de sustentabilidade (GBM validado walk-forward 2011–2025) e o veto aparecem em <a href="/insights">Insights IA</a>; a alocação sugerida do aporte fica em <a href="/aportes">Aportes &amp; Simulador</a>. Alertas de tese e preço-teto rodam todo dia às 9h, com aviso no Telegram quando surge algo novo.</p>
+  <div id="quant-alertas" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando alertas ativos...</div>
+</div>
+<script>
+  function pctQuant(v) {
+    return (v === null || v === undefined) ? '—' : (Number(v) * 100).toFixed(1) + '%';
+  }
+
+  async function carregarProjecaoQuant() {
+    const el = document.getElementById('quant-projecao');
+    const aporte = Number(document.getElementById('quant-aporte').value) || 0;
+    const anos = Number(document.getElementById('quant-anos').value) || 10;
+    try {
+      const res = await fetch(`/api/quant/projecao?aporte=${aporte}&anos=${anos}`);
+      if (!res.ok) { el.innerText = 'Projeção indisponível no momento.'; return; }
+      const d = await res.json();
+      el.innerHTML = `Monte Carlo (${anos} anos, aporte de ${formatBRL(aporte)}/mês, retorno 12% a.a., vol 18%): ` +
+        `cenário ruim (p10) <strong>${formatBRL(d.p10)}</strong> · ` +
+        `mediano (p50) <strong>${formatBRL(d.p50)}</strong> · ` +
+        `bom (p90) <strong>${formatBRL(d.p90)}</strong>. ` +
+        `<span style="font-size:0.8rem;">Simulação, não promessa de retorno.</span>`;
+    } catch (e) {
+      el.innerText = 'Projeção indisponível no momento.';
+    }
+  }
+
+  async function carregarQuant() {
+    const tbody = document.getElementById('tbl-quant-risco');
+    try {
+      const [resRisco, resCorr] = await Promise.all([
+        fetch('/api/quant/risco'), fetch('/api/quant/correlacao')
+      ]);
+      if (resRisco.ok) {
+        const risco = await resRisco.json();
+        const linhas = Object.entries(risco)
+          .filter(([, m]) => m.volatilidade_anualizada !== undefined)
+          .sort((a, b) => b[1].volatilidade_anualizada - a[1].volatilidade_anualizada);
+        tbody.innerHTML = linhas.length ? linhas.map(([ticker, m]) => `
+          <tr>
+            <td><strong>${ticker}</strong>${m.amostras < 30 ? ' <span title="Amostra curta: métrica instável">⚠️</span>' : ''}</td>
+            <td style="text-align: right;">${pctQuant(m.volatilidade_anualizada)}</td>
+            <td style="text-align: right;">${Number(m.sharpe).toFixed(2)}</td>
+            <td style="text-align: right; color: var(--red);">${pctQuant(m.drawdown_maximo)}</td>
+            <td style="text-align: right;">${pctQuant(m.var95_periodo)}</td>
+            <td style="text-align: right;">${m.amostras}</td>
+          </tr>`).join('')
+          : '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Histórico de preços ainda insuficiente.</td></tr>';
+      } else {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Risco indisponível no momento.</td></tr>';
+      }
+      if (resCorr.ok) {
+        const pares = (await resCorr.json()).pares || [];
+        document.getElementById('quant-correlacao').innerText = pares.length
+          ? 'Correlações mais altas (diversificação menor): ' +
+            pares.map(p => `${p.a}×${p.b} ${Number(p.correlacao).toFixed(2)}`).join(' · ')
+          : 'Correlação: histórico comum ainda insuficiente entre os ativos.';
+      }
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Risco indisponível no momento.</td></tr>';
+    }
+    carregarProjecaoQuant();
+  }
+
+
+  async function carregarAlertasQuant() {
+    const el = document.getElementById('quant-alertas');
+    try {
+      const res = await fetch('/api/alertas');
+      if (!res.ok) { el.innerText = 'Alertas indisponíveis no momento.'; return; }
+      const alertas = await res.json();
+      el.innerHTML = alertas.length
+        ? '<strong>Alertas ativos:</strong><br>' + alertas.slice(0, 10).map(a => '• ' + a.headline).join('<br>')
+        : 'Nenhum alerta ativo no momento.';
+    } catch (e) { el.innerText = 'Alertas indisponíveis no momento.'; }
+  }
+  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); });
+</script>

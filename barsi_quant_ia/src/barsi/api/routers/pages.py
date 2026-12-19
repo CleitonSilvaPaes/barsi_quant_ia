@@ -60,6 +60,10 @@ async def page_metas(request: Request):
 async def page_aportes(request: Request):
     return render_page("aportes", request, "Simulador de Aportes & Ordens Barsi", "aportes")
 
+@router.get("/quant", response_class=HTMLResponse)
+async def page_quant(request: Request):
+    return render_page("quant", request, "Quant — Risco, Correlação e Projeção", "quant")
+
 @router.get("/budget", response_class=HTMLResponse)
 async def page_budget(request: Request):
     return render_page("budget", request, "Orçamento & Fluxo Mensal", "budget")
