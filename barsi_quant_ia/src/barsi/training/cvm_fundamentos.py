@@ -60,6 +60,7 @@ DENOM_PARA_TICKER = {
 }
 
 URL_DFP = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/DFP/DADOS/dfp_cia_aberta_{ano}.zip"
+URL_ITR = "https://dados.cvm.gov.br/dados/CIA_ABERTA/DOC/ITR/DADOS/itr_cia_aberta_{ano}.zip"
 
 
 def _linhas(z: zipfile.ZipFile, nome: str) -> List[Dict[str, str]]:
@@ -118,11 +119,82 @@ def fundamentos_ano(ano: int) -> List[Dict[str, Any]]:
     return registros
 
 
+def fundamentos_itr_ano(ano: int) -> List[Dict[str, Any]]:
+    """ITR trimestral: mesmo ROE/LPA do DFP, mas 4x mais fresco.
+
+    O lucro do ITR e acumulado no ano (DT_INI_EXERC = 01/01); anualizamos
+    por 12/meses decorridos para ficar comparavel ao ROE anual do DFP.
+    Reapresentacoes (VERSAO > 1) entram com o DT_RECEB da propria versao,
+    nunca retroagindo a data em que o numero revisado ficou publico.
+    """
+    req = urllib.request.Request(URL_ITR.format(ano=ano),
+                                 headers={"User-Agent": "barsi-quant-ia"})
+    with urllib.request.urlopen(req, timeout=180) as resp:
+        dados = resp.read()
+    z = zipfile.ZipFile(io.BytesIO(dados))
+
+    # (denom, dt_refer) -> (versao, dt_receb); fica a maior versao.
+    receb: Dict[Any, Any] = {}
+    for r in _linhas(z, f"itr_cia_aberta_{ano}.csv"):
+        if r["DENOM_CIA"] not in DENOM_PARA_TICKER:
+            continue
+        chave = (r["DENOM_CIA"], r["DT_REFER"])
+        versao = int(r["VERSAO"] or 1)
+        if chave not in receb or versao > receb[chave][0]:
+            receb[chave] = (versao, r["DT_RECEB"])
+
+    def _da_versao(r: Dict[str, str]) -> bool:
+        chave = (r["DENOM_CIA"], r["DT_REFER"])
+        return chave in receb and int(r["VERSAO"] or 1) == receb[chave][0]
+
+    lucro: Dict[Any, Any] = {}
+    for r in _linhas(z, f"itr_cia_aberta_DRE_con_{ano}.csv"):
+        if not (r["DENOM_CIA"] in DENOM_PARA_TICKER and _da_versao(r)
+                and r["ORDEM_EXERC"] == "ÚLTIMO" and r["CD_CONTA"] == "3.11"
+                and r["DT_INI_EXERC"] == f"{ano}-01-01"):
+            continue
+        escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
+        meses = int(r["DT_REFER"][5:7])
+        lucro[(r["DENOM_CIA"], r["DT_REFER"])] = (
+            float(r["VL_CONTA"]) * escala * 12.0 / meses)
+
+    patrimonio: Dict[Any, float] = {}
+    for r in _linhas(z, f"itr_cia_aberta_BPP_con_{ano}.csv"):
+        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and _da_versao(r)
+                and r["ORDEM_EXERC"] == "ÚLTIMO"
+                and r["DS_CONTA"] == "Patrimônio Líquido Consolidado"):
+            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
+            patrimonio[(r["DENOM_CIA"], r["DT_REFER"])] = (
+                float(r["VL_CONTA"]) * escala)
+
+    acoes: Dict[Any, float] = {}
+    for r in _linhas(z, f"itr_cia_aberta_composicao_capital_{ano}.csv"):
+        if r["DENOM_CIA"] in DENOM_PARA_TICKER and _da_versao(r):
+            total = float(r["QT_ACAO_TOTAL_CAP_INTEGR"] or 0)
+            tesouro = float(r["QT_ACAO_TOTAL_TESOURO"] or 0)
+            if total > tesouro:
+                acoes[(r["DENOM_CIA"], r["DT_REFER"])] = total - tesouro
+
+    registros = []
+    for (denom, _refer), lucro_anualizado in sorted(lucro.items()):
+        pl = patrimonio.get((denom, _refer))
+        n_acoes = acoes.get((denom, _refer))
+        registros.append({
+            "ticker": DENOM_PARA_TICKER[denom],
+            "data": receb[(denom, _refer)][1],
+            "roe": (lucro_anualizado / pl) if pl and pl > 0 else None,
+            "lucro_por_acao": (lucro_anualizado / n_acoes) if n_acoes else None,
+            "fonte": "cvm_itr",
+        })
+    return registros
+
+
 def coletar_fundamentos_cvm(anos: range = range(2015, 2025)) -> List[Dict[str, Any]]:
     registros: List[Dict[str, Any]] = []
     for ano in anos:
-        try:
-            registros.extend(fundamentos_ano(ano))
-        except Exception:
-            continue  # ano indisponivel nao derruba o treino
+        for coletor in (fundamentos_ano, fundamentos_itr_ano):
+            try:
+                registros.extend(coletor(ano))
+            except Exception:
+                continue  # ano indisponivel nao derruba o treino
     return registros
