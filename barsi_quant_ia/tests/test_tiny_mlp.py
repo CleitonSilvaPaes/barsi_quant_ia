@@ -119,3 +119,27 @@ def test_train_full_pipeline_execution(tmp_path):
     assert os.path.exists(output_file)
     assert os.path.exists(backup_file)
 
+
+
+def test_native_core_paridade_com_python(monkeypatch):
+    """Com BARSI_NATIVE=1 e a lib compilada, C e Python concordam a 1e-12.
+    Sem a lib (CI padrao), o forward cai para Python puro e tambem passa."""
+    import os
+    from barsi.domain import native_core
+    monkeypatch.setenv("BARSI_NATIVE", "1")
+    native_core._tried = False
+    native_core._lib = None
+    mlp = TinyMLP()
+    mlp.W1[0][0] = 2.0
+    mlp.W2[0] = 1.5
+    mlp.b2 = -1.0
+    x = [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2]
+    via_forward = mlp.forward(x)
+    lib_carregada = native_core._lib is not None
+    monkeypatch.setenv("BARSI_NATIVE", "0")
+    native_core._tried = False
+    native_core._lib = None
+    via_python = mlp.forward(x)
+    assert abs(via_forward - via_python) < 1e-12
+    if os.environ.get("BARSI_NATIVE_LIB"):
+        assert lib_carregada

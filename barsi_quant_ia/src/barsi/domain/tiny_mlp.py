@@ -42,6 +42,13 @@ class TinyMLP:
         if len(x) != self.n_inputs:
             raise ValueError(f"Esperado {self.n_inputs} inputs, recebido {len(x)}")
 
+        # Nucleo nativo (C/Rust) opt-in via BARSI_NATIVE=1; sem a lib,
+        # segue o caminho Python puro abaixo.
+        from barsi.domain.native_core import mlp_forward_native
+        nativo = mlp_forward_native(x, self.W1, self.b1, self.W2, self.b2)
+        if nativo is not None:
+            return nativo
+
         # Camada oculta (ativação tanh)
         hidden = [0.0] * self.n_hidden
         for j in range(self.n_hidden):

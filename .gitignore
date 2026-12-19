@@ -57,3 +57,5 @@ recente.txt
 
 # Pasta agents
 .agents/
+native/build/
+native/rust/target/
