@@ -179,6 +179,23 @@ async def quant_risco(request: Request):
     conn.close()
     return JSONResponse(content=resultado)
 
+@router.get("/api/quant/correlacao")
+async def quant_correlacao(request: Request):
+    """Pares mais correlacionados da carteira (series alinhadas por data)."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    import sqlite3
+    from barsi.domain.quant_risco import pares_correlacao
+    conn = sqlite3.connect(settings.sqlite_db_path)
+    series = {}
+    for ticker, data, preco in conn.execute(
+            "SELECT ticker, data_pregao, preco_fechamento FROM price_history"
+            " ORDER BY ticker, data_pregao"):
+        series.setdefault(ticker, {})[data] = preco
+    conn.close()
+    return JSONResponse(content={"pares": pares_correlacao(series)})
+
 @router.get("/api/quant/projecao")
 async def quant_projecao(request: Request, aporte: float = 800.0, anos: int = 10):
     """Monte Carlo do patrimonio com aportes mensais (percentis)."""

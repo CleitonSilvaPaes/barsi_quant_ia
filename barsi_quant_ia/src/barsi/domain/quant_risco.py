@@ -5,7 +5,8 @@ Retornos simples diarios/mensais -> volatilidade anualizada, Sharpe
 e beta contra um benchmark. Sem dependencias: roda na TV Box.
 """
 import math
-from typing import Dict, List, Sequence
+from itertools import combinations
+from typing import Dict, List, Mapping, Sequence
 
 
 def retornos(precos: Sequence[float]) -> List[float]:
@@ -99,3 +100,25 @@ def monte_carlo(patrimonio: float, aporte_mensal: float, meses: int,
         return round(finais[min(simulacoes - 1, int(p * simulacoes))], 2)
     return {"p10": pct(0.10), "p50": pct(0.50), "p90": pct(0.90),
             "meses": meses, "aporte_mensal": aporte_mensal}
+
+
+def pares_correlacao(series: Mapping[str, Mapping[str, float]],
+                     minimo: int = 10, top: int = 5) -> List[Dict[str, object]]:
+    """Pares mais correlacionados, alinhando as series pela data do pregao.
+
+    Alinhar por data (e nao pela posicao na lista) evita comparar pregoes
+    diferentes quando um ativo tem buracos no historico.
+    """
+    pares = []
+    for a, b in combinations(sorted(series), 2):
+        datas = sorted(set(series[a]) & set(series[b]))
+        if len(datas) < minimo:
+            continue
+        pares.append({
+            "a": a, "b": b,
+            "correlacao": correlacao([series[a][d] for d in datas],
+                                      [series[b][d] for d in datas]),
+            "amostras": len(datas) - 1,
+        })
+    pares.sort(key=lambda par: abs(par["correlacao"]), reverse=True)
+    return pares[:top]
