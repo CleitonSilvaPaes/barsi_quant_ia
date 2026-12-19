@@ -20,13 +20,21 @@ def _load():
     _tried = True
     if os.environ.get("BARSI_NATIVE") != "1":
         return None
-    path = os.environ.get("BARSI_NATIVE_LIB")
-    if not path:
-        raiz = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "..", ".."))
-        path = os.path.join(raiz, "native", "build", "libbarsi_core.so")
-    try:
-        lib = ctypes.CDLL(path)
-    except OSError:
+    candidatos = []
+    if os.environ.get("BARSI_NATIVE_LIB"):
+        candidatos.append(os.environ["BARSI_NATIVE_LIB"])
+    aqui = os.path.dirname(os.path.abspath(__file__))
+    for subir in (3, 4, 2):  # repo local e layout da TV Box (src/barsi)
+        raiz = os.path.abspath(os.path.join(aqui, *([".."] * subir)))
+        candidatos.append(os.path.join(raiz, "native", "build", "libbarsi_core.so"))
+    lib = None
+    for path in candidatos:
+        try:
+            lib = ctypes.CDLL(path)
+            break
+        except OSError:
+            continue
+    if lib is None:
         return None
     dptr = ctypes.POINTER(ctypes.c_double)
     lib.barsi_mlp_forward.restype = ctypes.c_double
