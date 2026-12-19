@@ -17,13 +17,34 @@ from barsi.training.point_in_time import build_samples, evaluate_walk_forward
 
 # Universo perene (B.E.S.T. + FIIs de papel/tijolo acompanhados).
 UNIVERSO: Dict[str, float] = {
+    # Acoes BR perenes (B.E.S.T. e afins)
     "BBAS3": 0.95, "ITUB4": 0.95, "BBDC4": 0.90, "SANB11": 0.90,
     "BBSE3": 0.92, "PSSA3": 0.88, "TAEE11": 0.92, "CMIG4": 0.85,
     "CPLE6": 0.85, "EGIE3": 0.88, "SAPR4": 0.90, "SBSP3": 0.85,
     "VIVT3": 0.88, "TIMS3": 0.80, "PETR4": 0.75, "VALE3": 0.70,
-    "WEGE3": 0.85, "ABEV3": 0.85, "MXRF11": 0.80, "KNCR11": 0.82,
-    "HGCR11": 0.80, "XPLG11": 0.80, "HGLG11": 0.85, "KNRI11": 0.85,
+    "WEGE3": 0.85, "ABEV3": 0.85, "ITSA4": 0.90, "CXSE3": 0.88,
+    "BBDC3": 0.90, "ITUB3": 0.95, "ELET3": 0.80, "TRPL4": 0.90,
+    "CPFE3": 0.85, "NEOE3": 0.82, "CSMG3": 0.85, "SAPR11": 0.90,
+    "KLBN11": 0.78, "SUZB3": 0.72, "GGBR4": 0.72, "CSNA3": 0.65,
+    "USIM5": 0.60, "JBSS3": 0.70, "BRFS3": 0.68, "MRFG3": 0.65,
+    "RADL3": 0.82, "HYPE3": 0.78, "FLRY3": 0.80, "ODPV3": 0.85,
+    "RENT3": 0.78, "LREN3": 0.75, "MGLU3": 0.55, "VIIA3": 0.50,
+    # FIIs papel/tijolo
+    "MXRF11": 0.80, "KNCR11": 0.82, "HGCR11": 0.80, "XPLG11": 0.80,
+    "HGLG11": 0.85, "KNRI11": 0.85, "VISC11": 0.78, "XPML11": 0.78,
+    "BTLG11": 0.82, "BRCO11": 0.80, "PVBI11": 0.75, "RBRP11": 0.72,
+    "IRDM11": 0.78, "VGIR11": 0.78, "CPTS11": 0.75, "DEVA11": 0.70,
+    # Dividend payers americanos (sem sufixo .SA; ver coletar)
+    "KO": 0.95, "PEP": 0.93, "PG": 0.94, "JNJ": 0.95, "MMM": 0.85,
+    "T": 0.85, "VZ": 0.88, "XOM": 0.88, "CVX": 0.88, "WMT": 0.90,
+    "MCD": 0.92, "HD": 0.88, "IBM": 0.85, "CSCO": 0.85, "INTC": 0.75,
+    "PFE": 0.85, "MRK": 0.88, "ABT": 0.90, "CL": 0.92, "KMB": 0.90,
+    "O": 0.90, "MAIN": 0.82, "ARCC": 0.80, "SCHD": 0.88,
 }
+# Tickers sem sufixo .SA no yfinance (bolsas americanas).
+SEM_SUFIXO_SA = {"KO", "PEP", "PG", "JNJ", "MMM", "T", "VZ", "XOM", "CVX",
+                 "WMT", "MCD", "HD", "IBM", "CSCO", "INTC", "PFE", "MRK",
+                 "ABT", "CL", "KMB", "O", "MAIN", "ARCC", "SCHD"}
 
 
 def coletar(tickers: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
@@ -33,7 +54,7 @@ def coletar(tickers: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, An
     dividendos: List[Dict[str, Any]] = []
     fundamentos: List[Dict[str, Any]] = []
     for ticker in tickers:
-        ativo = yf.Ticker(f"{ticker}.SA")
+        ativo = yf.Ticker(ticker if ticker in SEM_SUFIXO_SA else f"{ticker}.SA")
         try:
             divs = ativo.dividends
         except Exception:
