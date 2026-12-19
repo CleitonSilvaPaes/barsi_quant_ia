@@ -161,6 +161,24 @@ async def listar_alertas(request: Request):
     repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
     return JSONResponse(content=repo.list_thesis_alerts(active_only=True))
 
+@router.get("/api/quant/risco")
+async def quant_risco(request: Request):
+    """Volatilidade, Sharpe, drawdown e VaR por ativo (price_history)."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    import sqlite3
+    from barsi.domain.quant_risco import metricas
+    conn = sqlite3.connect(settings.sqlite_db_path)
+    resultado = {}
+    for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
+        precos = [r[0] for r in conn.execute(
+            "SELECT preco_fechamento FROM price_history WHERE ticker=?"
+            " ORDER BY data_pregao", (ticker,))]
+        resultado[ticker] = metricas(precos)
+    conn.close()
+    return JSONResponse(content=resultado)
+
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
 def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) -> Dict[str, Any]:
