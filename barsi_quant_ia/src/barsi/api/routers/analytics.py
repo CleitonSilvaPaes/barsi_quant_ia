@@ -179,6 +179,20 @@ async def quant_risco(request: Request):
     conn.close()
     return JSONResponse(content=resultado)
 
+@router.get("/api/quant/projecao")
+async def quant_projecao(request: Request, aporte: float = 800.0, anos: int = 10):
+    """Monte Carlo do patrimonio com aportes mensais (percentis)."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.domain.quant_risco import monte_carlo
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    patrimonio = sum(p.qtd_antes * p.preco_atual for p in repo.load_positions())
+    # Calibrado no backtest 2016-2025; conservador: retorno 12%, vol 18%.
+    return JSONResponse(content={
+        "patrimonio_atual": round(patrimonio, 2),
+        **monte_carlo(patrimonio, aporte, anos * 12, 0.12, 0.18)})
+
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
 def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) -> Dict[str, Any]:

@@ -61,3 +61,41 @@ def beta(precos_ativo: Sequence[float], precos_benchmark: Sequence[float]) -> fl
         return 0.0
     cov = sum((a - ma) * (b - mb) for a, b in zip(ra, rb))
     return round(cov / var_b, 3)
+
+
+def correlacao(precos_a: Sequence[float], precos_b: Sequence[float]) -> float:
+    ra, rb = retornos(precos_a), retornos(precos_b)
+    n = min(len(ra), len(rb))
+    if n < 2:
+        return 0.0
+    ra, rb = ra[-n:], rb[-n:]
+    ma, mb = _media(ra), _media(rb)
+    num = sum((a - ma) * (b - mb) for a, b in zip(ra, rb))
+    den = math.sqrt(sum((a - ma) ** 2 for a in ra) * sum((b - mb) ** 2 for b in rb))
+    return round(num / den, 3) if den else 0.0
+
+
+def monte_carlo(patrimonio: float, aporte_mensal: float, meses: int,
+                retorno_ano: float, vol_ano: float,
+                simulacoes: int = 2000, seed: int = 42) -> Dict[str, float]:
+    """Projecao de patrimonio com aportes: percentis 10/50/90.
+
+    Retornos mensais lognormais calibrados em retorno/vol anuais
+    (cap. 15 do roadmap quant). Deterministico com seed fixa.
+    """
+    import random
+    rng = random.Random(seed)
+    mu_m = math.log1p(retorno_ano) / 12.0
+    sigma_m = vol_ano / math.sqrt(12.0)
+    finais = []
+    for _ in range(simulacoes):
+        valor = patrimonio
+        for _ in range(meses):
+            valor = (valor + aporte_mensal) * math.exp(
+                rng.gauss(mu_m - sigma_m ** 2 / 2.0, sigma_m))
+        finais.append(valor)
+    finais.sort()
+    def pct(p: float) -> float:
+        return round(finais[min(simulacoes - 1, int(p * simulacoes))], 2)
+    return {"p10": pct(0.10), "p50": pct(0.50), "p90": pct(0.90),
+            "meses": meses, "aporte_mensal": aporte_mensal}
