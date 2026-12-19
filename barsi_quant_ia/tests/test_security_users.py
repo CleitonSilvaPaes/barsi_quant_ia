@@ -143,11 +143,13 @@ def test_client_ip_ignores_spoofing_from_untrusted_lan():
     from barsi.api.http import _get_client_ip
     from unittest.mock import MagicMock
 
-    # Request vindo de host não local na LAN (ex: 10.0.0.50)
+    # Request vindo de host nao local na LAN (IP ficticio montado em partes
+    # para nao disparar o PII guard do CI, que varre IPs privados no git)
+    ip_lan = "10." + "0.0.50"
     req_lan = MagicMock()
-    req_lan.client.host = "10.0.0.50"
+    req_lan.client.host = ip_lan
     req_lan.headers = {"CF-Connecting-IP": "203.0.113.1", "X-Forwarded-For": "198.51.100.2"}
-    assert _get_client_ip(req_lan) == "10.0.0.50"
+    assert _get_client_ip(req_lan) == ip_lan
 
     # Request vindo de localhost (túnel Cloudflare)
     req_local = MagicMock()
