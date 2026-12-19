@@ -102,7 +102,15 @@
         `<div style="padding-top:0.5rem; color:var(--text-muted); font-size:0.8rem;">Caixa restante: ${formatBRL(d.caixa_restante)} · ${d.aviso}</div>`;
     } catch (e) { el.innerText = "Erro ao calcular alocação: " + e; }
   }
-  document.getElementById("slider-orcamento").addEventListener("change", carregarAlocacao);
+  // Botoes de valor chamam setSlider sem disparar "change": observa o
+  // slider com debounce para recalcular tambem nesses cliques.
+  let _alocTimer = null;
+  document.getElementById("slider-orcamento").addEventListener("input", function () {
+    clearTimeout(_alocTimer);
+    _alocTimer = setTimeout(carregarAlocacao, 400);
+  });
+  const _setSliderOriginal = setSlider;
+  setSlider = function (val) { _setSliderOriginal(val); carregarAlocacao(); };
   carregarAlocacao();
 
   async function carregarSimulador() {
