@@ -8,7 +8,7 @@ Substitui a Q-table manual por otimizacao explicavel e deterministica:
 - Restricoes duras: teto por ativo e por setor sobre o aporte; compras
   em cotas inteiras; sobra fica em caixa, nunca forca compra ruim.
 - Cada sugestao carrega o motivo. Nenhuma ordem e executada: e sugestao
-  para o Cleiton decidir.
+  para o investidor decidir.
 """
 from typing import Any, Dict, List, Optional, Sequence
 
