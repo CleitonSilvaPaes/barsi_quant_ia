@@ -12,6 +12,7 @@ from barsi.ports.sheets import SheetsPort
 from barsi.ports.history import HistoryPort
 from barsi.ports.notifications import NotificationsPort
 from barsi.domain.models import Position, RunSummary, AcaoBarsi
+from barsi.domain.calendario_b3 import eh_dia_pregao
 from barsi.domain.rules import atualizar_posicao_quant
 from barsi.services.insight_service import InsightService
 from barsi.adapters.history.budget_repository import BudgetRepository
@@ -186,8 +187,11 @@ class SyncService:
         if not dry_run:
             await self.history.record_run(summary)
             try:
-                today_str = datetime.now().strftime("%Y-%m-%d")
-                if repo:
+                hoje = datetime.now().date()
+                today_str = hoje.strftime("%Y-%m-%d")
+                # Sem pregao (feriado/fim de semana) o preco e o do
+                # ultimo fechamento: gravar criaria retorno zero falso.
+                if repo and eh_dia_pregao(hoje):
                     for p in valid_positions:
                         if p.preco_atual > 0:
                             repo.save_price_history(p.ticker, today_str, p.preco_atual)

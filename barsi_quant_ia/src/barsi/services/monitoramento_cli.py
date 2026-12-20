@@ -1,13 +1,18 @@
 """Execucao agendada do monitoramento: varre e notifica alertas novos."""
 import asyncio
+from datetime import date
 
 from barsi.adapters.history.budget_repository import BudgetRepository
 from barsi.adapters.notifications.telegram_adapter import TelegramNotifier
 from barsi.config import settings
+from barsi.domain.calendario_b3 import eh_dia_pregao
 from barsi.services.monitoramento_service import MonitoramentoService
 
 
 async def main() -> None:
+    if not eh_dia_pregao(date.today()):
+        print("sem pregao hoje: scan de alertas pulado")
+        return
     repo = BudgetRepository(settings.sqlite_db_path)
     resultado = MonitoramentoService(repo).varrer()
     novos = resultado["novos"]
