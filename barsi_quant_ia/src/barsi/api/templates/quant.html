@@ -168,10 +168,22 @@
     try {
       const res = await fetch('/api/quant/market-maker');
       const d = await res.json();
+      const cor = v => v >= 0 ? 'var(--green)' : 'var(--red)';
+      const linhas = d.cenarios.map((c, i) => {
+        const r = d.cenarios_realistas[i];
+        return `vol realizada ${(c.vol_realizada*100).toFixed(0)}%: ` +
+          `<strong style="color:${cor(c.lucro_medio)}">US$ ${c.lucro_medio.toFixed(2)}</strong>` +
+          ` → com custos e gaps <strong style="color:${cor(r.lucro_medio)}">US$ ${r.lucro_medio.toFixed(2)}</strong>` +
+          ` (pior decil US$ ${r.lucro_p10.toFixed(2)})`;
+      }).join('<br>');
+      const r16 = d.cenarios_realistas[1];
       el.innerHTML = 'Call vendida a US$ ' + d.cenarios[0].premio_vendido.toFixed(2) +
         ' (justo US$ ' + d.cenarios[0].preco_justo.toFixed(2) + ', vol implícita 20%). Lucro médio por call:<br>' +
-        d.cenarios.map(c => `vol realizada ${(c.vol_realizada*100).toFixed(0)}%: <strong style="color:${c.lucro_medio>=0?'var(--green)':'var(--red)'}">US$ ${c.lucro_medio.toFixed(2)}</strong>`).join(' · ') +
-        '<br><span style="font-size:0.8rem;">Theta é a receita, gamma é o custo do hedge: se a vol realizada supera a implícita, o formador perde.</span>';
+        linhas +
+        '<br><span style="font-size:0.8rem;">Versão realista: custo de hedge de 5 bps por ajuste (média de US$ ' +
+        r16.custo_hedge_medio.toFixed(2) + ' por call, mais que o meio spread de US$ 0,10) e gaps de abertura de 5% ' +
+        'com 1% de chance ao dia, mantendo a volatilidade total. O custo come a média; o gap engorda a cauda: ' +
+        'a 16% de vol, as simulações lucrativas caem de 97% para ' + Math.round(r16.pct_lucrativas*100) + '%.</span>';
     } catch (e) { el.innerText = 'Simulação indisponível no momento.'; }
   }
 </script>

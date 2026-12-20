@@ -337,9 +337,17 @@ async def quant_market_maker(request: Request, vol_implicita: float = 0.20):
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.domain.market_maker import simular
+    vols = (0.12, 0.16, 0.20, 0.24, 0.28)
     cenarios = [simular(vol_implicita=vol_implicita, vol_realizada=vr)
-                for vr in (0.12, 0.16, 0.20, 0.24, 0.28)]
-    return JSONResponse(content={"cenarios": cenarios})
+                for vr in vols]
+    # Versao realista: custo de hedge de 5 bps por ajuste e gaps de
+    # abertura (1% ao dia, salto de 5%), com a volatilidade total igual.
+    realistas = [simular(vol_implicita=vol_implicita, vol_realizada=vr,
+                         custo_hedge_bps=5.0, prob_gap_diaria=0.01,
+                         gap_vol=0.05)
+                 for vr in vols]
+    return JSONResponse(content={"cenarios": cenarios,
+                                 "cenarios_realistas": realistas})
 
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
