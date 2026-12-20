@@ -320,7 +320,12 @@ class DividendSustainabilityScorer:
             label = "ALTA" if prob >= 0.70 else ("MÉDIA" if prob >= 0.40 else "BAIXA")
             badge = "🟢" if prob >= 0.70 else ("🟡" if prob >= 0.40 else "🔴")
             return {"score": prob, "label": label, "badge": badge,
-                    "is_loaded": True, "model_version": "gbm_walk_forward"}
+                    "is_loaded": True, "model_version": "gbm_walk_forward",
+                    "features_reais": sorted(
+                        k for k in ("tendencia", "regularidade", "anos_pagando",
+                                    "preco_tendencia", "volatilidade",
+                                    "sem_corte", "lucro_estimado",
+                                    "deb_ebitda", "roe") if k in extras)}
         if not self.scorer.is_loaded:
             return {"score": 0.5, "label": "NÃO TREINADO", "badge": "⚪", "is_loaded": False}
         return self.scorer.score(posicao, extras)
@@ -361,7 +366,13 @@ def gerar_insight_quant_avancado(posicao: Position, noticias: str = "", feedback
     best_action, q_value = rl_agent.select_action(score_quant, sent_label, feedback_usuario or posicao.feedback_usuario)
 
     # 4. TinyMLP - Dividend Sustainability Score (DSS)
-    dss = DividendSustainabilityScorer.get().score(posicao, extras={"perenidade": stats.get("perenidade_peso", 0.85)})
+    # Features reais do historico local (proventos B3 + precos); o que
+    # nao tem dado e omitido e entra neutro declarado no scorer.
+    from barsi.config import settings
+    from barsi.domain.dss_features import carregar_extras
+    extras_dss = {"perenidade": stats.get("perenidade_peso", 0.85),
+                  **carregar_extras(settings.sqlite_db_path, posicao.ticker)}
+    dss = DividendSustainabilityScorer.get().score(posicao, extras=extras_dss)
 
     # Regras Estritas do Método Barsi (Sobrescrevem para prevenir armadilhas de valor):
     # Regra 1 & 3: Teto manual ativo sem dividendo projetado ou DY < 6%
