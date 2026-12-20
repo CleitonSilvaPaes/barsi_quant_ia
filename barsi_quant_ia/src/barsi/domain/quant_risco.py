@@ -6,7 +6,7 @@ e beta contra um benchmark. Sem dependencias: roda na TV Box.
 """
 import math
 from itertools import combinations
-from typing import Dict, List, Mapping, Sequence
+from typing import Any, Dict, List, Mapping, Sequence
 
 
 def retornos(precos: Sequence[float]) -> List[float]:
@@ -122,3 +122,66 @@ def pares_correlacao(series: Mapping[str, Mapping[str, float]],
         })
     pares.sort(key=lambda par: abs(par["correlacao"]), reverse=True)
     return pares[:top]
+
+
+def kelly(retorno_esperado: float, volatilidade: float,
+          taxa_livre: float = 0.1075) -> float:
+    """Fracao de Kelly (cap. 14): quanto do capital arriscar.
+
+    f* = (mu - rf) / sigma^2. Usamos meio-Kelly na pratica por
+    prudencia; aqui retornamos o Kelly cheio, limitado a [0, 1].
+    """
+    if volatilidade <= 0:
+        return 0.0
+    return round(min(max((retorno_esperado - taxa_livre) / volatilidade ** 2, 0.0), 1.0), 3)
+
+
+def capm(beta_ativo: float, retorno_mercado: float = 0.14,
+         taxa_livre: float = 0.1075) -> float:
+    """Retorno esperado pelo CAPM (cap. 13): rf + beta*(rm - rf)."""
+    return round(taxa_livre + beta_ativo * (retorno_mercado - taxa_livre), 4)
+
+
+def arrasto_volatilidade(vol_ano: float) -> float:
+    """Volatility drag (cap. 9): crescimento geometrico perde sigma^2/2."""
+    return round(vol_ano ** 2 / 2.0, 4)
+
+
+def fronteira_eficiente(series: Dict[str, List[float]],
+                        periodos_ano: int = 252,
+                        simulacoes: int = 3000, seed: int = 42) -> Dict[str, Any]:
+    """Fronteira eficiente (cap. 12) por carteiras aleatorias long-only.
+
+    series: ticker -> precos alinhados. Retorna a carteira de maior
+    Sharpe e a de menor volatilidade entre as simuladas.
+    """
+    import random
+    tickers = [t for t, p in series.items() if len(p) > 30]
+    if len(tickers) < 2:
+        return {"erro": "historico insuficiente"}
+    rets = {t: retornos(series[t]) for t in tickers}
+    n = min(len(r) for r in rets.values())
+    rets = {t: r[-n:] for t, r in rets.items()}
+    rng = random.Random(seed)
+    melhor_sharpe = None
+    menor_vol = None
+    for _ in range(simulacoes):
+        pesos_brutos = [rng.random() for _ in tickers]
+        soma = sum(pesos_brutos)
+        pesos = [p / soma for p in pesos_brutos]
+        serie_carteira = [
+            sum(pesos[i] * rets[t][j] for i, t in enumerate(tickers))
+            for j in range(n)]
+        vol = _desvio(serie_carteira) * math.sqrt(periodos_ano)
+        retorno = (1.0 + _media(serie_carteira)) ** periodos_ano - 1.0
+        sharpe = (retorno - 0.1075) / vol if vol > 0 else 0.0
+        registro = {"pesos": {t: round(p, 3) for t, p in zip(tickers, pesos) if p >= 0.01},
+                    "retorno_anualizado": round(retorno, 4),
+                    "volatilidade_anualizada": round(vol, 4),
+                    "sharpe": round(sharpe, 3)}
+        if melhor_sharpe is None or sharpe > melhor_sharpe["sharpe"]:
+            melhor_sharpe = registro
+        if menor_vol is None or vol < menor_vol["volatilidade_anualizada"]:
+            menor_vol = registro
+    return {"maior_sharpe": melhor_sharpe, "menor_volatilidade": menor_vol,
+            "ativos": tickers, "amostras": n}

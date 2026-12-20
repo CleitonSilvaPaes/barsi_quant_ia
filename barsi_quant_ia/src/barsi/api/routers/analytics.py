@@ -232,8 +232,8 @@ async def receber_notificacao(request: Request):
             pass
     if not token_esperado or request.headers.get("x-notif-token") != token_esperado:
         raise HTTPException(status_code=401, detail="Token invalido")
-    dados = await request.json()
-    from barsi.domain.notificacoes import parse_notificacao
+    from barsi.domain.notificacoes import extrair_payload, parse_notificacao
+    dados = extrair_payload(await request.body())
     evento = parse_notificacao(str(dados.get("app", "")),
                                str(dados.get("titulo", "")),
                                str(dados.get("texto", "")))
@@ -250,11 +250,16 @@ async def receber_notificacao(request: Request):
          evento["titulo"], evento["texto"]))
     if evento["tipo"] == "provento" and evento["ticker"] and evento["valor"]:
         hoje = _date.today().isoformat()
-        conn.execute(
-            "INSERT INTO dividends_received (ticker,data_pagamento,mes_ano,"
-            "valor_total,valor_por_cota,quantidade,tipo,fonte,user_id)"
-            " VALUES (?,?,?,?,0,0,'RENDIMENTO','notificacao_celular',1)",
-            (evento["ticker"], hoje, hoje[:7], evento["valor"]))
+        ja_existe = conn.execute(
+            "SELECT 1 FROM dividends_received WHERE ticker=? AND "
+            "data_pagamento=? AND valor_total=? AND fonte='notificacao_celular'",
+            (evento["ticker"], hoje, evento["valor"])).fetchone()
+        if not ja_existe:
+            conn.execute(
+                "INSERT INTO dividends_received (ticker,data_pagamento,mes_ano,"
+                "valor_total,valor_por_cota,quantidade,tipo,fonte,user_id)"
+                " VALUES (?,?,?,?,0,0,'RENDIMENTO','notificacao_celular',1)",
+                (evento["ticker"], hoje, hoje[:7], evento["valor"]))
     conn.commit()
     conn.close()
     return JSONResponse(content=evento)
@@ -274,6 +279,35 @@ async def listar_notificacoes(request: Request):
         rows = []
     conn.close()
     return JSONResponse(content=rows)
+
+@router.get("/api/quant/fronteira")
+async def quant_fronteira(request: Request):
+    """Fronteira eficiente + Kelly/CAPM por ativo (price_history)."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    import sqlite3
+    from barsi.domain.quant_risco import (arrasto_volatilidade, capm,
+                                          fronteira_eficiente, kelly, metricas)
+    conn = sqlite3.connect(settings.sqlite_db_path)
+    series = {}
+    for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
+        series[ticker] = [r[0] for r in conn.execute(
+            "SELECT preco_fechamento FROM price_history WHERE ticker=?"
+            " ORDER BY data_pregao", (ticker,))]
+    conn.close()
+    por_ativo = {}
+    for ticker, precos in series.items():
+        m = metricas(precos)
+        if "volatilidade_anualizada" in m:
+            por_ativo[ticker] = {
+                **m,
+                "kelly": kelly(m["retorno_anualizado"], m["volatilidade_anualizada"]),
+                "arrasto_volatilidade": arrasto_volatilidade(m["volatilidade_anualizada"]),
+                "capm_beta_1": capm(1.0),
+            }
+    return JSONResponse(content={
+        "fronteira": fronteira_eficiente(series), "por_ativo": por_ativo})
 
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 

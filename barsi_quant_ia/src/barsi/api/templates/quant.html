@@ -44,6 +44,10 @@
   <p style="font-size: 0.9rem; color: var(--text-muted);">O score de sustentabilidade (GBM validado walk-forward 2011–2025) e o veto aparecem em <a href="/insights">Insights IA</a>; a alocação sugerida do aporte fica em <a href="/aportes">Aportes &amp; Simulador</a>. Alertas de tese e preço-teto rodam todo dia às 9h, com aviso no Telegram quando surge algo novo.</p>
   <div id="quant-alertas" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando alertas ativos...</div>
 </div>
+<div class="card">
+  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🎯 Fronteira eficiente, Kelly e CAPM</h3>
+  <div id="quant-fronteira" style="font-size: 0.9rem; color: var(--text-muted);">Calculando carteiras simuladas...</div>
+</div>
 <script>
   function pctQuant(v) {
     return (v === null || v === undefined) ? '—' : (Number(v) * 100).toFixed(1) + '%';
@@ -116,5 +120,20 @@
         : 'Nenhum alerta ativo no momento.';
     } catch (e) { el.innerText = 'Alertas indisponíveis no momento.'; }
   }
-  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); });
+  async function carregarFronteiraQuant() {
+    const el = document.getElementById('quant-fronteira');
+    try {
+      const res = await fetch('/api/quant/fronteira');
+      if (!res.ok) { el.innerText = 'Fronteira indisponível no momento.'; return; }
+      const d = await res.json();
+      const f = d.fronteira || {};
+      if (f.erro) { el.innerText = 'Histórico de preços ainda insuficiente para a fronteira (mín. 30 pregões por ativo).'; return; }
+      const fmt = c => Object.entries(c.pesos).map(([t,p]) => `${t} ${(p*100).toFixed(0)}%`).join(' · ') +
+        ` — retorno ${pctQuant(c.retorno_anualizado)} a.a., vol ${pctQuant(c.volatilidade_anualizada)}, Sharpe ${Number(c.sharpe).toFixed(2)}`;
+      el.innerHTML = `<strong>Maior Sharpe:</strong> ${fmt(f.maior_sharpe)}<br>` +
+        `<strong>Menor volatilidade:</strong> ${fmt(f.menor_volatilidade)}<br>` +
+        `<span style="font-size:0.8rem;">Simulação sobre o histórico local (${f.amostras} pregões); amostra curta = leitura instável.</span>`;
+    } catch (e) { el.innerText = 'Fronteira indisponível no momento.'; }
+  }
+  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); });
 </script>

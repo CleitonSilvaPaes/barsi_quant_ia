@@ -31,3 +31,19 @@ def test_pares_correlacao_alinha_por_data():
 def test_pares_correlacao_exige_amostra_minima():
     curta = {f"2026-01-{d:02d}": 10.0 + d for d in range(1, 6)}
     assert pares_correlacao({"AAA3": curta, "BBB3": curta}) == []
+
+
+def test_kelly_capm_arrasto():
+    from barsi.domain.quant_risco import arrasto_volatilidade, capm, kelly
+    assert kelly(0.20, 0.20) > 0
+    assert kelly(0.05, 0.20) == 0.0
+    assert capm(1.0) == 0.14
+    assert arrasto_volatilidade(0.20) == 0.02
+
+
+def test_fronteira_eficiente():
+    from barsi.domain.quant_risco import fronteira_eficiente
+    serie_a = [100.0 * (1.001 ** i) for i in range(100)]
+    serie_b = [50.0 * (1.0005 ** i) * (1 + 0.01 * ((i % 7) - 3)) for i in range(100)]
+    r = fronteira_eficiente({"A": serie_a, "B": serie_b}, simulacoes=200)
+    assert "maior_sharpe" in r and r["maior_sharpe"]["pesos"]
