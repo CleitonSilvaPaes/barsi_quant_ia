@@ -285,6 +285,22 @@ INIT_BUDGET_SCHEMA_SQL = """
         attempted_at  REAL NOT NULL
     );
     CREATE INDEX IF NOT EXISTS idx_login_attempts_ip ON login_attempts(ip, attempted_at);
+
+    -- 23. Fundamentos CVM point-in-time (features payout/ROE/divida do DSS)
+    -- data_publicacao = DT_RECEB: o numero so vale depois de publico.
+    CREATE TABLE IF NOT EXISTS fundamentos_cvm (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticker          TEXT NOT NULL,
+        data_publicacao TEXT NOT NULL, -- 'YYYY-MM-DD' (DT_RECEB)
+        roe             REAL,
+        lucro_por_acao  REAL,
+        deb_ebitda      REAL,
+        fonte           TEXT NOT NULL DEFAULT 'cvm_dfp', -- 'cvm_dfp'|'cvm_itr'
+        created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(ticker, data_publicacao, fonte)
+    );
+    CREATE INDEX IF NOT EXISTS idx_fundamentos_cvm_lookup
+        ON fundamentos_cvm(ticker, data_publicacao);
 """
 
 DEFAULT_GOAL_SEEDS: List[Dict[str, Any]] = [

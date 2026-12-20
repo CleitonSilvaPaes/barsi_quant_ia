@@ -13,8 +13,10 @@ dados reais ja gravados na TV Box:
 
 As definicoes espelham training/point_in_time.py. Feature sem dado
 suficiente e OMITIDA do dict (o scorer usa o neutro declarado), nunca
-inventada. Payout/ROE/divida-EBITDA seguem neutros: dependem de
-fundamentos CVM que ainda nao sao persistidos localmente.
+inventada. Payout/ROE/divida-EBITDA vem de fundamentos_cvm (CVM
+point-in-time persistida localmente), campo a campo: o ITR trimestral
+traz ROE/LPA frescos, o DFP anual traz divida/EBITDA -- o merge pega o
+valor nao-nulo mais recente de cada campo, como no treino.
 """
 import sqlite3
 from datetime import date, timedelta
@@ -80,12 +82,38 @@ def extras_de_historico(
     return extras
 
 
-def carregar_extras(db_path: str, ticker: str) -> Dict[str, float]:
-    """Le dividends_received + price_history do SQLite local.
+def extras_de_fundamentos(
+    registros: Sequence[Tuple[str, Any, Any, Any]], hoje: date
+) -> Dict[str, float]:
+    """Extras payout/ROE/divida dos fundamentos CVM ate `hoje` (puro).
 
-    Qualquer falha (banco/tabela ausente, ex.: testes) retorna {} e o
-    scorer segue com os neutros declarados.
+    registros: (data_publicacao, roe, lucro_por_acao, deb_ebitda).
+    Campo a campo, vale o nao-nulo mais recente ja publicado; registro
+    com data futura (ainda nao publico) e ignorado -- point-in-time.
     """
+    extras: Dict[str, float] = {}
+    for data_pub, roe, lucro, deb in sorted(registros):
+        if date.fromisoformat(str(data_pub)[:10]) > hoje:
+            continue
+        if roe is not None:
+            extras["roe"] = float(roe)
+        # Guarda de sanidade: LPA absurdo (ex.: acoes em milhar na fonte,
+        # caso real de 1000x) e omitido -- neutro declarado, nao distorce.
+        if lucro and abs(float(lucro)) <= 100.0:
+            extras["lucro_estimado"] = float(lucro)
+        if deb is not None:
+            extras["deb_ebitda"] = float(deb)
+    return extras
+
+
+def carregar_extras(db_path: str, ticker: str) -> Dict[str, float]:
+    """Le historico local + fundamentos CVM do SQLite.
+
+    Qualquer falha (banco/tabela ausente, ex.: testes) retorna o que
+    conseguiu ler -- na pior hipotese {} -- e o scorer segue com os
+    neutros declarados para o que faltar.
+    """
+    extras: Dict[str, float] = {}
     try:
         conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
         try:
@@ -106,8 +134,20 @@ def carregar_extras(db_path: str, ticker: str) -> Dict[str, float]:
                     (ticker.upper(),),
                 )
             ]
+            try:
+                fundamentos = conn.execute(
+                    "SELECT data_publicacao, roe, lucro_por_acao, deb_ebitda"
+                    " FROM fundamentos_cvm WHERE ticker = ?"
+                    " ORDER BY data_publicacao",
+                    (ticker.upper(),),
+                ).fetchall()
+            except Exception:
+                fundamentos = []  # tabela ainda nao criada (deploy parcial)
         finally:
             conn.close()
     except Exception:
         return {}
-    return extras_de_historico(proventos, precos, date.today())
+    hoje = date.today()
+    extras.update(extras_de_historico(proventos, precos, hoje))
+    extras.update(extras_de_fundamentos(fundamentos, hoje))
+    return extras

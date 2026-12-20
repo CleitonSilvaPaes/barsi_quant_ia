@@ -76,3 +76,59 @@ def test_carregar_extras_do_sqlite(tmp_path):
     assert "tendencia" in extras and "volatilidade" in extras
     # Banco inexistente nao quebra: scorer usa neutros declarados.
     assert carregar_extras(str(tmp_path / "nada.db"), "MXRF11") == {}
+
+
+def test_extras_de_fundamentos_campo_a_campo_point_in_time():
+    from barsi.domain.dss_features import extras_de_fundamentos
+
+    registros = [
+        # DFP anual: traz divida; ITR depois: ROE/LPA frescos, sem divida.
+        ("2026-03-20", 0.18, 3.10, 1.4),
+        ("2026-11-10", 0.21, 3.60, None),
+        # Ainda nao publicado na data de corte: nao pode vazar.
+        ("2027-03-20", 0.30, 9.99, 0.1),
+    ]
+    extras = extras_de_fundamentos(registros, HOJE)
+    assert extras["roe"] == 0.21
+    assert extras["lucro_estimado"] == 3.60
+    assert extras["deb_ebitda"] == 1.4  # veio do DFP, campo a campo
+    assert extras_de_fundamentos([], HOJE) == {}
+
+
+def test_persistir_e_carregar_fundamentos(tmp_path):
+    from datetime import date as _date
+
+    from barsi.training.cvm_fundamentos import persistir_fundamentos
+
+    db = tmp_path / "teste.db"
+    conn = sqlite3.connect(db)
+    conn.execute(
+        "CREATE TABLE dividends_received (ticker TEXT,"
+        " data_pagamento TEXT, valor_por_cota REAL)")
+    conn.execute(
+        "CREATE TABLE price_history (ticker TEXT, data_pregao TEXT,"
+        " preco_fechamento REAL)")
+    conn.commit()
+    conn.close()
+
+    hoje = _date.today().isoformat()
+    registros = [
+        {"ticker": "BBAS3", "data": hoje, "roe": 0.20,
+         "lucro_por_acao": 4.0, "deb_ebitda": None, "fonte": "cvm_itr"},
+    ]
+    assert persistir_fundamentos(str(db), registros) == 1
+    # Idempotente: rodar de novo nao duplica.
+    assert persistir_fundamentos(str(db), registros) == 1
+    extras = carregar_extras(str(db), "bbas3")
+    assert extras["roe"] == 0.20
+    assert extras["lucro_estimado"] == 4.0
+    assert "deb_ebitda" not in extras  # sem dado: omite, nao inventa
+
+
+def test_lucro_absurdo_e_omitido():
+    from barsi.domain.dss_features import extras_de_fundamentos
+
+    extras = extras_de_fundamentos(
+        [("2026-11-12", 0.16, 1697.2, None)], HOJE)
+    assert extras["roe"] == 0.16
+    assert "lucro_estimado" not in extras

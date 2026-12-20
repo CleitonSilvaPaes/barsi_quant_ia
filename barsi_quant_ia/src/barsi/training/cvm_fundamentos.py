@@ -11,6 +11,7 @@ acoes totais (composicao de capital) -> ROE e lucro por acao.
 """
 import csv
 import io
+import sqlite3
 import urllib.request
 import zipfile
 from typing import Any, Dict, List
@@ -215,3 +216,71 @@ def coletar_fundamentos_cvm(anos: range = range(2015, 2025)) -> List[Dict[str, A
             except Exception:
                 continue  # ano indisponivel nao derruba o treino
     return registros
+
+
+DDL_FUNDAMENTOS = """
+CREATE TABLE IF NOT EXISTS fundamentos_cvm (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    ticker          TEXT NOT NULL,
+    data_publicacao TEXT NOT NULL,
+    roe             REAL,
+    lucro_por_acao  REAL,
+    deb_ebitda      REAL,
+    fonte           TEXT NOT NULL DEFAULT 'cvm_dfp',
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(ticker, data_publicacao, fonte)
+);
+CREATE INDEX IF NOT EXISTS idx_fundamentos_cvm_lookup
+    ON fundamentos_cvm(ticker, data_publicacao);
+"""
+
+
+def persistir_fundamentos(db_path: str,
+                           registros: List[Dict[str, Any]]) -> int:
+    """Grava fundamentos no SQLite local (upsert idempotente).
+
+    Reapresentacao com DT_RECEB novo entra como registro novo; a mesma
+    (ticker, data, fonte) atualiza os valores. Retorna quantos registros
+    foram gravados.
+    """
+    conn = sqlite3.connect(db_path)
+    try:
+        conn.executescript(DDL_FUNDAMENTOS)
+        gravados = 0
+        for r in registros:
+            if not r.get("ticker") or not r.get("data"):
+                continue
+            conn.execute(
+                "INSERT INTO fundamentos_cvm"
+                " (ticker, data_publicacao, roe, lucro_por_acao,"
+                "  deb_ebitda, fonte) VALUES (?, ?, ?, ?, ?, ?)"
+                " ON CONFLICT(ticker, data_publicacao, fonte) DO UPDATE SET"
+                "  roe = excluded.roe,"
+                "  lucro_por_acao = excluded.lucro_por_acao,"
+                "  deb_ebitda = excluded.deb_ebitda",
+                (str(r["ticker"]).upper(), str(r["data"])[:10], r.get("roe"),
+                 r.get("lucro_por_acao"), r.get("deb_ebitda"),
+                 r.get("fonte", "cvm_dfp")),
+            )
+            gravados += 1
+        conn.commit()
+        return gravados
+    finally:
+        conn.close()
+
+
+def atualizar_fundamentos_locais(db_path: str, anos: range) -> int:
+    """Coleta DFP+ITR dos anos pedidos e persiste no banco local."""
+    return persistir_fundamentos(db_path, coletar_fundamentos_cvm(anos))
+
+
+if __name__ == "__main__":
+    # Uso: python -m barsi.training.cvm_fundamentos <db> [ano_ini ano_fim]
+    import sys
+    from datetime import date as _date
+
+    _db = sys.argv[1] if len(sys.argv) > 1 else "memory/barsi_memory.db"
+    _fim = int(sys.argv[3]) if len(sys.argv) > 3 else _date.today().year
+    _ini = int(sys.argv[2]) if len(sys.argv) > 2 else _fim - 2
+    _n = atualizar_fundamentos_locais(_db, range(_ini, _fim + 1))
+    print(f"fundamentos_cvm: {_n} registros gravados ({_ini}-{_fim})")
