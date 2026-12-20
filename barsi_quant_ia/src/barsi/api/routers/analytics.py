@@ -330,6 +330,17 @@ async def trade_analyze(ticker: str, request: Request):
     return JSONResponse(content={"ticker": ticker,
                                  **trade_score(precos, dy=dy, margem=margem)})
 
+@router.get("/api/quant/market-maker")
+async def quant_market_maker(request: Request, vol_implicita: float = 0.20):
+    """Simulacao theta x gamma: lucro do MM por vol realizada."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.domain.market_maker import simular
+    cenarios = [simular(vol_implicita=vol_implicita, vol_realizada=vr)
+                for vr in (0.12, 0.16, 0.20, 0.24, 0.28)]
+    return JSONResponse(content={"cenarios": cenarios})
+
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
 def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) -> Dict[str, Any]:

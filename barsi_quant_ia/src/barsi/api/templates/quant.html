@@ -40,6 +40,10 @@
 
 
 <div class="card">
+  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🏦 Market maker: theta x gamma</h3>
+  <div id="quant-mm" style="font-size:0.9rem; color:var(--text-muted);">Simulando venda de call com delta-hedge...</div>
+</div>
+<div class="card">
   <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🧠 DSS em produção e alertas</h3>
   <p style="font-size: 0.9rem; color: var(--text-muted);">O score de sustentabilidade (GBM validado walk-forward 2011–2025) e o veto aparecem em <a href="/insights">Insights IA</a>; a alocação sugerida do aporte fica em <a href="/aportes">Aportes &amp; Simulador</a>. Alertas de tese e preço-teto rodam todo dia às 9h, com aviso no Telegram quando surge algo novo.</p>
   <div id="quant-alertas" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando alertas ativos...</div>
@@ -158,5 +162,16 @@
         `<span style="font-size:0.8rem;">Simulação sobre o histórico local (${f.amostras} pregões); amostra curta = leitura instável.</span>`;
     } catch (e) { el.innerText = 'Fronteira indisponível no momento.'; }
   }
-  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); });
+  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); });
+  async function carregarMarketMaker() {
+    const el = document.getElementById('quant-mm');
+    try {
+      const res = await fetch('/api/quant/market-maker');
+      const d = await res.json();
+      el.innerHTML = 'Call vendida a US$ ' + d.cenarios[0].premio_vendido.toFixed(2) +
+        ' (justo US$ ' + d.cenarios[0].preco_justo.toFixed(2) + ', vol implícita 20%). Lucro médio por call:<br>' +
+        d.cenarios.map(c => `vol realizada ${(c.vol_realizada*100).toFixed(0)}%: <strong style="color:${c.lucro_medio>=0?'var(--green)':'var(--red)'}">US$ ${c.lucro_medio.toFixed(2)}</strong>`).join(' · ') +
+        '<br><span style="font-size:0.8rem;">Theta é a receita, gamma é o custo do hedge: se a vol realizada supera a implícita, o formador perde.</span>';
+    } catch (e) { el.innerText = 'Simulação indisponível no momento.'; }
+  }
 </script>
