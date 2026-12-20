@@ -34,15 +34,20 @@ DENOM_PARA_TICKER = {
     "WEG S.A.": "WEGE3",
     "AMBEV S.A.": "ABEV3",
     "ITAUSA S.A.": "ITSA4",
+    "ITAÚSA S.A.": "ITSA4",  # grafia real na CVM (com acento)
     "CAIXA SEGURIDADE PARTICIPAÇÕES S.A.": "CXSE3",
     "CENTRAIS ELETRICAS BRASILEIRAS S.A. - ELETROBRAS": "ELET3",
+    "AXIA ENERGIA S.A.": "ELET3",  # ex-Eletrobras; ticker do universo segue ELET3
     "TRANSMISSORA ALIANCA DE ENERGIA ELETRICA S.A.": "TAEE11",
+    "TRANSMISSORA ALIANÇA DE ENERGIA ELÉTRICA S.A.": "TAEE11",
     "ISA ENERGIA BRASIL S.A.": "TRPL4",
+    "ISA ENERGIA BRASIL": "TRPL4",  # sem "S.A." na CVM
     "CPFL ENERGIA S.A.": "CPFE3",
     "NEOENERGIA S.A.": "NEOE3",
     "CIA SANEAMENTO DE MINAS GERAIS-COPASA MG": "CSMG3",
     "CIA SANEAMENTO BASICO EST SAO PAULO": "SBSP3",
     "TELEFONICA BRASIL S.A.": "VIVT3",
+    "TELEFÔNICA BRASIL S.A": "VIVT3",  # grafia real na CVM
     "KLABIN S.A.": "KLBN11",
     "SUZANO S.A.": "SUZB3",
     "GERDAU S.A.": "GGBR4",
@@ -70,6 +75,37 @@ def _linhas(z: zipfile.ZipFile, nome: str) -> List[Dict[str, str]]:
                                     delimiter=";"))
 
 
+def _linhas_opcional(z: zipfile.ZipFile, nome: str) -> List[Dict[str, str]]:
+    return _linhas(z, nome) if nome in z.namelist() else []
+
+
+def _valor(r: Dict[str, str]) -> float:
+    escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
+    return float(r["VL_CONTA"]) * escala
+
+
+def _conta_lucro(r: Dict[str, str]) -> bool:
+    """Lucro liquido: 3.11 na maioria; 3.09 no Itau (sem linha 3.11).
+
+    A descricao desambigua: no DRE individual do Itau, 3.11 e reversao
+    de JCP, nao lucro -- por isso 3.11 so vale se a descricao (quando
+    presente) falar de lucro, e 3.09 so vale idem (nas demais, 3.09 e
+    lucro antes das participacoes e o 3.11 tem prioridade).
+    """
+    ds = r.get("DS_CONTA") or ""
+    if r["CD_CONTA"] == "3.11":
+        # BB Seguridade chama o lucro liquido de "Resultado Liquido...".
+        return (not ds or ds.startswith("Lucro")
+                or ds.startswith("Resultado Líquido"))
+    return r["CD_CONTA"] == "3.09" and ds.startswith("Lucro")
+
+
+def _resolver_lucro(candidatos: Dict[str, float]) -> Any:
+    if "3.11" in candidatos:
+        return candidatos["3.11"]
+    return candidatos.get("3.09")
+
+
 def fundamentos_ano(ano: int) -> List[Dict[str, Any]]:
     req = urllib.request.Request(URL_DFP.format(ano=ano),
                                  headers={"User-Agent": "barsi-quant-ia"})
@@ -82,32 +118,39 @@ def fundamentos_ano(ano: int) -> List[Dict[str, Any]]:
         if r["DENOM_CIA"] in DENOM_PARA_TICKER:
             receb[r["DENOM_CIA"]] = r["DT_RECEB"]
 
-    lucro: Dict[str, float] = {}
-    for r in _linhas(z, f"dfp_cia_aberta_DRE_con_{ano}.csv"):
-        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
-                and r["CD_CONTA"] == "3.11"):
-            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
-            lucro[r["DENOM_CIA"]] = float(r["VL_CONTA"]) * escala
-
+    # Consolidado primeiro; individual so para quem nao publica
+    # consolidado (ex.: Sanepar so tem _ind na CVM).
+    lucro_cand: Dict[str, Dict[str, float]] = {}
     lucro_operacional: Dict[str, float] = {}
-    for r in _linhas(z, f"dfp_cia_aberta_DRE_con_{ano}.csv"):
-        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
-                and r["CD_CONTA"] == "3.05"):
-            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
-            lucro_operacional[r["DENOM_CIA"]] = float(r["VL_CONTA"]) * escala
+    for escopo in ("con", "ind"):
+        for r in _linhas_opcional(z, f"dfp_cia_aberta_DRE_{escopo}_{ano}.csv"):
+            if r["DENOM_CIA"] not in DENOM_PARA_TICKER or r["ORDEM_EXERC"] != "ÚLTIMO":
+                continue
+            if _conta_lucro(r) and (escopo == "con" or _resolver_lucro(
+                    lucro_cand.get(r["DENOM_CIA"], {})) is None):
+                lucro_cand.setdefault(r["DENOM_CIA"], {})[r["CD_CONTA"]] = _valor(r)
+            if r["CD_CONTA"] == "3.05" and r["DENOM_CIA"] not in lucro_operacional:
+                lucro_operacional[r["DENOM_CIA"]] = _valor(r)
+    lucro = {d: v for d, c in lucro_cand.items()
+             if (v := _resolver_lucro(c)) is not None}
 
     divida: Dict[str, float] = {}
+    divida_con: Any = set()
     patrimonio: Dict[str, float] = {}
-    for r in _linhas(z, f"dfp_cia_aberta_BPP_con_{ano}.csv"):
-        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
-                and r["DS_CONTA"] == "Patrimônio Líquido Consolidado"):
-            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
-            patrimonio[r["DENOM_CIA"]] = float(r["VL_CONTA"]) * escala
-        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and r["ORDEM_EXERC"] == "ÚLTIMO"
-                and "Empréstimos e Financiamentos" in r["DS_CONTA"]
-                and r["CD_CONTA"].count(".") == 2):
-            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
-            divida[r["DENOM_CIA"]] = divida.get(r["DENOM_CIA"], 0.0) + float(r["VL_CONTA"]) * escala
+    for escopo in ("con", "ind"):
+        for r in _linhas_opcional(z, f"dfp_cia_aberta_BPP_{escopo}_{ano}.csv"):
+            if r["DENOM_CIA"] not in DENOM_PARA_TICKER or r["ORDEM_EXERC"] != "ÚLTIMO":
+                continue
+            if (r["DS_CONTA"] == ("Patrimônio Líquido Consolidado"
+                                  if escopo == "con" else "Patrimônio Líquido")
+                    and r["DENOM_CIA"] not in patrimonio):
+                patrimonio[r["DENOM_CIA"]] = _valor(r)
+            if ("Empréstimos e Financiamentos" in r["DS_CONTA"]
+                    and r["CD_CONTA"].count(".") == 2
+                    and (escopo == "con" or r["DENOM_CIA"] not in divida_con)):
+                divida[r["DENOM_CIA"]] = divida.get(r["DENOM_CIA"], 0.0) + _valor(r)
+        if escopo == "con":
+            divida_con = set(divida)
 
     acoes: Dict[str, float] = {}
     for r in _linhas(z, f"dfp_cia_aberta_composicao_capital_{ano}.csv"):
@@ -165,25 +208,33 @@ def fundamentos_itr_ano(ano: int) -> List[Dict[str, Any]]:
         chave = (r["DENOM_CIA"], r["DT_REFER"])
         return chave in receb and int(r["VERSAO"] or 1) == receb[chave][0]
 
-    lucro: Dict[Any, Any] = {}
-    for r in _linhas(z, f"itr_cia_aberta_DRE_con_{ano}.csv"):
-        if not (r["DENOM_CIA"] in DENOM_PARA_TICKER and _da_versao(r)
-                and r["ORDEM_EXERC"] == "ÚLTIMO" and r["CD_CONTA"] == "3.11"
-                and r["DT_INI_EXERC"] == f"{ano}-01-01"):
-            continue
-        escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
-        meses = int(r["DT_REFER"][5:7])
-        lucro[(r["DENOM_CIA"], r["DT_REFER"])] = (
-            float(r["VL_CONTA"]) * escala * 12.0 / meses)
+    lucro_cand: Dict[Any, Dict[str, float]] = {}
+    for escopo in ("con", "ind"):
+        for r in _linhas_opcional(z, f"itr_cia_aberta_DRE_{escopo}_{ano}.csv"):
+            if not (r["DENOM_CIA"] in DENOM_PARA_TICKER and _da_versao(r)
+                    and r["ORDEM_EXERC"] == "ÚLTIMO" and _conta_lucro(r)
+                    and r["DT_INI_EXERC"] == f"{ano}-01-01"):
+                continue
+            chave = (r["DENOM_CIA"], r["DT_REFER"])
+            if escopo == "ind" and _resolver_lucro(
+                    lucro_cand.get(chave, {})) is not None:
+                continue
+            meses = int(r["DT_REFER"][5:7])
+            lucro_cand.setdefault(chave, {})[r["CD_CONTA"]] = (
+                _valor(r) * 12.0 / meses)
+    lucro = {k: v for k, c in lucro_cand.items()
+             if (v := _resolver_lucro(c)) is not None}
 
     patrimonio: Dict[Any, float] = {}
-    for r in _linhas(z, f"itr_cia_aberta_BPP_con_{ano}.csv"):
-        if (r["DENOM_CIA"] in DENOM_PARA_TICKER and _da_versao(r)
-                and r["ORDEM_EXERC"] == "ÚLTIMO"
-                and r["DS_CONTA"] == "Patrimônio Líquido Consolidado"):
-            escala = 1000.0 if r["ESCALA_MOEDA"] == "MIL" else 1.0
-            patrimonio[(r["DENOM_CIA"], r["DT_REFER"])] = (
-                float(r["VL_CONTA"]) * escala)
+    for escopo in ("con", "ind"):
+        for r in _linhas_opcional(z, f"itr_cia_aberta_BPP_{escopo}_{ano}.csv"):
+            if (r["DENOM_CIA"] in DENOM_PARA_TICKER and _da_versao(r)
+                    and r["ORDEM_EXERC"] == "ÚLTIMO"
+                    and r["DS_CONTA"] == ("Patrimônio Líquido Consolidado"
+                                          if escopo == "con"
+                                          else "Patrimônio Líquido")):
+                patrimonio.setdefault((r["DENOM_CIA"], r["DT_REFER"]),
+                                      _valor(r))
 
     acoes: Dict[Any, float] = {}
     for r in _linhas(z, f"itr_cia_aberta_composicao_capital_{ano}.csv"):
