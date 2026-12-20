@@ -45,6 +45,16 @@
   <div id="quant-alertas" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando alertas ativos...</div>
 </div>
 <div class="card">
+  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🔎 Trade Score (ai-trading-claude adaptado)</h3>
+  <div style="display:flex; gap:0.5rem; align-items:end; flex-wrap:wrap;">
+    <label style="font-size:0.8rem; color:var(--text-muted);">Ticker
+      <input id="trade-ticker" type="text" value="PETR4" style="display:block; margin-top:0.25rem; text-transform:uppercase;">
+    </label>
+    <button class="btn btn-outline" onclick="carregarTradeScore()">Analisar</button>
+  </div>
+  <div id="trade-resultado" style="font-size:0.9rem; margin-top:0.75rem; color:var(--text-muted);">Informe um ticker da carteira e analise.</div>
+</div>
+<div class="card">
   <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🎯 Fronteira eficiente, Kelly e CAPM</h3>
   <div id="quant-fronteira" style="font-size: 0.9rem; color: var(--text-muted);">Calculando carteiras simuladas...</div>
 </div>
@@ -119,6 +129,19 @@
         ? '<strong>Alertas ativos:</strong><br>' + alertas.slice(0, 10).map(a => '• ' + a.headline).join('<br>')
         : 'Nenhum alerta ativo no momento.';
     } catch (e) { el.innerText = 'Alertas indisponíveis no momento.'; }
+  }
+  async function carregarTradeScore() {
+    const el = document.getElementById('trade-resultado');
+    const ticker = document.getElementById('trade-ticker').value.trim().toUpperCase();
+    try {
+      const res = await fetch('/api/trade/' + ticker);
+      const d = await res.json();
+      if (d.erro) { el.innerText = ticker + ': ' + d.erro; return; }
+      const c = d.componentes;
+      el.innerHTML = `<strong>${d.ticker}: ${d.score}/100 (${d.grau})</strong> — ${d.sinal}<br>` +
+        `Técnica ${c.tecnica} · Fundamental ${c.fundamental} · Sentimento ${c.sentimento} (neutro) · Risco ${c.risco} · Tese ${c.tese} · RSI ${d.rsi14}<br>` +
+        `<span style="font-size:0.8rem;">${d.aviso}</span>`;
+    } catch (e) { el.innerText = 'Análise indisponível no momento.'; }
   }
   async function carregarFronteiraQuant() {
     const el = document.getElementById('quant-fronteira');

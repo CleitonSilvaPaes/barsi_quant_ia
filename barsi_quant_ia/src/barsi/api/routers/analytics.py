@@ -309,6 +309,27 @@ async def quant_fronteira(request: Request):
     return JSONResponse(content={
         "fronteira": fronteira_eficiente(series), "por_ativo": por_ativo})
 
+@router.get("/api/trade/{ticker}")
+async def trade_analyze(ticker: str, request: Request):
+    """Trade Score 0-100 (adaptado das skills ai-trading-claude)."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    import sqlite3
+    from barsi.domain.trade_score import trade_score
+    ticker = ticker.strip().upper()
+    conn = sqlite3.connect(settings.sqlite_db_path)
+    precos = [r[0] for r in conn.execute(
+        "SELECT preco_fechamento FROM price_history WHERE ticker=?"
+        " ORDER BY data_pregao", (ticker,))]
+    conn.close()
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    pos = next((p for p in repo.load_positions() if p.ticker == ticker), None)
+    dy = (pos.div_proj / pos.preco_atual) if pos and pos.preco_atual else 0.0
+    margem = pos.margem_seguranca if pos else None
+    return JSONResponse(content={"ticker": ticker,
+                                 **trade_score(precos, dy=dy, margem=margem)})
+
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
 def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) -> Dict[str, Any]:
