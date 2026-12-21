@@ -7,6 +7,7 @@ from barsi.adapters.notifications.telegram_adapter import TelegramNotifier
 from barsi.config import settings
 from barsi.domain.calendario_b3 import eh_dia_pregao
 from barsi.services.monitoramento_service import MonitoramentoService
+from barsi.services.proventos_b3 import coletar as coletar_proventos_b3
 
 
 async def main() -> None:
@@ -14,6 +15,12 @@ async def main() -> None:
         print("sem pregao hoje: scan de alertas pulado")
         return
     repo = BudgetRepository(settings.sqlite_db_path)
+    try:
+        coleta = coletar_proventos_b3(
+            repo, [p.ticker for p in repo.load_positions()])
+        print(f"proventos anunciados B3: {coleta}")
+    except Exception as exc:  # coleta nunca derruba o scan de alertas
+        print(f"coleta de proventos anunciados falhou: {exc}")
     resultado = MonitoramentoService(repo).varrer()
     novos = resultado["novos"]
     print(resultado)
