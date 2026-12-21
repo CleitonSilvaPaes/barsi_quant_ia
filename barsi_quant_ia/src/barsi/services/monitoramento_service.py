@@ -29,7 +29,12 @@ class MonitoramentoService:
             "valor": d["valor_total"],
         } for d in self.repo.list_dividends_received(limit=10000)]
 
-        alertas = avaliar_alertas(posicoes, proventos, hoje)
+        try:
+            anunciados = self.repo.list_proventos_anunciados()
+        except Exception:  # tabela ainda nao criada numa base antiga
+            anunciados = []
+        alertas = avaliar_alertas(posicoes, proventos, hoje,
+                                  anunciados=anunciados)
         novos: List[Dict[str, Any]] = []
         for alerta in alertas:
             existentes = self.repo.list_thesis_alerts(

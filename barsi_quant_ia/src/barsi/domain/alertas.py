@@ -6,6 +6,8 @@ Complementa o early_warning (noticias) com sinais da propria carteira:
 - concentracao excessiva num ativo
 - FII sem rendimento ha mais de 45 dias (provento atrasado)
 - queda de proventos recebidos nos ultimos 12m vs 12m anteriores
+- data-com / pagamento de provento anunciado chegando (janela curta):
+  o scan das 9h avisa antes do fechamento, nao depois do ex
 """
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -24,6 +26,7 @@ def avaliar_alertas(
     posicoes: Sequence[Dict[str, Any]],
     proventos: Sequence[Dict[str, Any]],
     hoje: date,
+    anunciados: Sequence[Dict[str, Any]] = (),
 ) -> List[Alerta]:
     alertas: List[Alerta] = []
     patrimonio = sum(
@@ -80,4 +83,40 @@ def avaliar_alertas(
                     ticker, "queda_proventos", "GRAVE",
                     f"Proventos de {ticker} cairam de R$ {anteriores:.2f} para "
                     f"R$ {ultimos:.2f} em 12m: possivel quebra de tese."))
+
+    # Proventos anunciados: so tickers da carteira, janela curta.
+    # tipo carrega a data para o dedupe (ticker+tipo) nao engolir o
+    # proximo anuncio do mesmo ativo.
+    qtd_por_ticker = {str(p["ticker"]).upper(): float(p.get("qtd") or 0)
+                      for p in posicoes}
+    for a in anunciados:
+        ticker = str(a["ticker"]).upper()
+        if ticker not in qtd_por_ticker:
+            continue
+        valor = float(a.get("valor_por_acao") or 0.0)
+        tipo_prov = str(a.get("tipo") or "provento")
+        estimado = qtd_por_ticker[ticker] * valor
+        detalhe = f"R$ {valor:.4f}/acao"
+        if estimado > 0:
+            detalhe += f" (~R$ {estimado:.2f} na posicao atual)"
+        data_com = a.get("data_com")
+        if data_com:
+            dc = date.fromisoformat(str(data_com)[:10])
+            if hoje <= dc <= hoje + timedelta(days=3):
+                quando = "hoje" if dc == hoje else f"em {dc.isoformat()}"
+                alertas.append(Alerta(
+                    ticker, f"data_com_{dc.isoformat()}", "ATENCAO",
+                    f"{ticker}: data-com {quando} para {tipo_prov} de "
+                    f"{detalhe}, pagamento em {a.get('data_pagamento')}. "
+                    "Comprar so pelo provento nao cria valor: o preco "
+                    "ajusta no ex."))
+        data_pag = a.get("data_pagamento")
+        if data_pag:
+            dp = date.fromisoformat(str(data_pag)[:10])
+            if hoje <= dp <= hoje + timedelta(days=2):
+                quando = "hoje" if dp == hoje else f"em {dp.isoformat()}"
+                alertas.append(Alerta(
+                    ticker, f"pagamento_provento_{dp.isoformat()}", "INFO",
+                    f"{ticker}: pagamento de {tipo_prov} {quando}, "
+                    f"{detalhe}."))
     return alertas

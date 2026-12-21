@@ -1487,6 +1487,37 @@ class BudgetRepository:
             rows = c.execute(query, params).fetchall()
             return [dict(r) for r in rows]
 
+    def registrar_provento_anunciado(
+        self, ticker: str, tipo: str, valor_por_acao: float,
+        data_com: Optional[str] = None, data_pagamento: Optional[str] = None,
+        fonte: str = "manual",
+    ) -> bool:
+        """Grava provento anunciado (idempotente pela UNIQUE da tabela)."""
+        with self._conn() as c:
+            cur = c.execute(
+                """
+                INSERT OR IGNORE INTO proventos_anunciados
+                    (ticker, tipo, valor_por_acao, data_com, data_pagamento, fonte)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (ticker.strip().upper(), tipo.strip().lower(),
+                 float(valor_por_acao), data_com, data_pagamento, fonte),
+            )
+            return cur.rowcount > 0
+
+    def list_proventos_anunciados(self) -> List[Dict[str, Any]]:
+        """Proventos anunciados com data-com ou pagamento de hoje em diante."""
+        with self._conn() as c:
+            rows = c.execute(
+                """
+                SELECT * FROM proventos_anunciados
+                WHERE COALESCE(data_com, data_pagamento) >= date('now')
+                   OR COALESCE(data_pagamento, data_com) >= date('now')
+                ORDER BY COALESCE(data_com, data_pagamento)
+                """
+            ).fetchall()
+            return [dict(r) for r in rows]
+
     def get_dividends_summary_by_month(self, months: int = 12) -> List[Dict[str, Any]]:
         """Retorna proventos agrupados por mês para os últimos N meses."""
         with self._conn() as c:

@@ -301,6 +301,21 @@ INIT_BUDGET_SCHEMA_SQL = """
     );
     CREATE INDEX IF NOT EXISTS idx_fundamentos_cvm_lookup
         ON fundamentos_cvm(ticker, data_publicacao);
+
+    -- 24. Proventos anunciados (data-com/pagamento futuros conhecidos)
+    CREATE TABLE IF NOT EXISTS proventos_anunciados (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticker          TEXT NOT NULL,
+        tipo            TEXT NOT NULL, -- 'dividendo'|'jcp'|...
+        valor_por_acao  REAL NOT NULL,
+        data_com        TEXT,          -- 'YYYY-MM-DD', ultimo dia com direito
+        data_pagamento  TEXT,          -- 'YYYY-MM-DD'
+        fonte           TEXT NOT NULL DEFAULT 'manual',
+        created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(ticker, tipo, valor_por_acao, data_com, data_pagamento)
+    );
+    CREATE INDEX IF NOT EXISTS idx_proventos_anunciados_data_com
+        ON proventos_anunciados(data_com);
 """
 
 DEFAULT_GOAL_SEEDS: List[Dict[str, Any]] = [
