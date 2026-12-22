@@ -1,4 +1,5 @@
 """Rotas de autenticação, sessão, rate-limiting, 2FA (TOTP) e perfil de usuário."""
+import html as html_lib
 import os
 import time
 import secrets
@@ -51,7 +52,7 @@ async def login_page(request: Request, error: Optional[str] = None):
     login_path = os.path.join(TEMPLATES_DIR, "login.html")
     with open(login_path, "r", encoding="utf-8") as f:
         html = f.read()
-    err_html = f'<div class="err">{error}</div>' if error else ""
+    err_html = f'<div class="err">{html_lib.escape(error)}</div>' if error else ""
     session_token = request.cookies.get("barsi_session", "")
     csrf_token = generate_csrf_token(session_token, settings.secret_key)
     html = html.replace("{{ERROR_MSG}}", err_html).replace("{{CSRF_TOKEN}}", csrf_token)
@@ -171,7 +172,7 @@ async def login_2fa_page(request: Request, error: Optional[str] = None):
     login_2fa_path = os.path.join(TEMPLATES_DIR, "login_2fa.html")
     with open(login_2fa_path, "r", encoding="utf-8") as f:
         html = f.read()
-    err_html = f'<div class="err">{error}</div>' if error else ""
+    err_html = f'<div class="err">{html_lib.escape(error)}</div>' if error else ""
     csrf_token = generate_csrf_token(pending_token, settings.secret_key)
     html = html.replace("{{ERROR_MSG}}", err_html).replace("{{CSRF_TOKEN}}", csrf_token)
     res = HTMLResponse(content=html)
