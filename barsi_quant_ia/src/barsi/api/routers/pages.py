@@ -40,9 +40,16 @@ async def page_home(request: Request, error: Optional[str] = None):
     resp = render_page("home", request, "Cockpit Executivo & Radar B.E.S.T.", "home")
     if error and isinstance(resp, Response) and not isinstance(resp, RedirectResponse):
         body_text = resp.body.decode("utf-8")
+        # json.dumps nao escapa '<': sem isso, '</script>' no erro fecha a tag e injeta script
+        erro_js = (
+            json.dumps(error, ensure_ascii=False)
+            .replace("<", "\\u003c")
+            .replace(">", "\\u003e")
+            .replace("&", "\\u0026")
+        )
         toast_injection = (
             f"<script>document.addEventListener('DOMContentLoaded', () => {{"
-            f" if (typeof showToast === 'function') showToast({json.dumps(error, ensure_ascii=False)}, 'error');"
+            f" if (typeof showToast === 'function') showToast({erro_js}, 'error');"
             f"}});</script>"
         )
         return HTMLResponse(body_text + toast_injection, status_code=resp.status_code)
