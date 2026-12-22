@@ -84,6 +84,11 @@ def monte_carlo(patrimonio: float, aporte_mensal: float, meses: int,
     Retornos mensais lognormais calibrados em retorno/vol anuais
     (cap. 15 do roadmap quant). Deterministico com seed fixa.
     """
+    from barsi.domain.native_core import monte_carlo_native
+    nativo = monte_carlo_native(patrimonio, aporte_mensal, meses,
+                                retorno_ano, vol_ano, simulacoes, seed)
+    if nativo is not None:
+        return nativo
     import random
     rng = random.Random(seed)
     mu_m = math.log1p(retorno_ano) / 12.0
@@ -155,13 +160,17 @@ def fronteira_eficiente(series: Dict[str, List[float]],
     series: ticker -> precos alinhados. Retorna a carteira de maior
     Sharpe e a de menor volatilidade entre as simuladas.
     """
-    import random
     tickers = [t for t, p in series.items() if len(p) > 30]
     if len(tickers) < 2:
         return {"erro": "historico insuficiente"}
     rets = {t: retornos(series[t]) for t in tickers}
     n = min(len(r) for r in rets.values())
     rets = {t: r[-n:] for t, r in rets.items()}
+    from barsi.domain.native_core import fronteira_eficiente_native
+    nativo = fronteira_eficiente_native(tickers, rets, periodos_ano, simulacoes, seed)
+    if nativo is not None:
+        return nativo
+    import random
     rng = random.Random(seed)
     melhor_sharpe = None
     menor_vol = None

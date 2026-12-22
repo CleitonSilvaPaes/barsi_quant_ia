@@ -126,11 +126,11 @@ class AnomalyDetector:
 
         try:
             with np.load(self.model_path) as data:
-                self._children_left = data["children_left"]
-                self._children_right = data["children_right"]
-                self._feature = data["feature"]
-                self._threshold = data["threshold"]
-                self._n_node_samples = data["n_node_samples"]
+                self._children_left = np.ascontiguousarray(data["children_left"], dtype=np.int32)
+                self._children_right = np.ascontiguousarray(data["children_right"], dtype=np.int32)
+                self._feature = np.ascontiguousarray(data["feature"], dtype=np.int32)
+                self._threshold = np.ascontiguousarray(data["threshold"], dtype=np.float32)
+                self._n_node_samples = np.ascontiguousarray(data["n_node_samples"], dtype=np.int32)
                 self._max_samples = float(data["max_samples"]) if "max_samples" in data else 256.0
                 self._offset = float(data["offset"]) if "offset" in data else -0.5
                 self._anomaly_threshold = (
@@ -224,6 +224,15 @@ class AnomalyDetector:
         """Anomaly score em [0, 1]; valores próximos de 1 indicam forte anomalia."""
         if not self._loaded or self._n_trees == 0 or self._c_max_samples <= 0.0:
             return 0.0
+        from barsi.domain.native_core import iforest_score_native
+        feats_f32 = np.ascontiguousarray(features, dtype=np.float32)
+        nativo = iforest_score_native(
+            feats_f32, self._children_left, self._children_right,
+            self._feature, self._threshold, self._n_node_samples,
+            self._c_max_samples,
+        )
+        if nativo is not None:
+            return nativo
         total_path = sum(self._path_length_single_tree(i, features) for i in range(self._n_trees))
         mean_path = total_path / float(self._n_trees)
         return float(2.0 ** (-mean_path / self._c_max_samples))

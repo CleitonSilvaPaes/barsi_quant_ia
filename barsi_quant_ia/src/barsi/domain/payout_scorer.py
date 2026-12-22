@@ -150,14 +150,20 @@ class PayoutScorer:
 
     @staticmethod
     def _resolve_default_path() -> str:
+        from barsi.config import settings
+        mem_dir = getattr(settings, "memory_dir", None) or os.path.dirname(settings.sqlite_db_path) or "memory"
         candidates = [
+            os.path.join(mem_dir, "payout_weights.json"),
             "memory/payout_weights.json",
             os.path.join(os.path.dirname(__file__), "..", "..", "..", "memory", "payout_weights.json"),
         ]
+        # Quando sqlite_db_path aponta para tmp_path em testes, evita carregar pesos de producao do CWD
+        if "pytest" in mem_dir or "tmp" in mem_dir.lower():
+            return candidates[0]
         for c in candidates:
             if os.path.exists(c):
                 return c
-        return "memory/payout_weights.json"
+        return candidates[0]
 
     def load_weights(self) -> bool:
         """Carrega os pesos calibrados a partir do arquivo JSON serializado."""

@@ -54,6 +54,13 @@ def simular(vol_implicita: float = 0.20, vol_realizada: float = 0.16,
     hedge. A variancia dos saltos e descontada da difusao para manter
     a volatilidade realizada total em vol_realizada.
     """
+    from barsi.domain.native_core import market_maker_sim_native
+    nativo = market_maker_sim_native(
+        vol_implicita, vol_realizada, spot, strike, dias, spread,
+        simulacoes, seed, custo_hedge_bps, prob_gap_diaria, gap_vol,
+    )
+    if nativo is not None:
+        return nativo
     rng = random.Random(seed)
     rng_gap = random.Random(seed + 1)  # fluxo separado: mesma difusao
     tempo_total = dias / 252.0
