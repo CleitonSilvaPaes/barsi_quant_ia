@@ -1,11 +1,14 @@
 """Rotas de análise patrimonial, quant IA, benchmarks, snowball, dividendos e execução de pipeline."""
 import time
+import hmac
 import json
 import asyncio
+import sqlite3
 import urllib.request
+from contextlib import closing
 from datetime import datetime
 from typing import Optional, List, Dict, Any
-from fastapi import APIRouter, Request, HTTPException
+from fastapi import APIRouter, Request, HTTPException, Query
 from fastapi.responses import JSONResponse
 
 from barsi.config import settings
@@ -123,13 +126,13 @@ async def get_simulador(request: Request):
         return JSONResponse(content=[])
 
 @router.get("/api/alocacao")
-async def get_alocacao(request: Request, orcamento: float = 800.0):
+async def get_alocacao(request: Request, orcamento: float = Query(800.0, ge=0.0, le=1e8)):
     """Sugestao de alocacao do aporte (regras Barsi + restricoes explicaveis)."""
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.domain.allocation import sugerir_alocacao
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=int(user.get("uid", 1)))
     posicoes = repo.load_positions()
     patrimonio = sum((p.qtd_antes or 0) * (p.preco_atual or 0.0) for p in posicoes)
     candidatos = [{
@@ -150,7 +153,7 @@ async def scan_alertas(request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.services.monitoramento_service import MonitoramentoService
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=int(user.get("uid", 1)))
     return JSONResponse(content=MonitoramentoService(repo).varrer())
 
 @router.get("/api/alertas")
@@ -158,7 +161,7 @@ async def listar_alertas(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=int(user.get("uid", 1)))
     return JSONResponse(content=repo.list_thesis_alerts(active_only=True))
 
 @router.get("/api/quant/risco")
@@ -167,16 +170,14 @@ async def quant_risco(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
     from barsi.domain.quant_risco import metricas
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    resultado = {}
-    for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
-        precos = [r[0] for r in conn.execute(
-            "SELECT preco_fechamento FROM price_history WHERE ticker=?"
-            " ORDER BY data_pregao", (ticker,))]
-        resultado[ticker] = metricas(precos)
-    conn.close()
+    with closing(sqlite3.connect(settings.sqlite_db_path, timeout=10.0)) as conn:
+        resultado = {}
+        for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
+            precos = [r[0] for r in conn.execute(
+                "SELECT preco_fechamento FROM price_history WHERE ticker=?"
+                " ORDER BY data_pregao", (ticker,))]
+            resultado[ticker] = metricas(precos)
     return JSONResponse(content=resultado)
 
 @router.get("/api/quant/correlacao")
@@ -185,30 +186,32 @@ async def quant_correlacao(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
     from barsi.domain.quant_risco import pares_correlacao
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    series = {}
-    for ticker, data, preco in conn.execute(
-            "SELECT ticker, data_pregao, preco_fechamento FROM price_history"
-            " ORDER BY ticker, data_pregao"):
-        series.setdefault(ticker, {})[data] = preco
-    conn.close()
-    return JSONResponse(content={"pares": pares_correlacao(series)})
+    with closing(sqlite3.connect(settings.sqlite_db_path, timeout=10.0)) as conn:
+        series = {}
+        for ticker, data, preco in conn.execute(
+                "SELECT ticker, data_pregao, preco_fechamento FROM price_history"
+                " ORDER BY ticker, data_pregao"):
+            series.setdefault(ticker, {})[data] = preco
+    pares = await asyncio.to_thread(pares_correlacao, series)
+    return JSONResponse(content={"pares": pares})
 
 @router.get("/api/quant/projecao")
-async def quant_projecao(request: Request, aporte: float = 800.0, anos: int = 10):
+async def quant_projecao(
+    request: Request,
+    aporte: float = Query(800.0, ge=0.0, le=1e7),
+    anos: int = Query(10, ge=1, le=60),
+):
     """Monte Carlo do patrimonio com aportes mensais (percentis)."""
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.domain.quant_risco import monte_carlo
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=int(user.get("uid", 1)))
     patrimonio = sum(p.qtd_antes * p.preco_atual for p in repo.load_positions())
     # Calibrado no backtest 2016-2025; conservador: retorno 12%, vol 18%.
-    return JSONResponse(content={
-        "patrimonio_atual": round(patrimonio, 2),
-        **monte_carlo(patrimonio, aporte, anos * 12, 0.12, 0.18)})
+    proj = await asyncio.to_thread(monte_carlo, patrimonio, aporte, anos * 12, 0.12, 0.18)
+    return JSONResponse(content={"patrimonio_atual": round(patrimonio, 2), **proj})
 
 @router.post("/api/notificacoes")
 async def receber_notificacao(request: Request):
@@ -219,9 +222,8 @@ async def receber_notificacao(request: Request):
     em dividends_received; tudo fica registrado em notificacoes_celular.
     """
     import os
-    import sqlite3
     from datetime import date as _date
-    token_esperado = os.environ.get("BARSI_NOTIF_TOKEN", "")
+    token_esperado = os.environ.get("BARSI_NOTIF_TOKEN") or settings.notif_token
     if not token_esperado:
         try:
             with open(".env", encoding="utf-8") as f:
@@ -230,38 +232,43 @@ async def receber_notificacao(request: Request):
                         token_esperado = linha.split("=", 1)[1].strip().strip('"')
         except OSError:
             pass
-    if not token_esperado or request.headers.get("x-notif-token") != token_esperado:
+    recebido = request.headers.get("x-notif-token") or ""
+    if not token_esperado or not hmac.compare_digest(recebido, token_esperado):
         raise HTTPException(status_code=401, detail="Token invalido")
+
+    body = await request.body()
+    if len(body) > 16 * 1024:
+        raise HTTPException(status_code=413, detail="Payload excede 16 KB")
+
     from barsi.domain.notificacoes import extrair_payload, parse_notificacao
-    dados = extrair_payload(await request.body())
+    dados = extrair_payload(body)
     evento = parse_notificacao(str(dados.get("app", "")),
                                str(dados.get("titulo", "")),
                                str(dados.get("texto", "")))
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS notificacoes_celular ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, app TEXT, tipo TEXT,"
-        " valor REAL, ticker TEXT, titulo TEXT, texto TEXT,"
-        " created_at TEXT DEFAULT (datetime('now')))")
-    conn.execute(
-        "INSERT INTO notificacoes_celular (app,tipo,valor,ticker,titulo,texto)"
-        " VALUES (?,?,?,?,?,?)",
-        (evento["app"], evento["tipo"], evento["valor"], evento["ticker"],
-         evento["titulo"], evento["texto"]))
-    if evento["tipo"] == "provento" and evento["ticker"] and evento["valor"]:
-        hoje = _date.today().isoformat()
-        ja_existe = conn.execute(
-            "SELECT 1 FROM dividends_received WHERE ticker=? AND "
-            "data_pagamento=? AND valor_total=? AND fonte='notificacao_celular'",
-            (evento["ticker"], hoje, evento["valor"])).fetchone()
-        if not ja_existe:
-            conn.execute(
-                "INSERT INTO dividends_received (ticker,data_pagamento,mes_ano,"
-                "valor_total,valor_por_cota,quantidade,tipo,fonte,user_id)"
-                " VALUES (?,?,?,?,0,0,'RENDIMENTO','notificacao_celular',1)",
-                (evento["ticker"], hoje, hoje[:7], evento["valor"]))
-    conn.commit()
-    conn.close()
+    with closing(sqlite3.connect(settings.sqlite_db_path, timeout=10.0)) as conn:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS notificacoes_celular ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, app TEXT, tipo TEXT,"
+            " valor REAL, ticker TEXT, titulo TEXT, texto TEXT,"
+            " created_at TEXT DEFAULT (datetime('now')))")
+        conn.execute(
+            "INSERT INTO notificacoes_celular (app,tipo,valor,ticker,titulo,texto)"
+            " VALUES (?,?,?,?,?,?)",
+            (evento["app"], evento["tipo"], evento["valor"], evento["ticker"],
+             evento["titulo"], evento["texto"]))
+        if evento["tipo"] == "provento" and evento["ticker"] and evento["valor"]:
+            hoje = _date.today().isoformat()
+            ja_existe = conn.execute(
+                "SELECT 1 FROM dividends_received WHERE ticker=? AND "
+                "data_pagamento=? AND valor_total=? AND fonte='notificacao_celular'",
+                (evento["ticker"], hoje, evento["valor"])).fetchone()
+            if not ja_existe:
+                conn.execute(
+                    "INSERT INTO dividends_received (ticker,data_pagamento,mes_ano,"
+                    "valor_total,valor_por_cota,quantidade,tipo,fonte,user_id)"
+                    " VALUES (?,?,?,?,0,0,'RENDIMENTO','notificacao_celular',1)",
+                    (evento["ticker"], hoje, hoje[:7], evento["valor"]))
+        conn.commit()
     return JSONResponse(content=evento)
 
 @router.get("/api/notificacoes")
@@ -269,15 +276,13 @@ async def listar_notificacoes(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    conn.row_factory = sqlite3.Row
-    try:
-        rows = [dict(r) for r in conn.execute(
-            "SELECT * FROM notificacoes_celular ORDER BY id DESC LIMIT 100")]
-    except sqlite3.OperationalError:
-        rows = []
-    conn.close()
+    with closing(sqlite3.connect(settings.sqlite_db_path, timeout=10.0)) as conn:
+        conn.row_factory = sqlite3.Row
+        try:
+            rows = [dict(r) for r in conn.execute(
+                "SELECT * FROM notificacoes_celular ORDER BY id DESC LIMIT 100")]
+        except sqlite3.OperationalError:
+            rows = []
     return JSONResponse(content=rows)
 
 @router.get("/api/quant/fronteira")
@@ -286,16 +291,14 @@ async def quant_fronteira(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
     from barsi.domain.quant_risco import (arrasto_volatilidade, capm,
                                           fronteira_eficiente, kelly, metricas)
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    series = {}
-    for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
-        series[ticker] = [r[0] for r in conn.execute(
-            "SELECT preco_fechamento FROM price_history WHERE ticker=?"
-            " ORDER BY data_pregao", (ticker,))]
-    conn.close()
+    with closing(sqlite3.connect(settings.sqlite_db_path, timeout=10.0)) as conn:
+        series = {}
+        for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
+            series[ticker] = [r[0] for r in conn.execute(
+                "SELECT preco_fechamento FROM price_history WHERE ticker=?"
+                " ORDER BY data_pregao", (ticker,))]
     por_ativo = {}
     for ticker, precos in series.items():
         m = metricas(precos)
@@ -306,8 +309,8 @@ async def quant_fronteira(request: Request):
                 "arrasto_volatilidade": arrasto_volatilidade(m["volatilidade_anualizada"]),
                 "capm_beta_1": capm(1.0),
             }
-    return JSONResponse(content={
-        "fronteira": fronteira_eficiente(series), "por_ativo": por_ativo})
+    fronteira = await asyncio.to_thread(fronteira_eficiente, series)
+    return JSONResponse(content={"fronteira": fronteira, "por_ativo": por_ativo})
 
 @router.get("/api/trade/{ticker}")
 async def trade_analyze(ticker: str, request: Request):
@@ -315,15 +318,13 @@ async def trade_analyze(ticker: str, request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
     from barsi.domain.trade_score import trade_score
     ticker = ticker.strip().upper()
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    precos = [r[0] for r in conn.execute(
-        "SELECT preco_fechamento FROM price_history WHERE ticker=?"
-        " ORDER BY data_pregao", (ticker,))]
-    conn.close()
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    with closing(sqlite3.connect(settings.sqlite_db_path, timeout=10.0)) as conn:
+        precos = [r[0] for r in conn.execute(
+            "SELECT preco_fechamento FROM price_history WHERE ticker=?"
+            " ORDER BY data_pregao", (ticker,))]
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=int(user.get("uid", 1)))
     pos = next((p for p in repo.load_positions() if p.ticker == ticker), None)
     dy = (pos.div_proj / pos.preco_atual) if pos and pos.preco_atual else 0.0
     margem = pos.margem_seguranca if pos else None
@@ -331,21 +332,28 @@ async def trade_analyze(ticker: str, request: Request):
                                  **trade_score(precos, dy=dy, margem=margem)})
 
 @router.get("/api/quant/market-maker")
-async def quant_market_maker(request: Request, vol_implicita: float = 0.20):
+async def quant_market_maker(
+    request: Request,
+    vol_implicita: float = Query(0.20, ge=0.01, le=2.0),
+):
     """Simulacao theta x gamma: lucro do MM por vol realizada."""
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.domain.market_maker import simular
-    vols = (0.12, 0.16, 0.20, 0.24, 0.28)
-    cenarios = [simular(vol_implicita=vol_implicita, vol_realizada=vr)
-                for vr in vols]
-    # Versao realista: custo de hedge de 5 bps por ajuste e gaps de
-    # abertura (1% ao dia, salto de 5%), com a volatilidade total igual.
-    realistas = [simular(vol_implicita=vol_implicita, vol_realizada=vr,
-                         custo_hedge_bps=5.0, prob_gap_diaria=0.01,
-                         gap_vol=0.05)
-                 for vr in vols]
+    def _calc():
+        vols = (0.12, 0.16, 0.20, 0.24, 0.28)
+        cenarios = [simular(vol_implicita=vol_implicita, vol_realizada=vr)
+                    for vr in vols]
+        # Versao realista: custo de hedge de 5 bps por ajuste e gaps de
+        # abertura (1% ao dia, salto de 5%), com a volatilidade total igual.
+        realistas = [simular(vol_implicita=vol_implicita, vol_realizada=vr,
+                             custo_hedge_bps=5.0, prob_gap_diaria=0.01,
+                             gap_vol=0.05)
+                     for vr in vols]
+        return cenarios, realistas
+
+    cenarios, realistas = await asyncio.to_thread(_calc)
     return JSONResponse(content={"cenarios": cenarios,
                                  "cenarios_realistas": realistas})
 

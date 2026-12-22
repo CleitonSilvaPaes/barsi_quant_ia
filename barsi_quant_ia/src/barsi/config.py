@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     api_port: int = 8000
     api_host: str = "0.0.0.0"
     api_bearer_token: str = Field(default_factory=lambda: os.getenv("BARSI_API_BEARER_TOKEN", ""))
+    notif_token: str = Field(default_factory=lambda: os.getenv("BARSI_NOTIF_TOKEN", ""))
     secret_key: str = Field(default_factory=lambda: os.getenv("BARSI_SECRET_KEY") or secrets.token_urlsafe(32))
     csrf_enabled: bool = Field(default_factory=lambda: os.getenv("BARSI_CSRF_ENABLED", "true").lower() in ("true", "1", "yes"))
     google_client_id: str = Field(default_factory=lambda: os.getenv("BARSI_GOOGLE_CLIENT_ID", ""))

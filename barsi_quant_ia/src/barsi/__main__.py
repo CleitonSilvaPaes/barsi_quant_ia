@@ -11,6 +11,32 @@ from barsi.infra.logging import setup_logging, logger
 
 app = typer.Typer(name="barsi", help="Sistema Previdenciário Barsi - CLI Quant & Edge")
 
+def _create_tvbox_ssh_client(target_ip: str, target_user: str, target_pass: str, timeout: int = 8):
+    """Cria cliente SSH para a TV Box carregando known_hosts do sistema e evitando AutoAddPolicy irrestrito."""
+    import os
+    import paramiko
+    ssh = paramiko.SSHClient()
+    ssh.load_system_host_keys()
+    known_hosts = os.path.expanduser("~/.ssh/known_hosts")
+    if os.path.exists(known_hosts):
+        ssh.load_host_keys(known_hosts)
+    strict = os.getenv("BARSI_TVBOX_STRICT_HOST_KEY", "false").lower() in ("true", "1", "yes")
+    ssh.set_missing_host_key_policy(paramiko.RejectPolicy() if strict else paramiko.WarningPolicy())
+    ssh.connect(target_ip, username=target_user, password=target_pass, timeout=timeout)
+    return ssh
+
+
+def _exec_sudo_ssh(ssh, cmd: str, target_pass: str) -> tuple[str, str, int]:
+    """Executa comando sudo via stdin (sem expor senha em ps/linha de comando)."""
+    stdin, stdout, stderr = ssh.exec_command(f"sudo -S {cmd}", get_pty=True)
+    stdin.write(f"{target_pass}\n")
+    stdin.flush()
+    exit_code = stdout.channel.recv_exit_status()
+    out = stdout.read().decode("utf-8", errors="replace").strip()
+    err = stderr.read().decode("utf-8", errors="replace").strip()
+    return out, err, exit_code
+
+
 def _resolve_tvbox_home(user: str) -> str:
     """Resolve o diretório home remoto na TV Box, priorizando BARSI_TVBOX_HOME."""
     home = (settings.tvbox_home or "").strip()
@@ -209,10 +235,8 @@ def sync_tvbox(
     target_pass = password or settings.tvbox_pass or getpass.getpass(f"Senha SSH para {target_user}@{target_ip}: ")
 
     typer.echo(f"\n[+] Conectando na TV Box ({target_user}@{target_ip}) para sincronização completa...")
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
-        ssh.connect(target_ip, username=target_user, password=target_pass, timeout=8)
+        ssh = _create_tvbox_ssh_client(target_ip, target_user, target_pass, timeout=8)
     except Exception as exc:
         typer.echo(f"[!] Falha na conexão SSH com a TV Box: {exc}")
         return
@@ -230,16 +254,16 @@ def sync_tvbox(
     env_p = ".env" if os.path.exists(".env") else "barsi_quant_ia/.env"
 
     for remote_home in target_homes:
-        # Garante diretórios essenciais na TV Box com permissão para o usuário
+        # Garante diretórios essenciais na TV Box com permissões restritas (sem chmod 777)
         init_cmd = (
-            f"sudo mkdir -p '{remote_home}/extratos' '{remote_home}/src/barsi' '{remote_home}/memory' '{remote_home}/cache' "
-            f"&& sudo chown -R {target_user}:{target_user} '{remote_home}' "
-            f"&& sudo chmod -R 777 '{remote_home}/memory' '{remote_home}/cache' '{remote_home}/extratos'"
+            f"bash -c \"mkdir -p '{remote_home}/extratos' '{remote_home}/src/barsi' '{remote_home}/memory' '{remote_home}/cache' "
+            f"&& chown -R {target_user}:{target_user} '{remote_home}' "
+            f"&& chmod 700 '{remote_home}/memory' '{remote_home}/extratos' "
+            f"&& chmod 750 '{remote_home}/cache' "
+            f"&& ([ -f '{remote_home}/.env' ] && chmod 600 '{remote_home}/.env' || true) "
+            f"&& ([ -f '{remote_home}/memory/barsi_memory.db' ] && chmod 600 '{remote_home}/memory/barsi_memory.db' || true)\""
         )
-        stdin, stdout, stderr = ssh.exec_command(init_cmd, get_pty=True)
-        stdin.write(f"{target_pass}\n")
-        stdin.flush()
-        stdout.channel.recv_exit_status()
+        _exec_sudo_ssh(ssh, init_cmd, target_pass)
 
         # Prepara lista de arquivos do código fonte
         files_to_sync = []
@@ -300,6 +324,25 @@ def sync_tvbox(
                     scp.put(env_p, f"{remote_home}/.env")
                 except Exception:
                     pass
+
+            # 5.1 Motor nativo Rust/C (.so para Linux ARM/x86) se compilado localmente
+            native_candidates = [
+                "native/rust/target/aarch64-unknown-linux-gnu/release/libbarsi_core.so",
+                "native/rust/target/armv7-unknown-linux-gnueabihf/release/libbarsi_core.so",
+                "native/build/libbarsi_core.so",
+            ]
+            for nat_p in native_candidates:
+                if os.path.exists(nat_p):
+                    try:
+                        import hashlib
+                        sha = hashlib.sha256(open(nat_p, "rb").read()).hexdigest()[:12]
+                        _, out, _ = ssh.exec_command(f"mkdir -p '{remote_home}/native/build'")
+                        out.channel.recv_exit_status()
+                        scp.put(nat_p, f"{remote_home}/native/build/libbarsi_core.so")
+                        typer.echo(f"    ⚡ Motor nativo sincronizado ({nat_p}, sha256:{sha}...) -> native/build/libbarsi_core.so")
+                        break
+                    except Exception as e:
+                        typer.echo(f"    [!] Aviso ao sincronizar motor nativo: {e}")
 
             # 6. Banco SQLite e Excel (somente com flag explícita --upload-db)
             if upload_db:
@@ -368,10 +411,7 @@ def sync_tvbox(
                     typer.echo("    ℹ️  Nenhum modelo de pesos de payout (.json) encontrado localmente.")
 
     typer.echo("    - Reiniciando serviço barsi-api na TV Box...")
-    stdin, stdout, stderr = ssh.exec_command("sudo systemctl restart barsi-api.service", get_pty=True)
-    stdin.write(f"{target_pass}\n")
-    stdin.flush()
-    stdout.channel.recv_exit_status()
+    _exec_sudo_ssh(ssh, "systemctl restart barsi-api.service", target_pass)
     ssh.close()
     typer.echo("[✔] TV Box sincronizada com sucesso e serviço reiniciado!\n")
 
@@ -394,10 +434,8 @@ def pull_db(
     target_pass = password or settings.tvbox_pass or getpass.getpass(f"Senha SSH para {target_user}@{target_ip}: ")
 
     typer.echo(f"\n[+] Conectando na TV Box ({target_user}@{target_ip}) para baixar SQLite canônico...")
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
-        ssh.connect(target_ip, username=target_user, password=target_pass, timeout=8)
+        ssh = _create_tvbox_ssh_client(target_ip, target_user, target_pass, timeout=8)
     except Exception as exc:
         typer.echo(f"[!] Falha na conexão SSH com a TV Box: {exc}")
         return
@@ -468,16 +506,12 @@ RandomizedDelaySec=15
 WantedBy=timers.target
 """
 
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
-        ssh.connect(target_ip, username=target_user, password=target_pass, timeout=8)
-        
+        ssh = _create_tvbox_ssh_client(target_ip, target_user, target_pass, timeout=8)
+
         def run_sudo(cmd):
-            full_cmd = f"echo '{target_pass}' | sudo -S {cmd}"
-            stdin, stdout, stderr = ssh.exec_command(full_cmd)
-            stdout.channel.recv_exit_status()
-            return stdout.read().decode().strip(), stderr.read().decode().strip()
+            out, err, _ = _exec_sudo_ssh(ssh, cmd, target_pass)
+            return out, err
 
         s_cmd = f"bash -c \"cat << 'EOF' > /etc/systemd/system/barsi-sync.service\n{service_content}\nEOF\""
         t_cmd = f"bash -c \"cat << 'EOF' > /etc/systemd/system/barsi-sync.timer\n{timer_content}\nEOF\""
@@ -512,10 +546,8 @@ def tvbox(
     target_pass = password or settings.tvbox_pass or getpass.getpass(f"Senha SSH para {target_user}@{target_ip}: ")
 
     typer.echo(f"\n[+] Conectando na TV Box ({target_user}@{target_ip})...")
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
-        ssh.connect(target_ip, username=target_user, password=target_pass, timeout=5)
+        ssh = _create_tvbox_ssh_client(target_ip, target_user, target_pass, timeout=5)
     except Exception as exc:
         typer.echo(f"[!] Falha na conexão SSH com a TV Box: {exc}")
         return
@@ -1268,16 +1300,11 @@ def tvbox_headless_cli(
     target_pass = password or settings.tvbox_pass or getpass.getpass(f"Senha SSH para {target_user}@{target_ip}: ")
 
     typer.echo(f"\n[+] Conectando na TV Box ({target_user}@{target_ip}) para remover ambiente gráfico...")
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
     try:
-        ssh.connect(target_ip, username=target_user, password=target_pass, timeout=8)
-        
+        ssh = _create_tvbox_ssh_client(target_ip, target_user, target_pass, timeout=8)
+
         def run_sudo(cmd: str):
-            stdin, stdout, stderr = ssh.exec_command(f"sudo -S {cmd}", get_pty=True)
-            stdin.write(f"{target_pass}\n")
-            stdin.flush()
-            out = stdout.read().decode("utf-8")
+            out, _, _ = _exec_sudo_ssh(ssh, cmd, target_pass)
             return out
 
         typer.echo("    - Definindo boot padrão para modo console headless (multi-user.target)...")
