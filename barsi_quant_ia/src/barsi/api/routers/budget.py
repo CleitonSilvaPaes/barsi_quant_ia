@@ -236,8 +236,11 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
     os.makedirs("extratos", exist_ok=True)
-    target_file = os.path.join("extratos", file.filename)
-    contents = await file.read()
+    # basename: filename com ../ nao pode escapar da pasta de extratos
+    target_file = os.path.join("extratos", os.path.basename(file.filename or "extrato.ofx"))
+    contents = await file.read(10 * 1024 * 1024 + 1)
+    if len(contents) > 10 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Arquivo acima de 10 MB.")
     with open(target_file, "wb") as f:
         f.write(contents)
 
