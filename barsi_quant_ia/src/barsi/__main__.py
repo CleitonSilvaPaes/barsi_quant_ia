@@ -11,18 +11,35 @@ from barsi.infra.logging import setup_logging, logger
 
 app = typer.Typer(name="barsi", help="Sistema Previdenciário Barsi - CLI Quant & Edge")
 
-def _create_tvbox_ssh_client(target_ip: str, target_user: str, target_pass: str, timeout: int = 8):
-    """Cria cliente SSH para a TV Box carregando known_hosts do sistema e evitando AutoAddPolicy irrestrito."""
+def _create_tvbox_ssh_client(target_ip: str, target_user: str, target_pass: str = "", timeout: int = 8):
+    """Cria cliente SSH para a TV Box carregando known_hosts do sistema e validando chave de host."""
     import os
     import paramiko
     ssh = paramiko.SSHClient()
     ssh.load_system_host_keys()
-    known_hosts = os.path.expanduser("~/.ssh/known_hosts")
-    if os.path.exists(known_hosts):
+    known_hosts = (
+        settings.tvbox_known_hosts_path
+        or os.getenv("BARSI_TVBOX_KNOWN_HOSTS", "")
+        or os.path.expanduser("~/.ssh/known_hosts")
+    )
+    if known_hosts and os.path.exists(known_hosts):
         ssh.load_host_keys(known_hosts)
-    strict = os.getenv("BARSI_TVBOX_STRICT_HOST_KEY", "false").lower() in ("true", "1", "yes")
+    strict = settings.tvbox_strict_host_key
+    if "BARSI_TVBOX_STRICT_HOST_KEY" in os.environ:
+        strict = os.environ["BARSI_TVBOX_STRICT_HOST_KEY"].lower() in ("true", "1", "yes")
     ssh.set_missing_host_key_policy(paramiko.RejectPolicy() if strict else paramiko.WarningPolicy())
-    ssh.connect(target_ip, username=target_user, password=target_pass, timeout=timeout)
+    connect_kwargs = {
+        "username": target_user,
+        "timeout": timeout,
+        "allow_agent": False,
+        "look_for_keys": False,
+    }
+    tv_key = (settings.tvbox_ssh_key_path or os.getenv("BARSI_TVBOX_SSH_KEY_PATH", "")).strip()
+    if tv_key:
+        connect_kwargs["key_filename"] = tv_key
+    if target_pass:
+        connect_kwargs["password"] = target_pass
+    ssh.connect(target_ip, **connect_kwargs)
     return ssh
 
 

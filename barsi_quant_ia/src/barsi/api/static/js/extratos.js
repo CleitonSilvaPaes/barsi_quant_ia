@@ -131,23 +131,18 @@ async function carregarCategorias() {
     todasCategorias = data.categories || [];
 
     // Popula filtro de categorias na barra de busca
+    const optionsHtml = todasCategorias.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join("");
     const selectFiltro = document.getElementById("filtro-cat-transacoes");
     if (selectFiltro) {
       const valorAtual = selectFiltro.value;
-      selectFiltro.innerHTML = `<option value="">Todas as Categorias</option>`;
-      todasCategorias.forEach(c => {
-        selectFiltro.innerHTML += `<option value="${esc(c.name)}">${esc(c.name)}</option>`;
-      });
+      selectFiltro.innerHTML = `<option value="">Todas as Categorias</option>${optionsHtml}`;
       selectFiltro.value = valorAtual;
     }
 
     // Popula select do modal de edição de transação
     const selectEdit = document.getElementById("edit-t-cat");
     if (selectEdit) {
-      selectEdit.innerHTML = "";
-      todasCategorias.forEach(c => {
-        selectEdit.innerHTML += `<option value="${esc(c.name)}">${esc(c.name)}</option>`;
-      });
+      selectEdit.innerHTML = optionsHtml;
     }
 
     renderizarListaCategorias();
@@ -165,19 +160,16 @@ function renderizarListaCategorias() {
     return;
   }
 
-  tbody.innerHTML = "";
-  todasCategorias.forEach(c => {
-    tbody.innerHTML += `
+  tbody.innerHTML = todasCategorias.map(c => `
       <tr>
         <td style="padding:0.5rem 0.8rem; font-weight:600;">${esc(c.name)}</td>
         <td style="padding:0.5rem 0.8rem;"><span class="badge-aguardar" style="font-size:0.75rem; text-transform:uppercase;">${esc(c.kind)}</span></td>
         <td style="padding:0.5rem 0.8rem; text-align:center; white-space:nowrap;">
-          <button class="btn btn-outline" onclick="editarCategoria(${c.id}, '${esc(c.name)}', '${esc(c.kind)}')" style="padding:0.15rem 0.4rem; font-size:0.75rem;" title="Editar">✏️</button>
-          <button class="btn btn-outline" onclick="excluirCategoria(${c.id}, '${esc(c.name)}')" style="padding:0.15rem 0.4rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
+          <button class="btn btn-outline" onclick="editarCategoria(${Number(c.id) || 0}, '${esc(c.name)}', '${esc(c.kind)}')" style="padding:0.15rem 0.4rem; font-size:0.75rem;" title="Editar">✏️</button>
+          <button class="btn btn-outline" onclick="excluirCategoria(${Number(c.id) || 0}, '${esc(c.name)}')" style="padding:0.15rem 0.4rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
         </td>
       </tr>
-    `;
-  });
+    `).join("");
 }
 
 function abrirModalCategorias() {
@@ -343,13 +335,13 @@ async function carregarExtratos() {
       return;
     }
 
-    tbody.innerHTML = "";
+    let rowsHtml = "";
     transacoesCarregadas.forEach(t => {
       const isCredit = t.tipo === "CREDIT";
       const valColor = isCredit ? "var(--green)" : "var(--red)";
       const sinal = isCredit ? "+" : "-";
       const valFormatted = (t.valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-      tbody.innerHTML += `
+      rowsHtml += `
         <tr>
           <td>${esc(t.data || '')}</td>
           <td><strong>${esc(t.descricao || '')}</strong></td>
@@ -358,12 +350,13 @@ async function carregarExtratos() {
           <td style="text-align: right; color: ${valColor}; font-weight:600;">${sinal} ${valFormatted}</td>
           <td style="text-align: center;"><span class="badge-acumular">CONCILIADO</span></td>
           <td style="text-align: center; white-space:nowrap;">
-            <button class="btn btn-outline" onclick="abrirModalEditarTransacao(${t.id})" style="padding:0.2rem 0.45rem; font-size:0.75rem;" title="Editar">✏️</button>
-            <button class="btn btn-outline" onclick="excluirTransacao(${t.id}, '${esc(t.descricao || '')}')" style="padding:0.2rem 0.45rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
+            <button class="btn btn-outline" onclick="abrirModalEditarTransacao(${Number(t.id) || 0})" style="padding:0.2rem 0.45rem; font-size:0.75rem;" title="Editar">✏️</button>
+            <button class="btn btn-outline" onclick="excluirTransacao(${Number(t.id) || 0}, '${esc(t.descricao || '')}')" style="padding:0.2rem 0.45rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
           </td>
         </tr>
       `;
     });
+    tbody.innerHTML = rowsHtml;
   } catch (e) {
     console.warn("Erro ao buscar transações:", e);
   }
@@ -539,7 +532,7 @@ function renderizarAnomalias() {
   if (tabela) tabela.style.display = "table";
   if (!tbody) return;
 
-  tbody.innerHTML = "";
+  let anomRowsHtml = "";
   filtradas.forEach(a => {
     const isDebit = a.tipo === "DEBIT" || (a.valor && a.valor < 0);
     const valAbs = Math.abs(a.valor || 0);
@@ -557,7 +550,7 @@ function renderizarAnomalias() {
       badgeSevIcon = "⚠️";
     }
 
-    const txId = a.transacao_id;
+    const txId = Number(a.transacao_id) || 0;
     const btnAction = txId
       ? `<button class="btn btn-outline" onclick="marcarOkAnomalia(${txId}, this)" style="padding: 0.25rem 0.55rem; font-size: 0.78rem; color: #10b981; border-color: rgba(16, 185, 129, 0.4);" title="Confirmar que a transação é legítima e arquivar alertas">✅ É Legítima</button>`
       : `<span style="font-size: 0.75rem; color: var(--text-muted);">-</span>`;
@@ -565,7 +558,7 @@ function renderizarAnomalias() {
     const scoreFmt = typeof a.score === "number" ? a.score.toFixed(3) : "-";
     const thresFmt = typeof a.threshold === "number" ? a.threshold.toFixed(3) : "-";
 
-    tbody.innerHTML += `
+    anomRowsHtml += `
       <tr id="anomalia-row-${txId || esc(a.fitid)}">
         <td style="white-space:nowrap;">${esc(a.data || '')}</td>
         <td>
@@ -593,6 +586,7 @@ function renderizarAnomalias() {
       </tr>
     `;
   });
+  tbody.innerHTML = anomRowsHtml;
 }
 
 async function marcarOkAnomalia(txId, btnElement) {

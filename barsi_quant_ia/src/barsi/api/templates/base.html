@@ -100,7 +100,10 @@
         <div class="telemetry-pill">{{FREE_MB}} MB livre | RSS {{RSS_MB}} MB</div>
         <div class="user-pill">
           <span>👤 {{USER_NAME}}</span>
-          <a href="/logout" class="btn-logout" title="Encerrar Sessão">Sair</a>
+          <form method="POST" action="/logout" style="display: inline; margin: 0;">
+            <input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
+            <button type="submit" class="btn-logout" title="Encerrar Sessão">Sair</button>
+          </form>
         </div>
       </div>
     </header>

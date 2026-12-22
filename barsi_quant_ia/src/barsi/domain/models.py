@@ -1,7 +1,7 @@
 """Modelos puros de domínio do Sistema Previdenciário Barsi."""
 from pydantic import BaseModel, Field
 from typing import Optional, List, Dict
-from datetime import datetime
+from datetime import datetime, timezone
 from enum import Enum
 
 class AcaoBarsi(str, Enum):
@@ -83,13 +83,13 @@ class SimuladorOrder(BaseModel):
 class MarketQuote(BaseModel):
     ticker: str
     price: float
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     source: str = "unknown"
 
 class NewsSummary(BaseModel):
     ticker: str
     headlines: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     source: str = "rss"
 
 class InsightResult(BaseModel):
@@ -105,7 +105,7 @@ class InsightResult(BaseModel):
 
 class RunSummary(BaseModel):
     run_id: str
-    timestamp: datetime = Field(default_factory=datetime.utcnow)
+    timestamp: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
     tickers_analyzed: int = 0
     positions_updated: int = 0
     actions_recommended: Dict[str, int] = Field(default_factory=dict)

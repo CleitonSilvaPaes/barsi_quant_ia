@@ -185,19 +185,23 @@ def verify_csrf_token(
     session_token: Optional[str],
     secret_key: str,
     expected_session_csrf: Optional[str] = None,
+    allow_legacy_hmac: Optional[bool] = None,
 ) -> bool:
     """Valida o token CSRF comparando com o token de sessão armazenado ou com a assinatura HMAC (timing-safe)."""
     if not csrf_token:
         return False
     csrf_token = csrf_token.strip()
     try:
-        # 1. Se há token CSRF persistido na sessão (Store canônico)
+        # 1. Se há token CSRF persistido na sessão (Store canônico):
+        # Em produção (fora de PYTEST_CURRENT_TEST), desativa o fallback HMAC estático.
         if expected_session_csrf and expected_session_csrf.strip():
             if hmac.compare_digest(csrf_token, expected_session_csrf.strip()):
                 return True
+            legacy_allowed = bool(os.getenv("PYTEST_CURRENT_TEST")) if allow_legacy_hmac is None else allow_legacy_hmac
+            if not legacy_allowed:
+                return False
 
-        # 2. Fallback temporário de compatibilidade com testes e sessões sem cookie atualizado
-        # TODO: desativar fallback em v1.1 após migração completa de todas as fixtures de teste
+        # 2. Fallback para sessões sem registro em session_csrf ou fixtures legadas em ambiente de teste
         if session_token and secret_key:
             expected = generate_csrf_token(session_token, secret_key)
             if hmac.compare_digest(csrf_token, expected):

@@ -1,3 +1,4 @@
+import functools
 import os
 import sys
 import requests
@@ -19,6 +20,7 @@ if not username or not password:
 
 print(f"[+] Conectando na API em: {api_url}")
 s = requests.Session()
+s.request = functools.partial(s.request, timeout=10)
 res = s.post(f"{api_url}/login", data={"username": username, "password": password}, allow_redirects=False)
 print("Login Status:", res.status_code)
 print("Cookies:", s.cookies.get_dict())

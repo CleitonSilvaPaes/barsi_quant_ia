@@ -26,6 +26,13 @@ from barsi.api.common import (
 
 router = APIRouter(tags=["budget"])
 
+
+def _get_user_extratos_dir(user_id: int) -> str:
+    """Retorna diretório de extratos isolado por usuário (mantendo 'extratos' para user_id=1)."""
+    if int(user_id) == 1:
+        return "extratos"
+    return os.path.join("extratos", f"user_{int(user_id)}")
+
 # ----------------- ROTAS DE ORÇAMENTO E EXTRATOS -----------------
 
 @router.get("/api/budget")
@@ -35,7 +42,7 @@ async def get_budget_endpoint(request: Request, mes_ano: Optional[str] = None):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     return repo.get_budget_overview(mes_ano=mes_ano)
 
 @router.get("/api/extratos/transacoes")
@@ -53,7 +60,7 @@ async def get_transacoes_endpoint(
         raise HTTPException(status_code=401, detail="Não autorizado")
     limit = max(1, min(limit, 100))
     offset = max(0, offset)
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     rows = repo.list_transacoes(mes_ano=mes_ano, categoria=categoria, search=search, limit=limit, offset=offset)
     total = repo.count_transacoes(mes_ano=mes_ano, categoria=categoria, search=search)
     return {"transacoes": rows, "count": len(rows), "total_count": total, "offset": offset, "limit": limit}
@@ -62,7 +69,7 @@ async def get_transacoes_endpoint(
 async def update_transacao_endpoint(transacao_id: int, req: UpdateTransacaoRequest, request: Request):
     """Atualiza dados de uma transação bancária."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     success = repo.update_transacao(
         transacao_id=transacao_id,
         descricao=req.descricao,
@@ -79,7 +86,7 @@ async def update_transacao_endpoint(transacao_id: int, req: UpdateTransacaoReque
 async def delete_transacao_endpoint(transacao_id: int, request: Request):
     """Exclui uma transação bancária."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     success = repo.delete_transacao(transacao_id)
     if not success:
         raise HTTPException(status_code=404, detail="Transação não encontrada.")
@@ -92,7 +99,7 @@ async def set_transacao_feedback_endpoint(transacao_id: int, req: TransacaoFeedb
     Se feedback for 'OK_ANOMALIA', arquiva/dispensa eventuais alertas ativos vinculados a esta transação.
     """
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     tx = repo.get_transacao_by_id(transacao_id)
     if not tx:
         raise HTTPException(status_code=404, detail="Transação não encontrada.")
@@ -124,7 +131,7 @@ async def get_extrato_anomalies_endpoint(request: Request, limit: int = 50):
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     limit = max(1, min(limit, 200))
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     service = EarlyWarningService(repo)
     anomalies = await service.scan_ofx_anomalies(limit=limit)
     from barsi.domain.anomaly_detector import AnomalyDetector
@@ -145,7 +152,7 @@ async def list_categories_endpoint(request: Request, active_only: bool = False):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     cats = repo.list_categories(active_only=active_only)
     return {"categories": cats, "count": len(cats)}
 
@@ -153,7 +160,7 @@ async def list_categories_endpoint(request: Request, active_only: bool = False):
 async def create_category_endpoint(req: CategoryRequest, request: Request):
     """Cria uma nova categoria de despesa."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     try:
         cat = repo.create_category(req.name, req.kind)
         return {"status": "ok", "category": cat}
@@ -164,7 +171,7 @@ async def create_category_endpoint(req: CategoryRequest, request: Request):
 async def update_category_endpoint(category_id: int, req: CategoryRequest, request: Request):
     """Atualiza uma categoria de despesa existente."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     success = repo.update_category(category_id, req.name, req.kind, req.active)
     if not success:
         raise HTTPException(status_code=404, detail="Categoria não encontrada.")
@@ -174,7 +181,7 @@ async def update_category_endpoint(category_id: int, req: CategoryRequest, reque
 async def delete_category_endpoint(category_id: int, request: Request):
     """Exclui uma categoria de despesa."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     success = repo.delete_category(category_id)
     if not success:
         raise HTTPException(status_code=404, detail="Categoria não encontrada.")
@@ -189,10 +196,11 @@ async def trigger_extratos_web(request: Request, target_month: Optional[str] = N
         target_month = validate_target_month(target_month)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+    repo = get_user_budget_repo(request)
+    extratos_dir = _get_user_extratos_dir(repo.user_id)
     OFXParserService.reload_keywords_from_db()
-    resumos = OFXParserService.processar_diretorio_extratos("extratos")
+    resumos = OFXParserService.processar_diretorio_extratos(extratos_dir)
 
-    repo = BudgetRepository(settings.sqlite_db_path)
     todas = [t for r in resumos.values() for t in r.transacoes]
     if todas:
         try:
@@ -221,11 +229,13 @@ async def trigger_extratos_web(request: Request, target_month: Optional[str] = N
 @router.post("/api/extratos/arquivar")
 async def arquivar_extratos_api(request: Request):
     require_role_action(request, action_type="sync")
-    movidos = OFXParserService.arquivar_arquivos_processados("extratos", subpasta="processados")
+    repo = get_user_budget_repo(request)
+    extratos_dir = _get_user_extratos_dir(repo.user_id)
+    movidos = OFXParserService.arquivar_arquivos_processados(extratos_dir, subpasta="processados")
     return {
         "status": "ok",
         "movidos": movidos,
-        "message": f"{movidos} arquivo(s) arquivado(s) em 'extratos/processados/'." if movidos > 0 else "Nenhum arquivo pendente para arquivar."
+        "message": f"{movidos} arquivo(s) arquivado(s) em '{extratos_dir}/processados/'." if movidos > 0 else "Nenhum arquivo pendente para arquivar."
     }
 
 @router.post("/api/upload-extrato")
@@ -235,9 +245,17 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
         target_month = validate_target_month(target_month)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-    os.makedirs("extratos", exist_ok=True)
+
+    repo = get_user_budget_repo(request)
+    extratos_dir = _get_user_extratos_dir(repo.user_id)
+    os.makedirs(extratos_dir, exist_ok=True)
+
+    safe_filename = os.path.basename(file.filename or "extrato.ofx")
+    if not safe_filename.lower().endswith((".ofx", ".zip")):
+        raise HTTPException(status_code=400, detail="Formato não suportado. Envie arquivos .ofx ou .zip.")
+
     # basename: filename com ../ nao pode escapar da pasta de extratos
-    target_file = os.path.join("extratos", os.path.basename(file.filename or "extrato.ofx"))
+    target_file = os.path.join(extratos_dir, safe_filename)
     contents = await file.read(10 * 1024 * 1024 + 1)
     if len(contents) > 10 * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Arquivo acima de 10 MB.")
@@ -245,23 +263,29 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
         f.write(contents)
 
     arquivos_enviados = [target_file]
-    if file.filename.lower().endswith(".zip"):
-        import zipfile
-        arquivos_enviados = []
+    if safe_filename.lower().endswith(".zip"):
         try:
-            with zipfile.ZipFile(target_file, "r") as z:
-                for fname in z.namelist():
-                    if fname.lower().endswith(".ofx"):
-                        out_p = os.path.join("extratos", os.path.basename(fname))
-                        with open(out_p, "wb") as out_f:
-                            out_f.write(z.read(fname))
-                        arquivos_enviados.append(out_p)
+            arquivos_enviados = OFXParserService.safe_extract_ofx_zip(
+                target_file, extratos_dir, overwrite=True
+            )
+        except ValueError as ve:
+            if os.path.exists(target_file):
+                try:
+                    os.remove(target_file)
+                except OSError:
+                    pass
+            raise HTTPException(status_code=413, detail=str(ve))
         except Exception as e:
-            logger.warn("zip_extract_error", error=str(e))
+            logger.warning("zip_extract_error", error=str(e))
+            if os.path.exists(target_file):
+                try:
+                    os.remove(target_file)
+                except OSError:
+                    pass
+            raise HTTPException(status_code=400, detail="Arquivo ZIP inválido ou corrompido.")
 
     resumos = OFXParserService.processar_diretorio_extratos(
-        "extratos", apenas_arquivos=arquivos_enviados)
-    repo = BudgetRepository(settings.sqlite_db_path)
+        extratos_dir, apenas_arquivos=arquivos_enviados)
     todas = [t for r in resumos.values() for t in r.transacoes]
     if todas:
         try:
@@ -297,7 +321,7 @@ async def download_monthly_closing_pdf(request: Request, mes_ano: Optional[str] 
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     target_month = mes_ano or datetime.now().strftime("%Y-%m")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     closing_service = MonthlyClosingService(repo)
     try:
         pdf_bytes = closing_service.generate_pdf_report(target_month)
@@ -309,7 +333,7 @@ async def download_monthly_closing_pdf(request: Request, mes_ano: Optional[str] 
         )
     except Exception as e:
         logger.error("pdf_download_error", error=str(e))
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail="Falha ao gerar relatório PDF de fechamento mensal.")
 
 @router.get("/api/reports/monthly-closing/preview", response_class=HTMLResponse)
 async def preview_monthly_closing_html(request: Request, mes_ano: Optional[str] = None):
@@ -317,7 +341,7 @@ async def preview_monthly_closing_html(request: Request, mes_ano: Optional[str] 
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     target_month = mes_ano or datetime.now().strftime("%Y-%m")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     closing_service = MonthlyClosingService(repo)
     html = closing_service.generate_html_report(target_month)
     return HTMLResponse(content=html)

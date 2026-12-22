@@ -1,5 +1,6 @@
 """Rotas de administração, gestão de usuários, auditoria, backups, healthcheck, scheduler e conectividade."""
 import os
+import shlex
 import time
 import psutil
 from fastapi import APIRouter, Request, HTTPException
@@ -16,6 +17,7 @@ from barsi.api.common import (
     get_current_user,
     require_role_action,
     get_user_repo,
+    get_user_budget_repo,
     invalidate_canonical_positions_cache,
     NewUserRequest,
     UpdateUserPasswordRequest,
@@ -176,42 +178,90 @@ async def test_provider_connection(provider: str, request: Request):
 
 @router.post("/api/sync-tvbox")
 async def sync_tvbox_action(request: Request):
-    require_role_action(request, action_type="run")
+    require_role_action(request, action_type="admin")
     import paramiko
     from scp import SCPClient
     import glob
 
-    tv_ip = settings.tvbox_ip or os.getenv("BARSI_TVBOX_IP", "")
-    tv_user = settings.tvbox_user or os.getenv("BARSI_TVBOX_USER", "")
+    tv_ip = (settings.tvbox_ip or os.getenv("BARSI_TVBOX_IP", "")).strip()
+    tv_user = (settings.tvbox_user or os.getenv("BARSI_TVBOX_USER", "")).strip()
     tv_pass = settings.tvbox_pass or os.getenv("BARSI_TVBOX_PASS", "")
+    tv_key = (settings.tvbox_ssh_key_path or os.getenv("BARSI_TVBOX_SSH_KEY_PATH", "")).strip()
 
-    if not tv_ip or not tv_user or not tv_pass:
+    if not tv_ip or not tv_user or (not tv_pass and not tv_key):
         raise HTTPException(
             status_code=400,
-            detail="Credenciais da TV Box não configuradas. Defina BARSI_TVBOX_IP, BARSI_TVBOX_USER e BARSI_TVBOX_PASS no arquivo .env."
+            detail="Credenciais da TV Box não configuradas. Defina BARSI_TVBOX_IP, BARSI_TVBOX_USER e BARSI_TVBOX_SSH_KEY_PATH (ou BARSI_TVBOX_PASS) no .env."
         )
 
+    ssh = paramiko.SSHClient()
     try:
-        ssh = paramiko.SSHClient()
-        ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-        ssh.connect(tv_ip, username=tv_user, password=tv_pass, timeout=6)
-        remote_home = settings.tvbox_home
-        ssh.exec_command(f"mkdir -p {remote_home}/extratos")
+        ssh.load_system_host_keys()
+        known_hosts = (
+            settings.tvbox_known_hosts_path
+            or os.getenv("BARSI_TVBOX_KNOWN_HOSTS", "")
+            or os.path.expanduser("~/.ssh/known_hosts")
+        )
+        if known_hosts and os.path.exists(known_hosts):
+            ssh.load_host_keys(known_hosts)
+
+        strict_host_key = settings.tvbox_strict_host_key
+        if "BARSI_TVBOX_STRICT_HOST_KEY" in os.environ:
+            strict_host_key = os.environ["BARSI_TVBOX_STRICT_HOST_KEY"].lower() in ("true", "1", "yes")
+        ssh.set_missing_host_key_policy(
+            paramiko.RejectPolicy() if strict_host_key else paramiko.WarningPolicy()
+        )
+
+        connect_kwargs = {
+            "username": tv_user,
+            "timeout": 6,
+            "allow_agent": False,
+            "look_for_keys": False,
+        }
+        if tv_key:
+            connect_kwargs["key_filename"] = tv_key
+        if tv_pass:
+            connect_kwargs["password"] = tv_pass
+
+        ssh.connect(tv_ip, **connect_kwargs)
+
+        raw_home = (settings.tvbox_home or "").strip()
+        remote_home = raw_home if (raw_home and "/" in raw_home) else f"/home/{tv_user}/barsi_quant_ia"
+        remote_extratos_dir = f"{remote_home.rstrip('/')}/extratos"
+
+        _, stdout_mkdir, _ = ssh.exec_command(f"mkdir -p {shlex.quote(remote_extratos_dir)}")
+        stdout_mkdir.channel.recv_exit_status()
 
         count_ofx = 0
         with SCPClient(ssh.get_transport()) as scp:
             for f in glob.glob("extratos/*.ofx"):
-                scp.put(f, f"{remote_home}/extratos/{os.path.basename(f)}")
+                scp.put(f, f"{remote_extratos_dir}/{os.path.basename(f)}")
                 count_ofx += 1
 
-        stdin, stdout, stderr = ssh.exec_command("sudo systemctl restart barsi-api.service", get_pty=True)
-        stdin.write(f"{tv_pass}\n")
-        stdin.flush()
-        stdout.channel.recv_exit_status()
-        ssh.close()
+        # Prioriza sudo não-interativo (NOPASSWD restrito no sudoers)
+        _, stdout_restart, _ = ssh.exec_command("sudo -n systemctl restart barsi-api.service")
+        restart_status = stdout_restart.channel.recv_exit_status()
+        if restart_status != 0:
+            if not tv_pass:
+                raise RuntimeError("Permissão sudo NOPASSWD ausente na TV Box para reiniciar barsi-api.service.")
+            stdin, stdout_fb, _ = ssh.exec_command("sudo -S systemctl restart barsi-api.service", get_pty=False)
+            stdin.write(f"{tv_pass}\n")
+            stdin.flush()
+            stdin.channel.shutdown_write()
+            if stdout_fb.channel.recv_exit_status() != 0:
+                raise RuntimeError("Falha ao reiniciar barsi-api.service na TV Box.")
+
         return {"status": "ok", "ofx_synced": count_ofx, "tvbox_ip": tv_ip}
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Falha ao sincronizar com TV Box: {e}")
+        logger.error("sync_tvbox_failed", tvbox_ip=tv_ip, error=str(e))
+        raise HTTPException(
+            status_code=500,
+            detail="Falha ao sincronizar com a TV Box. Verifique known_hosts, credenciais SSH e logs do servidor."
+        )
+    finally:
+        ssh.close()
 
 @router.get("/api/health/sync")
 async def health_sync(request: Request):
@@ -220,7 +270,7 @@ async def health_sync(request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Não autenticado")
 
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     sqlite_pos = {p.ticker: p for p in repo.load_positions()}
 
     sheets_pos = {}
@@ -277,7 +327,7 @@ async def health_sync_reconcile(request: Request, master: str = "sqlite"):
     if not user or user.get("role") not in ("admin", "investidor"):
         raise HTTPException(status_code=403, detail="Permissão insuficiente")
 
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     sheets = AdapterFactory.create_sheets_adapter(settings)
 
     master_clean = (master or "sqlite").strip().lower()
@@ -314,21 +364,28 @@ async def health():
     proc = psutil.Process()
     uptime_sec = int(time.time() - START_TIME)
     ml_detector = AnomalyDetector.get_instance()
+    rss_mb = round(proc.memory_info().rss / (1024 * 1024), 2)
+    sheets_info = AdapterFactory.resolve_sheets_provider_info(settings)
+    schema_ver = BudgetRepository(settings.sqlite_db_path).get_schema_version()
 
     return {
         "status": "healthy",
         "uptime_sec": uptime_sec,
+        "schema_version": schema_ver,
         "memory": {
             "system_free_mb": round(mem.available / (1024 * 1024), 2),
             "system_total_mb": round(mem.total / (1024 * 1024), 2),
-            "process_rss_mb": round(proc.memory_info().rss / (1024 * 1024), 2)
+            "process_rss_mb": rss_mb,
+            "memory_pressure_warning": rss_mb > 200.0,
         },
         "last_run": LAST_RUN_SUMMARY.model_dump() if LAST_RUN_SUMMARY else None,
         "adapters": {
             "market": settings.market_provider,
             "news": settings.news_provider,
             "ai": settings.ai_provider,
-            "sheets": settings.sheets_provider
+            "sheets": settings.sheets_provider,
+            "sheets_active": sheets_info["active"],
+            "sheets_fallback": sheets_info["fallback"],
         },
         "ml": {
             "anomaly_detector_loaded": ml_detector.is_loaded,

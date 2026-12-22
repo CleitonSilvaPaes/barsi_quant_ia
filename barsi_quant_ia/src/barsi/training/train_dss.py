@@ -3,9 +3,12 @@
 Executado no PC do desenvolvedor ou sob demanda para auto-aprimoramento contínuo.
 Gera pesos compactos (~250 bytes) que rodam com latência zero na TV Box ARM64.
 """
+import hashlib
+import json
 import os
 import math
 import random
+from datetime import datetime, timezone
 from typing import List, Tuple, Dict, Any, Optional
 from barsi.domain.tiny_mlp import TinyMLP
 from barsi.training.dataset import extract_training_data
@@ -139,9 +142,16 @@ def train_full_pipeline(
         except Exception as e:
             logger.warning("dss_training_system_data_skipped", reason=str(e))
 
-    model, metrics = train_dynamic(X_all, y_all)
+    model, metrics = train_dynamic(X_all, y_all, seed=42)
+    dataset_hash = hashlib.sha256(
+        json.dumps({"X": X_all, "y": y_all}, sort_keys=True).encode("utf-8")
+    ).hexdigest()
+    trained_at = datetime.now(timezone.utc).isoformat()
     metrics["total_examples"] = len(X_all)
     metrics["system_examples"] = system_examples_count
+    metrics["dataset_hash"] = dataset_hash
+    metrics["trained_at"] = trained_at
+    metrics["seed"] = 42
 
     # Backup do modelo anterior antes de sobrescrever
     if os.path.exists(output_path):
@@ -151,7 +161,16 @@ def train_full_pipeline(
         except Exception:
             pass
 
-    model.save(output_path)
+    model.save(
+        output_path,
+        metadata={
+            "dataset_hash": dataset_hash,
+            "trained_at": trained_at,
+            "n_examples": len(X_all),
+            "seed": 42,
+            "metrics": metrics,
+        },
+    )
 
     # Invalida singleton para recarregar pesos na próxima inferência
     from barsi.domain.quant_ai import DividendSustainabilityScorer

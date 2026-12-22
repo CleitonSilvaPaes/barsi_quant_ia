@@ -7,6 +7,7 @@ from barsi.config import settings
 from barsi.adapters.history.user_repository import UserRepository
 from barsi.infra.security import (
     create_session_token,
+    decode_session_token,
     generate_csrf_token,
     generate_totp_secret,
     generate_totp_code,
@@ -211,6 +212,7 @@ def test_google_oauth_flow(tmp_path, monkeypatch):
     fake_userinfo_resp.json.return_value = {
         "sub": "google-sub-9999",
         "email": "admin.oauth@example.com",
+        "email_verified": True,
         "name": "Admin Teste"
     }
 
@@ -228,8 +230,13 @@ def test_google_oauth_flow(tmp_path, monkeypatch):
         )
         assert resp_callback.status_code == 303
         assert resp_callback.headers["location"] in ("/", "/settings?warn=Ative+o+2FA+para+garantir+a+seguranca+da+sua+conta#2fa")
-        assert resp_callback.cookies.get("barsi_session") is not None
+        session_tok = resp_callback.cookies.get("barsi_session")
+        csrf_tok = resp_callback.cookies.get("barsi_csrf")
+        assert session_tok is not None
+        assert csrf_tok is not None
 
-        # Confirma que a conta Google foi vinculada no banco
+        # Confirma que a conta Google foi vinculada no banco e session_csrf foi persistido
         user_adm = repo.get_by_username("user_admin")
         assert user_adm["google_id"] == "google-sub-9999"
+        decoded = decode_session_token(session_tok, settings.secret_key)
+        assert repo.get_session_csrf(decoded["jti"]) == csrf_tok

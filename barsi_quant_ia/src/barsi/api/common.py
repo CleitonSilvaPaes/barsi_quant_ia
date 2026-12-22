@@ -1,4 +1,5 @@
 """Módulo de utilitários, modelos Pydantic, dependências e estado compartilhado da API Barsi Quant IA."""
+import html as html_lib
 import os
 import time
 import hashlib
@@ -497,17 +498,22 @@ def render_page(template_name: str, request: Request, page_title: str, active_na
     session_token = request.cookies.get("barsi_session", "")
     csrf_token = get_or_create_session_csrf(session_token, settings.secret_key)
 
+    safe_title = html_lib.escape(str(page_title), quote=True)
+    safe_user_label = html_lib.escape(f"{user['user']} ({role_badge})", quote=True)
+    safe_ai_provider = html_lib.escape(str(settings.ai_provider).upper(), quote=True)
+    safe_csrf = html_lib.escape(str(csrf_token), quote=True)
+
     html = (
-        base_html.replace("{{TITLE}}", page_title)
-                 .replace("{{PAGE_HEADING}}", page_title)
+        base_html.replace("{{TITLE}}", safe_title)
+                 .replace("{{PAGE_HEADING}}", safe_title)
                  .replace("{{PAGE_CONTENT}}", content_html)
-                 .replace("{{CSRF_TOKEN}}", csrf_token)
+                 .replace("{{CSRF_TOKEN}}", safe_csrf)
                  .replace("{{FREE_MB}}", str(free_mb))
                  .replace("{{TOTAL_MB}}", str(total_mb))
                  .replace("{{RSS_MB}}", str(rss_mb))
                  .replace("{{UPTIME_STR}}", uptime_str)
-                 .replace("{{AI_PROVIDER}}", settings.ai_provider.upper())
-                 .replace("{{USER_NAME}}", f"{user['user']} ({role_badge})")
+                 .replace("{{AI_PROVIDER}}", safe_ai_provider)
+                 .replace("{{USER_NAME}}", safe_user_label)
                  .replace("{{NAV_ADMIN_ITEM}}", admin_nav_html)
     )
     for n in navs:

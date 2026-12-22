@@ -132,7 +132,14 @@ def test_logout_invalidates_session_csrf(tmp_path, monkeypatch):
     assert repo.get_session_csrf(jti) is not None
 
     client.cookies.set("barsi_session", session_token)
-    res_logout = client.get("/logout", follow_redirects=False)
+    csrf_cookie = res_login.cookies.get("barsi_csrf")
+    client.cookies.set("barsi_csrf", csrf_cookie)
+
+    # GET /logout rejeitado com 405 sem invalidar sessão
+    assert client.get("/logout", follow_redirects=False).status_code == 405
+    assert repo.get_session_csrf(jti) is not None
+
+    res_logout = client.post("/logout", follow_redirects=False)
     assert res_logout.status_code == 303
     # Token foi removido da tabela session_csrf
     assert repo.get_session_csrf(jti) is None

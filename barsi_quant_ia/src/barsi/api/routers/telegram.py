@@ -4,6 +4,7 @@ Suporta upload de extratos OFX/ZIP, comandos operacionais (/status, /radar, /pay
 /anomalias, /fechamento, /backup, /health, /schedule, /notifications, /run)
 e envio assíncrono de mensagens e documentos.
 """
+import hmac
 import os
 import sqlite3
 from datetime import datetime
@@ -16,7 +17,7 @@ from barsi.adapters.factory import AdapterFactory
 from barsi.adapters.history.budget_repository import BudgetRepository
 from barsi.domain.rules import atualizar_posicao_quant
 from barsi.services.early_warning_service import EarlyWarningService
-from barsi.api.common import get_canonical_positions, get_sync_service
+from barsi.api.common import get_canonical_positions, get_sync_service, _get_client_ip
 
 router = APIRouter(tags=["telegram"])
 
@@ -65,12 +66,16 @@ async def send_telegram_message(bot_token: str, chat_id: str, reply_text: str):
 @router.post("/api/telegram/webhook")
 async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
     """Webhook do Telegram Bot para comandos interativos e conciliação de arquivos."""
+    client_ip = _get_client_ip(request)
     expected_secret = (settings.telegram_webhook_secret or "").strip()
     if expected_secret:
         received_secret = request.headers.get("X-Telegram-Bot-Api-Secret-Token", "").strip()
-        if received_secret != expected_secret:
-            logger.warning("telegram_invalid_webhook_secret", ip=request.client.host if request.client else "")
+        if not received_secret or not hmac.compare_digest(received_secret, expected_secret):
+            logger.warning("telegram_invalid_webhook_secret", ip=client_ip)
             raise HTTPException(status_code=403, detail="invalid_webhook_secret")
+    elif client_ip not in ("127.0.0.1", "::1", "localhost", "testclient"):
+        logger.warning("telegram_webhook_secret_required_external", ip=client_ip)
+        raise HTTPException(status_code=403, detail="webhook_secret_not_configured")
 
     try:
         data = await request.json()
@@ -151,8 +156,29 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             f.write(content)
 
         from barsi.services.ofx_service import OFXParserService
+        arquivos_alvo = [target]
+        if safe_name.endswith(".zip"):
+            try:
+                arquivos_alvo = OFXParserService.safe_extract_ofx_zip(target, "extratos", overwrite=True)
+            except ValueError as ve:
+                if os.path.exists(target):
+                    try:
+                        os.remove(target)
+                    except OSError:
+                        pass
+                await _send_reply(f"❌ Pacote ZIP rejeitado: {ve}")
+                return {"ok": True}
+            except Exception:
+                if os.path.exists(target):
+                    try:
+                        os.remove(target)
+                    except OSError:
+                        pass
+                await _send_reply("❌ Arquivo ZIP inválido ou corrompido.")
+                return {"ok": True}
+
         OFXParserService.reload_keywords_from_db()
-        resumos = OFXParserService.processar_diretorio_extratos("extratos")
+        resumos = OFXParserService.processar_diretorio_extratos("extratos", apenas_arquivos=arquivos_alvo)
         todas = [t for r in resumos.values() for t in r.transacoes]
         if todas:
             repo.persist_transacoes(todas)

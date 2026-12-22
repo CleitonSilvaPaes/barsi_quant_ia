@@ -1,82 +1,65 @@
-"""Script de deploy automatizado para TV Box via SSH/SFTP."""
+"""Script de deploy automatizado para TV Box via SSH/SCP seguro."""
 import os
+import shlex
 import sys
-import getpass
-import paramiko
 from scp import SCPClient
 
-TVBOX_IP = os.getenv("BARSI_TVBOX_IP", "")
-TVBOX_USER = os.getenv("BARSI_TVBOX_USER", "")
-TVBOX_HOME = os.getenv("BARSI_TVBOX_HOME", "/opt/barsi_quant_ia")
-if not TVBOX_IP or not TVBOX_USER:
-    print("[!] Configure BARSI_TVBOX_IP e BARSI_TVBOX_USER no .env")
-    sys.exit(1)
-TVBOX_PASS = os.getenv("BARSI_TVBOX_PASS") or getpass.getpass(f"Senha SSH para {TVBOX_USER}@{TVBOX_IP}: ")
-REMOTE_DIR = TVBOX_HOME
-LOCAL_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.dirname(__file__))
+from _ssh_helper import connect_tvbox_ssh, load_tvbox_env, run_remote_command  # noqa: E402
 
-def run_remote(ssh, cmd, sudo=False):
-    if sudo:
-        cmd = f"echo '{TVBOX_PASS}' | sudo -S {cmd}"
-    stdin, stdout, stderr = ssh.exec_command(cmd)
-    exit_status = stdout.channel.recv_exit_status()
-    out = stdout.read().decode().strip()
-    err = stderr.read().decode().strip()
-    return exit_status, out, err
+LOCAL_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../.."))
+
 
 def main():
-    print(f"[*] Conectando via SSH a {TVBOX_USER}@{TVBOX_IP}...")
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    ssh.connect(TVBOX_IP, username=TVBOX_USER, password=TVBOX_PASS, timeout=10)
-    print("[+] Conectado com sucesso!")
+    tv_ip, tv_user, remote_dir, tv_key, tv_pass = load_tvbox_env()
+    q_remote = shlex.quote(remote_dir)
 
-    # 1. Verifica memória e SO
-    _, out, _ = run_remote(ssh, "free -m | grep Mem")
-    print(f"[i] Memoria na TV Box: {out}")
+    print(f"[*] Conectando via SSH a {tv_user}@{tv_ip}...")
+    ssh = connect_tvbox_ssh(tv_ip, tv_user, tv_key=tv_key, tv_pass=tv_pass, timeout=10)
+    try:
+        print("[+] Conectado com sucesso!")
 
-    # 2. Cria diretório remoto
-    run_remote(ssh, f"mkdir -p {REMOTE_DIR}/src {REMOTE_DIR}/memory {REMOTE_DIR}/cache {REMOTE_DIR}/scripts")
+        _, out, _ = run_remote_command(ssh, "free -m | grep Mem")
+        print(f"[i] Memoria na TV Box: {out}")
 
-    # 3. Copia arquivos via SCP
-    print(f"[*] Sincronizando arquivos de {LOCAL_DIR} para a TV Box...")
-    with SCPClient(ssh.get_transport()) as scp:
-        # Arquivos raiz do projeto
-        for f in ["pyproject.toml", "README.md", ".env.example", "Makefile", "carteira_barsi_quant_ia.xlsx"]:
-            local_path = os.path.join(LOCAL_DIR, f)
-            if os.path.exists(local_path):
-                scp.put(local_path, f"{REMOTE_DIR}/{f}")
-        
-        # Copia src e scripts
-        scp.put(os.path.join(LOCAL_DIR, "src"), REMOTE_DIR, recursive=True)
-        scp.put(os.path.join(LOCAL_DIR, "scripts"), REMOTE_DIR, recursive=True)
+        run_remote_command(
+            ssh,
+            f"mkdir -p {q_remote}/src {q_remote}/memory {q_remote}/cache {q_remote}/scripts",
+        )
 
-    print("[+] Arquivos transferidos com sucesso!")
+        print(f"[*] Sincronizando arquivos de {LOCAL_DIR} para a TV Box...")
+        with SCPClient(ssh.get_transport()) as scp:
+            for f in ["pyproject.toml", "README.md", ".env.example", "Makefile", "carteira_barsi_quant_ia.xlsx"]:
+                local_path = os.path.join(LOCAL_DIR, f)
+                if os.path.exists(local_path):
+                    scp.put(local_path, f"{remote_dir}/{f}")
 
-    # 4. Configura .env na TV Box se não existir
-    _, _, _ = run_remote(ssh, f"test -f {REMOTE_DIR}/.env || cp {REMOTE_DIR}/.env.example {REMOTE_DIR}/.env")
+            scp.put(os.path.join(LOCAL_DIR, "src"), remote_dir, recursive=True)
+            scp.put(os.path.join(LOCAL_DIR, "scripts"), remote_dir, recursive=True)
 
-    # 5. Configura venv
-    print("[*] Configurando Python Virtualenv na TV Box...")
-    run_remote(ssh, f"python3 -m venv {REMOTE_DIR}/.venv")
-    
-    # 6. Instala dependências leves
-    print("[*] Instalando dependências (pydantic, yfinance, openpyxl, structlog, tenacity)...")
-    status, out, err = run_remote(ssh, f"{REMOTE_DIR}/.venv/bin/pip install --upgrade pip")
-    status, out, err = run_remote(ssh, f"{REMOTE_DIR}/.venv/bin/pip install -e {REMOTE_DIR}")
-    print(f"[+] Dependencias instaladas (status: {status})")
+        print("[+] Arquivos transferidos com sucesso!")
 
-    # 7. Executa teste rápido
-    print("[*] Executando teste do pipeline na TV Box...")
-    status, out, err = run_remote(ssh, f"{REMOTE_DIR}/.venv/bin/python -m barsi run --dry-run")
-    print("\n--- RESULTADO NA TV BOX ---")
-    print(out)
-    if err:
-        print("Avisos/Stderr:", err)
-    print("---------------------------")
+        run_remote_command(ssh, f"test -f {q_remote}/.env || cp {q_remote}/.env.example {q_remote}/.env")
 
-    ssh.close()
-    print("[OK] Deploy e validacao concluidos na TV Box!")
+        print("[*] Configurando Python Virtualenv na TV Box...")
+        run_remote_command(ssh, f"python3 -m venv {q_remote}/.venv")
+
+        print("[*] Instalando dependências...")
+        run_remote_command(ssh, f"{q_remote}/.venv/bin/pip install --upgrade pip")
+        status, _, _ = run_remote_command(ssh, f"{q_remote}/.venv/bin/pip install -e {q_remote}")
+        print(f"[+] Dependencias instaladas (status: {status})")
+
+        print("[*] Executando teste do pipeline na TV Box...")
+        status, out, err = run_remote_command(ssh, f"{q_remote}/.venv/bin/python -m barsi run --dry-run")
+        print("\n--- RESULTADO NA TV BOX ---")
+        print(out)
+        if err:
+            print("Avisos/Stderr:", err)
+        print("---------------------------")
+        print("[OK] Deploy e validacao concluidos na TV Box!")
+    finally:
+        ssh.close()
+
 
 if __name__ == "__main__":
     main()

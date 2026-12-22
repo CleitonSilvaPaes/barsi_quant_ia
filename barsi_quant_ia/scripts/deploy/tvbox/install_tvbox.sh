@@ -12,20 +12,29 @@ echo "=========================================================="
 # 1. Dependências mínimas de SO
 echo "[1/6] Atualizando pacotes e instalando dependências essenciais..."
 sudo apt update
-sudo apt install -y python3 python3-venv python3-pip curl git cron jq
+sudo apt install -y python3 python3-venv python3-pip curl git cron jq sqlite3
 
-# 2. Configuração de Memória Swap (2 GB) se não existir
-echo "[2/6] Verificando memória Swap..."
-if [ ! -f /swapfile ]; then
-    echo "Criando swap de 2GB para estabilidade..."
-    sudo fallocate -l 2G /swapfile
+# 2. Configuração inteligente de Memória Swap / ZRAM (protege SD card em placas com pouca RAM)
+echo "[2/6] Verificando memória RAM e Swap..."
+RAM_MB=$(free -m | awk '/^Mem:/{print $2}')
+if [ "${RAM_MB:-2048}" -lt 1500 ]; then
+    echo "⚠️ RAM física baixa detectada (${RAM_MB}MB). Priorizando swap comprimido em RAM (zram-tools) para preservar o SD/eMMC..."
+    sudo apt install -y zram-tools || true
+fi
+if [ ! -f /swapfile ] && ! swapon --show | grep -q "zram"; then
+    SWAP_SIZE="1G"
+    if [ "${RAM_MB:-2048}" -ge 1500 ]; then
+        SWAP_SIZE="2G"
+    fi
+    echo "Criando swapfile de ${SWAP_SIZE} para estabilidade..."
+    sudo fallocate -l "$SWAP_SIZE" /swapfile
     sudo chmod 600 /swapfile
     sudo mkswap /swapfile
     sudo swapon /swapfile
-    echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+    grep -q '/swapfile' /etc/fstab || echo '/swapfile none swap sw,pri=10 0 0' | sudo tee -a /etc/fstab
     echo "Swap configurada com sucesso!"
 else
-    echo "Swapfile já existe. Mantendo."
+    echo "Swapfile ou ZRAM já ativo. Mantendo."
 fi
 
 # 3. Desativar Interface Gráfica para liberar 250MB de RAM (se estiver ativa)
@@ -73,7 +82,8 @@ ExecStart=${APP_DIR}/.venv/bin/python -m barsi api --port 8000
 Restart=always
 RestartSec=10
 EnvironmentFile=${APP_DIR}/.env
-MemoryMax=250M
+MemoryHigh=300M
+MemoryMax=400M
 
 [Install]
 WantedBy=multi-user.target

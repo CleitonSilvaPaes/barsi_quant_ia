@@ -76,20 +76,21 @@
         document.getElementById("stat-aporte").innerText = formatBRL(data.aporte_calculado || 0);
       }
 
-      tbody.innerHTML = "";
+      let rowsHtml = "";
       data.items.forEach(it => {
         const deltaColor = it.delta <= 0 ? "var(--green)" : "var(--amber)";
         const badgeClass = it.status === "ECONOMIA" || it.status === "CONFORME" ? "badge-acumular" : "badge-aguardar";
-        tbody.innerHTML += `
+        rowsHtml += `
           <tr>
-            <td><strong>${it.categoria}</strong></td>
+            <td><strong>${esc(it.categoria)}</strong></td>
             <td style="text-align: right;">${formatBRL(it.previsto)}</td>
             <td style="text-align: right; font-weight:600;">${formatBRL(it.realizado)}</td>
             <td style="text-align: right; color:${deltaColor}; font-weight:600;">${it.delta >= 0 ? '+' : ''}${formatBRL(it.delta)}</td>
-            <td style="text-align: center;"><span class="${badgeClass}">${it.status}</span></td>
+            <td style="text-align: center;"><span class="${badgeClass}">${esc(it.status)}</span></td>
           </tr>
         `;
       });
+      tbody.innerHTML = rowsHtml;
     } catch (e) {
       console.warn("Não foi possível carregar orçamento dinâmico:", e);
     }

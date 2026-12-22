@@ -42,7 +42,16 @@ def _patched_request(self, method, url, *args, **kwargs):
                         session_token = c.value
                         break
         if session_token:
-            csrf_token = generate_csrf_token(session_token, settings.secret_key)
+            csrf_token = None
+            try:
+                from barsi.infra.security import decode_session_token
+                sess = decode_session_token(session_token, settings.secret_key)
+                if sess and sess.get("jti"):
+                    csrf_token = common_module.get_user_repo().get_session_csrf(sess["jti"])
+            except Exception:
+                csrf_token = None
+            if not csrf_token:
+                csrf_token = generate_csrf_token(session_token, settings.secret_key)
             if isinstance(headers, dict):
                 headers["X-CSRF-Token"] = csrf_token
 

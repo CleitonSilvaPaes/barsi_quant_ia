@@ -54,13 +54,13 @@ function ordenarPor(col) {
 
 function renderizarTabela(data) {
   const tbody = document.getElementById("tbl-body");
-  tbody.innerHTML = "";
 
   let somaPatrimonioAtual = 0;
   let somaAporte = 0;
   let somaCotasAtuais = 0;
   let somaQtdAporte = 0;
   let abaixoDoTeto = 0;
+  let rowsHtml = "";
 
   data.forEach(p => {
     const badgeClass = p.status === "ACUMULAR" ? "badge-acumular" : "badge-aguardar";
@@ -81,7 +81,7 @@ function renderizarTabela(data) {
     somaQtdAporte += qtdAporte;
     if (p.status === "ACUMULAR") abaixoDoTeto++;
 
-    tbody.innerHTML += `
+    rowsHtml += `
       <tr data-ticker="${esc(p.ticker)}" data-row="${p.row_index}" data-preco="${preco}">
         <td>
           <strong>${esc(p.ticker)}</strong>
@@ -123,6 +123,7 @@ function renderizarTabela(data) {
       </tr>
     `;
   });
+  tbody.innerHTML = rowsHtml;
 
   document.getElementById("card-patrimonio").innerText = formatBRL(somaPatrimonioAtual);
   document.getElementById("card-cotas").innerText = `${somaCotasAtuais} cotas em carteira`;

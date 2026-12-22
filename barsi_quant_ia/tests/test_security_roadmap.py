@@ -227,8 +227,13 @@ def test_logout_revokes_jti(clean_db):
     token = create_session_token(user["id"], user["username"], "admin", settings.secret_key, jti="jti-grace-777")
     client.cookies.set("barsi_session", token)
 
-    # Faz logout
-    res_logout = client.get("/logout", follow_redirects=False)
+    # GET /logout não é permitido (prevenção de Logout CSRF)
+    res_get_logout = client.get("/logout", follow_redirects=False)
+    assert res_get_logout.status_code == 405
+    assert repo.is_session_revoked("jti-grace-777") is False
+
+    # Faz logout via POST protegido por CSRF
+    res_logout = client.post("/logout", follow_redirects=False)
     assert res_logout.status_code == 303
     assert repo.is_session_revoked("jti-grace-777") is True
 

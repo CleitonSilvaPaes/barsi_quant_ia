@@ -1,31 +1,29 @@
-"""Configura o Systemd Timer na TV Box via SSH."""
+"""Configura o Systemd Timer na TV Box via SSH seguro (sem senha em linha de comando)."""
 import os
-import getpass
-import paramiko
+import sys
 
-TVBOX_IP = os.getenv("BARSI_TVBOX_IP", "")
-TVBOX_USER = os.getenv("BARSI_TVBOX_USER", "")
-TVBOX_HOME = os.getenv("BARSI_TVBOX_HOME", "/opt/barsi_quant_ia")
-if not TVBOX_IP or not TVBOX_USER:
-    print("[!] Configure BARSI_TVBOX_IP e BARSI_TVBOX_USER no .env")
-    raise SystemExit(1)
-TVBOX_PASS = os.getenv("BARSI_TVBOX_PASS") or getpass.getpass(f"Senha SSH para {TVBOX_USER}@{TVBOX_IP}: ")
+sys.path.insert(0, os.path.dirname(__file__))
+from _ssh_helper import connect_tvbox_ssh, load_tvbox_env, run_remote_command  # noqa: E402
 
-service_content = f"""[Unit]
+
+def main():
+    tv_ip, tv_user, tv_home, tv_key, tv_pass = load_tvbox_env()
+
+    service_content = f"""[Unit]
 Description=Execucao Barsi Sync Worker
 After=network-online.target
 Wants=network-online.target
 
 [Service]
 Type=oneshot
-User={TVBOX_USER}
-WorkingDirectory={TVBOX_HOME}
-ExecStart={TVBOX_HOME}/.venv/bin/python -m barsi run
+User={tv_user}
+WorkingDirectory={tv_home}
+ExecStart={tv_home}/.venv/bin/python -m barsi run
 StandardOutput=journal
 StandardError=journal
 """
 
-timer_content = """[Unit]
+    timer_content = """[Unit]
 Description=Timer para Execucao Barsi em Horario de Pregao (09h as 18h)
 
 [Timer]
@@ -37,30 +35,30 @@ RandomizedDelaySec=30
 WantedBy=timers.target
 """
 
-def main():
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    ssh.connect(TVBOX_IP, username=TVBOX_USER, password=TVBOX_PASS, timeout=5)
+    ssh = connect_tvbox_ssh(tv_ip, tv_user, tv_key=tv_key, tv_pass=tv_pass, timeout=6)
+    try:
+        run_remote_command(
+            ssh,
+            "tee /etc/systemd/system/barsi-sync.service > /dev/null",
+            sudo=True,
+            sudo_pass=tv_pass,
+            stdin_payload=service_content,
+        )
+        run_remote_command(
+            ssh,
+            "tee /etc/systemd/system/barsi-sync.timer > /dev/null",
+            sudo=True,
+            sudo_pass=tv_pass,
+            stdin_payload=timer_content,
+        )
+        run_remote_command(ssh, "systemctl daemon-reload", sudo=True, sudo_pass=tv_pass)
+        run_remote_command(ssh, "systemctl enable --now barsi-sync.timer", sudo=True, sudo_pass=tv_pass)
+        _, out, _ = run_remote_command(ssh, "systemctl list-timers barsi-sync.timer", sudo=True, sudo_pass=tv_pass)
+        print("STATUS SYSTEMD TIMER:")
+        print(out)
+    finally:
+        ssh.close()
 
-    def run_sudo(cmd):
-        full_cmd = f"echo '{TVBOX_PASS}' | sudo -S {cmd}"
-        stdin, stdout, stderr = ssh.exec_command(full_cmd)
-        stdout.channel.recv_exit_status()
-        return stdout.read().decode().strip(), stderr.read().decode().strip()
-
-    # Grava service e timer
-    s_cmd = f"bash -c \"cat << 'EOF' > /etc/systemd/system/barsi-sync.service\n{service_content}\nEOF\""
-    t_cmd = f"bash -c \"cat << 'EOF' > /etc/systemd/system/barsi-sync.timer\n{timer_content}\nEOF\""
-    
-    run_sudo(s_cmd)
-    run_sudo(t_cmd)
-    run_sudo("systemctl daemon-reload")
-    run_sudo("systemctl enable --now barsi-sync.timer")
-    out, _ = run_sudo("systemctl list-timers barsi-sync.timer")
-    print("STATUS SYSTEMD TIMER:")
-    print(out)
-    ssh.close()
 
 if __name__ == "__main__":
     main()
-

@@ -1,40 +1,35 @@
-"""Testa a execução do serviço systemd e lê o journalctl."""
+"""Testa a execução do serviço systemd e lê o journalctl sem expor credenciais."""
 import os
-import getpass
-import paramiko
+import sys
 import time
 
+sys.path.insert(0, os.path.dirname(__file__))
+from _ssh_helper import connect_tvbox_ssh, load_tvbox_env, run_remote_command  # noqa: E402
+
+
 def main():
-    TVBOX_IP = os.getenv("BARSI_TVBOX_IP", "")
-    TVBOX_USER = os.getenv("BARSI_TVBOX_USER", "")
-    if not TVBOX_IP or not TVBOX_USER:
-        print("[!] Configure BARSI_TVBOX_IP e BARSI_TVBOX_USER no .env")
-        raise SystemExit(1)
-    TVBOX_PASS = os.getenv("BARSI_TVBOX_PASS") or getpass.getpass(f"Senha SSH para {TVBOX_USER}@{TVBOX_IP}: ")
+    tv_ip, tv_user, _, tv_key, tv_pass = load_tvbox_env()
 
-    ssh = paramiko.SSHClient()
-    ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-    ssh.connect(TVBOX_IP, username=TVBOX_USER, password=TVBOX_PASS, timeout=5)
+    ssh = connect_tvbox_ssh(tv_ip, tv_user, tv_key=tv_key, tv_pass=tv_pass, timeout=6)
+    try:
+        print("[*] Disparando barsi-sync.service...")
+        run_remote_command(ssh, "systemctl start barsi-sync.service", sudo=True, sudo_pass=tv_pass)
 
-    def run_sudo(cmd):
-        full_cmd = f"echo '{TVBOX_PASS}' | sudo -S {cmd}"
-        stdin, stdout, stderr = ssh.exec_command(full_cmd)
-        stdout.channel.recv_exit_status()
-        return stdout.read().decode().strip(), stderr.read().decode().strip()
+        print("[*] Aguardando conclusao do ciclo...")
+        time.sleep(12)
 
-    print("[*] Disparando barsi-sync.service...")
-    run_sudo("systemctl start barsi-sync.service")
+        _, out, _ = run_remote_command(
+            ssh,
+            "journalctl -u barsi-sync.service -n 25 --no-pager",
+            sudo=True,
+            sudo_pass=tv_pass,
+        )
+        print("\n--- JOURNALCTL DA TV BOX ---")
+        print(out)
+        print("----------------------------")
+    finally:
+        ssh.close()
 
-    print("[*] Aguardando conclusao do ciclo...")
-    time.sleep(12)
-
-    out, _ = run_sudo("journalctl -u barsi-sync.service -n 25 --no-pager")
-    print("\n--- JOURNALCTL DA TV BOX ---")
-    print(out)
-    print("----------------------------")
-    ssh.close()
 
 if __name__ == "__main__":
     main()
-
-

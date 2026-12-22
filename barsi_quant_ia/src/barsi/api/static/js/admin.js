@@ -8,9 +8,8 @@ async function carregarUsuarios() {
     const users = await res.json();
     document.getElementById("adm-users-count").innerText = users.length;
     const tbody = document.getElementById("tbl-users");
-    tbody.innerHTML = "";
-
     let temAdminSem2FA = false;
+    let rowsHtml = "";
 
     users.forEach(u => {
       let badge2fa = "";
@@ -30,28 +29,29 @@ async function carregarUsuarios() {
         emailGoogle = `<span style="font-size:0.8rem; color:#cbd5e1;">${emailTxt}</span>${gBadge}`;
       }
 
-      tbody.innerHTML += `
+      rowsHtml += `
         <tr>
-          <td>#${u.id}</td>
+          <td>#${Number(u.id) || 0}</td>
           <td><strong>${esc(u.username)}</strong></td>
           <td>${emailGoogle}</td>
           <td><span class="badge-acumular" style="text-transform:uppercase;">${esc(u.role)}</span></td>
           <td>${badge2fa}</td>
           <td style="color:var(--text-muted); font-size:0.8rem;">${esc(u.created_at || '—')}</td>
           <td style="text-align:center; white-space:nowrap;">
-            <button type="button" class="btn btn-secondary" onclick="abrirModalTrocarSenha(${u.id}, '${esc(u.username)}')" style="padding:0.25rem 0.5rem; font-size:0.75rem;" title="Redefinir Senha">🔑 Senha</button>
-            <button type="button" class="btn btn-secondary" onclick="vincularEmail(${u.id}, '${esc(u.email || '')}')" style="padding:0.25rem 0.5rem; font-size:0.75rem; margin-left:4px;" title="Vincular Google">📧 Email</button>
+            <button type="button" class="btn btn-secondary" onclick="abrirModalTrocarSenha(${Number(u.id) || 0}, '${esc(u.username)}')" style="padding:0.25rem 0.5rem; font-size:0.75rem;" title="Redefinir Senha">🔑 Senha</button>
+            <button type="button" class="btn btn-secondary" onclick="vincularEmail(${Number(u.id) || 0}, '${esc(u.email || '')}')" style="padding:0.25rem 0.5rem; font-size:0.75rem; margin-left:4px;" title="Vincular Google">📧 Email</button>
           </td>
         </tr>
       `;
     });
+    tbody.innerHTML = rowsHtml;
 
     const warnEl = document.getElementById("admin-2fa-warning");
     if (warnEl) {
       warnEl.style.display = temAdminSem2FA ? "block" : "none";
     }
   } catch (err) {
-    document.getElementById("tbl-users").innerHTML = `<tr><td colspan="7" style="color:var(--red);">Erro ao carregar usuários: ${err}</td></tr>`;
+    document.getElementById("tbl-users").innerHTML = `<tr><td colspan="7" style="color:var(--red);">Erro ao carregar usuários: ${esc(err)}</td></tr>`;
   }
 }
 

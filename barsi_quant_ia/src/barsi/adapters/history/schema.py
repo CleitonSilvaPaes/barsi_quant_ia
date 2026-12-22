@@ -8,6 +8,9 @@ from __future__ import annotations
 
 from typing import Any, Dict, List, Tuple
 
+# Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
+SCHEMA_VERSION: int = 4
+
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
     CREATE TABLE IF NOT EXISTS expense_categories (

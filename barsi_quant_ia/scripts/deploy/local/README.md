@@ -13,9 +13,12 @@ Este guia permite rodar o **Barsi Quant IA** diretamente no seu computador pesso
 
 ## 🚀 Método 1: Setup Local Direto (Python venv)
 
-### 1. Criar e Ativar Ambiente Virtual
-Na pasta raiz do projeto:
+### 1. Verificar Versão do Python (>= 3.11) e Criar Ambiente Virtual
+Na pasta raiz do projeto (`Investimento/`):
 ```bash
+# Confirme que a versão do Python é 3.11 ou superior:
+python --version
+
 # Windows (PowerShell):
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
@@ -28,7 +31,12 @@ source .venv/bin/activate
 ### 2. Instalar Dependências
 ```bash
 pip install --upgrade pip
+
+# Se você estiver na pasta raiz do repositório (Investimento/):
 pip install -e barsi_quant_ia/
+
+# Caso já esteja dentro da subpasta barsi_quant_ia/:
+# pip install -e .
 ```
 
 ### 3. Configurar Variáveis de Ambiente

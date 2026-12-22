@@ -84,19 +84,31 @@ jobs:
             echo "📂 Usando diretório de trabalho: $TARGET_DIR"
             cd "$TARGET_DIR"
 
-            # 1. Backup do SQLite
+            # 1. Backup consistente do SQLite (online backup WAL-safe + registro de PRAGMA user_version)
             BACKUP_NAME="memory/barsi_memory.db.bak.$(date +%Y%m%d_%H%M%S)"
-            cp memory/barsi_memory.db "$BACKUP_NAME"
-            echo "✅ Backup SQLite criado: $BACKUP_NAME"
-            ls -t memory/barsi_memory.db.bak.* 2>/dev/null | tail -n +8 | xargs rm -f || true
+            if [ -f memory/barsi_memory.db ]; then
+              if command -v sqlite3 >/dev/null 2>&1; then
+                sqlite3 memory/barsi_memory.db ".backup '$BACKUP_NAME'"
+                sqlite3 memory/barsi_memory.db "PRAGMA user_version;" > memory/.prev_schema_version || echo "0" > memory/.prev_schema_version
+              else
+                cp memory/barsi_memory.db "$BACKUP_NAME"
+                python3 -c "import sqlite3; c=sqlite3.connect('memory/barsi_memory.db'); print(c.execute('PRAGMA user_version').fetchone()[0])" > memory/.prev_schema_version 2>/dev/null || echo "0" > memory/.prev_schema_version
+              fi
+              echo "✅ Backup SQLite criado: $BACKUP_NAME (schema user_version=$(cat memory/.prev_schema_version))"
+              ls -t memory/barsi_memory.db.bak.* 2>/dev/null | tail -n +8 | xargs rm -f || true
+            fi
 
-            # 2. Backup do Código anterior em memory/ (não volátil, imune a reboot)
+            # 2. Captura MainPID anterior do systemd e pyproject.toml atual para comparação pós-deploy
+            systemctl show -p MainPID --value barsi-api.service > memory/.prev_main_pid 2>/dev/null || echo "0" > memory/.prev_main_pid
+            [ -f pyproject.toml ] && cp pyproject.toml memory/.prev_pyproject.toml || true
+
+            # 3. Backup do Código anterior em memory/ (não volátil, imune a reboot)
             rm -rf memory/barsi_code_prev
             cp -r src/barsi memory/barsi_code_prev
-            echo "✅ Código anterior preservado em $TARGET_DIR/memory/barsi_code_prev"
+            echo "✅ Código anterior preservado em $TARGET_DIR/memory/barsi_code_prev (PID anterior: $(cat memory/.prev_main_pid))"
 
       # ─────────────────────────────────────────────────────────
-      # 4. Sync do código fonte via rsync (delta transfer)
+      # 4. Sync do código fonte e pyproject.toml via rsync
       # ─────────────────────────────────────────────────────────
       - name: Deploy code via rsync
         uses: burnett01/rsync-deployments@7.0.1
@@ -108,10 +120,20 @@ jobs:
           remote_user: ${{ secrets.TVBOX_USER }}
           remote_key: ${{ secrets.TVBOX_SSH_KEY }}
 
+      - name: Sync pyproject.toml via rsync
+        uses: burnett01/rsync-deployments@7.0.1
+        with:
+          switches: -avz
+          path: barsi_quant_ia/pyproject.toml
+          remote_path: ${{ steps.detect.outputs.dir }}/pyproject.toml
+          remote_host: ${{ secrets.TVBOX_HOST }}
+          remote_user: ${{ secrets.TVBOX_USER }}
+          remote_key: ${{ secrets.TVBOX_SSH_KEY }}
+
       # ─────────────────────────────────────────────────────────
-      # 5. Restart + health check
+      # 5. Atualiza dependências (se pyproject.toml mudou), Restart + Health Check por MainPID
       # ─────────────────────────────────────────────────────────
-      - name: Restart & Health Check
+      - name: Update Deps, Restart & Health Check
         uses: appleboy/ssh-action@v1
         with:
           host: ${{ secrets.TVBOX_HOST }}
@@ -119,30 +141,38 @@ jobs:
           key: ${{ secrets.TVBOX_SSH_KEY }}
           script: |
             set -e
-            echo "🔄 Reiniciando barsi-api.service..."
+            TARGET_DIR="${{ steps.detect.outputs.dir }}"
+            cd "$TARGET_DIR"
+
+            if [ -f memory/.prev_pyproject.toml ] && ! cmp -s pyproject.toml memory/.prev_pyproject.toml; then
+              echo "📦 pyproject.toml alterado — atualizando dependências no .venv..."
+              "$TARGET_DIR/.venv/bin/pip" install --no-cache-dir -e "$TARGET_DIR"
+            else
+              echo "📦 pyproject.toml inalterado — mantendo dependências atuais."
+            fi
+
+            PREV_PID=$(cat memory/.prev_main_pid 2>/dev/null || echo "0")
+            echo "🔄 Reiniciando barsi-api.service (MainPID anterior: $PREV_PID)..."
             sudo systemctl restart barsi-api.service
 
-            echo "⏳ Aguardando 10s para inicialização do Uvicorn no processador ARM64..."
-            sleep 10
+            echo "⏳ Aguardando inicialização do Uvicorn no ARM64..."
+            sleep 8
 
-            echo "🏥 Health check com validação de reinicialização fresca..."
-            for i in $(seq 1 15); do
+            echo "🏥 Health check com validação de novo MainPID no systemd..."
+            for i in $(seq 1 20); do
+              NEW_PID=$(systemctl show -p MainPID --value barsi-api.service 2>/dev/null || echo "0")
+              IS_ACTIVE=$(systemctl is-active barsi-api.service 2>/dev/null || echo "inactive")
               STATUS_CODE=$(curl -s -o /tmp/health_resp.json -w "%{http_code}" http://localhost:8000/health || echo "000")
-              if [ "$STATUS_CODE" = "200" ]; then
-                UPTIME=$(python3 -c "import json; print(json.load(open('/tmp/health_resp.json')).get('uptime_sec', 999))" 2>/dev/null || echo 999)
-                if [ "$UPTIME" -lt 120 ]; then
-                  echo "✅ Health check OK — novo processo ativo (uptime: ${UPTIME}s)"
-                  python3 -m json.tool < /tmp/health_resp.json || true
-                  exit 0
-                else
-                  echo "⚠️ Respondeu 200, mas uptime (${UPTIME}s) indica processo anterior; aguardando novo processo..."
-                fi
+              if [ "$IS_ACTIVE" = "active" ] && [ "$NEW_PID" != "0" ] && [ "$NEW_PID" != "$PREV_PID" ] && [ "$STATUS_CODE" = "200" ]; then
+                echo "✅ Health check OK — nova instância ativa (MainPID: $PREV_PID -> $NEW_PID)"
+                python3 -m json.tool < /tmp/health_resp.json || true
+                exit 0
               fi
-              echo "⏳ Tentativa $i/15 falhou (status: $STATUS_CODE), aguardando 2s..."
-              sleep 2
+              echo "⏳ Tentativa $i/20 (active=$IS_ACTIVE, pid=$NEW_PID, http=$STATUS_CODE), aguardando 3s..."
+              sleep 3
             done
 
-            echo "❌ Health check falhou após 15 tentativas"
+            echo "❌ Health check falhou após 20 tentativas"
             sudo systemctl status barsi-api.service || true
             sudo journalctl -u barsi-api.service -n 30 --no-pager || true
             exit 1
@@ -172,11 +202,20 @@ jobs:
               echo "⚠️ memory/barsi_code_prev não encontrado — pulando rollback de código"
             fi
 
-            # 2. Restaura BANCO SQLite anterior
+            # 2. Restaura BANCO SQLite anterior validando compatibilidade de PRAGMA user_version
             LATEST_BACKUP=$(ls -t memory/barsi_memory.db.bak.* 2>/dev/null | head -1)
             if [ -n "$LATEST_BACKUP" ]; then
-              cp "$LATEST_BACKUP" memory/barsi_memory.db
-              echo "✅ SQLite restaurado com sucesso de: $LATEST_BACKUP"
+              EXPECTED_VER=$(cat memory/.prev_schema_version 2>/dev/null || echo "0")
+              BACKUP_VER=$(python3 -c "import sqlite3; c=sqlite3.connect('$LATEST_BACKUP'); print(c.execute('PRAGMA user_version').fetchone()[0])" 2>/dev/null || echo "$EXPECTED_VER")
+              LIVE_VER=$(python3 -c "import sqlite3; c=sqlite3.connect('memory/barsi_memory.db'); print(c.execute('PRAGMA user_version').fetchone()[0])" 2>/dev/null || echo "0")
+              echo "🔍 Schema user_version: live=$LIVE_VER | backup=$BACKUP_VER | esperado=$EXPECTED_VER"
+              if [ "$BACKUP_VER" = "$EXPECTED_VER" ] || [ "$EXPECTED_VER" = "0" ]; then
+                rm -f memory/barsi_memory.db-wal memory/barsi_memory.db-shm
+                cp "$LATEST_BACKUP" memory/barsi_memory.db
+                echo "✅ SQLite restaurado com sucesso de: $LATEST_BACKUP (user_version=$BACKUP_VER)"
+              else
+                echo "⚠️ Divergência inesperada de user_version no backup ($BACKUP_VER != $EXPECTED_VER); preservando arquivo atual para inspeção manual."
+              fi
             fi
 
             echo "🔄 Reiniciando serviço barsi-api.service com estado restaurado..."
@@ -195,7 +234,7 @@ jobs:
           script: |
             TARGET_DIR="${{ steps.detect.outputs.dir }}"
             [ -z "$TARGET_DIR" ] && TARGET_DIR="/home/${{ secrets.TVBOX_USER }}/barsi_quant_ia"
-            rm -rf "$TARGET_DIR/memory/barsi_code_prev" 2>/dev/null || true
+            rm -rf "$TARGET_DIR/memory/barsi_code_prev" "$TARGET_DIR/memory/.prev_main_pid" "$TARGET_DIR/memory/.prev_pyproject.toml" "$TARGET_DIR/memory/.prev_schema_version" 2>/dev/null || true
             echo "🧹 Backup temporário de código limpo com sucesso."
 
       # ─────────────────────────────────────────────────────────

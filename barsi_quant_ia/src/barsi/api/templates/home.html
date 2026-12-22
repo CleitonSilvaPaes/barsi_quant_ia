@@ -165,24 +165,26 @@
 
       // Renderiza Feed de Insights
       const tbody = document.getElementById("tbl-home-insights");
-      tbody.innerHTML = "";
+      let rowsHtml = "";
       (summary.top_insights || []).forEach(item => {
         const badge = item.status === "ACUMULAR" ? "badge-acumular" : "badge-aguardar";
         const margemColor = item.margem >= 0 ? "var(--green)" : "var(--red)";
-        const fbStatus = item.feedback ? `<span style="color:var(--green);">✓ ${item.feedback}</span>` : `<a href="/insights" class="btn btn-outline" style="padding:0.2rem 0.5rem; font-size:0.75rem;">Validar</a>`;
+        const fbStatus = item.feedback ? `<span style="color:var(--green);">✓ ${esc(item.feedback)}</span>` : `<a href="/insights" class="btn btn-outline" style="padding:0.2rem 0.5rem; font-size:0.75rem;">Validar</a>`;
+        const safeTicker = esc(item.ticker);
 
-        tbody.innerHTML += `
+        rowsHtml += `
           <tr>
-            <td><strong>${item.ticker}</strong> <span style="font-size:0.75rem; color:var(--text-muted);">(${item.setor || 'B.E.S.T.'})</span></td>
-            <td style="text-align: right;" data-live-preco="${item.ticker}">R$ ${item.preco.toFixed(2)}</td>
-            <td style="text-align: right;">R$ ${item.teto.toFixed(2)}</td>
-            <td style="text-align: right; color: ${margemColor}; font-weight:700;" data-live-margem="${item.ticker}">${item.margem.toFixed(1)}%</td>
-            <td style="text-align: center;"><span class="${badge}">${item.status}</span></td>
-            <td style="font-size:0.8rem; color:#cbd5e1; max-width:380px;">${item.insight_resumo || 'Margem de segurança atrativa para acúmulo previdenciário.'}</td>
+            <td><strong>${safeTicker}</strong> <span style="font-size:0.75rem; color:var(--text-muted);">(${esc(item.setor || 'B.E.S.T.')})</span></td>
+            <td style="text-align: right;" data-live-preco="${safeTicker}">R$ ${(item.preco || 0).toFixed(2)}</td>
+            <td style="text-align: right;">R$ ${(item.teto || 0).toFixed(2)}</td>
+            <td style="text-align: right; color: ${margemColor}; font-weight:700;" data-live-margem="${safeTicker}">${(item.margem || 0).toFixed(1)}%</td>
+            <td style="text-align: center;"><span class="${badge}">${esc(item.status)}</span></td>
+            <td style="font-size:0.8rem; color:#cbd5e1; max-width:380px;">${esc(item.insight_resumo || 'Margem de segurança atrativa para acúmulo previdenciário.')}</td>
             <td style="text-align: center;">${fbStatus}</td>
           </tr>
         `;
       });
+      tbody.innerHTML = rowsHtml;
 
       // Renderiza Gráfico
       renderChartPatrimonio(analytics.snapshots || []);

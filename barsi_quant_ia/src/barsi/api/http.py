@@ -5,7 +5,10 @@ arquivos estáticos e inclusão dos roteadores modulares (routers/*.py).
 """
 import os
 import hashlib
+import secrets
+import urllib.parse
 from contextlib import asynccontextmanager
+import structlog
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPBearer
@@ -172,6 +175,11 @@ __all__ = [
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    if settings.secret_key_is_ephemeral:
+        logger.warning(
+            "secret_key_ephemeral_generated",
+            hint="Defina BARSI_SECRET_KEY (>=32 caracteres) no .env para manter sessões válidas entre reinicializações."
+        )
     if settings.telegram_bot_token and not (settings.telegram_webhook_secret or "").strip():
         logger.warning(
             "telegram_webhook_secret_missing",
@@ -198,8 +206,10 @@ async def csrf_protection_middleware(request: Request, call_next):
                 csrf_token = (
                     request.headers.get("X-CSRF-Token")
                     or request.headers.get("X-CSRFToken")
-                    or request.query_params.get("csrf_token")
                 )
+                if not csrf_token and "application/x-www-form-urlencoded" in (request.headers.get("content-type") or "").lower():
+                    raw_body = (await request.body()).decode("utf-8", errors="ignore")
+                    csrf_token = urllib.parse.parse_qs(raw_body).get("csrf_token", [None])[0]
                 user_repo = get_user_repo()
                 session_data = decode_session_token(session_token, settings.secret_key)
                 session_id = session_data.get("jti") if session_data else hashlib.sha256(session_token.encode("utf-8")).hexdigest()
@@ -239,7 +249,19 @@ async def csrf_protection_middleware(request: Request, call_next):
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
-    response = await call_next(request)
+    raw_req_id = (request.headers.get("X-Request-ID") or "").strip()
+    request_id = raw_req_id[:64] if (raw_req_id and raw_req_id.replace("-", "").replace("_", "").isalnum()) else secrets.token_hex(8)
+    structlog.contextvars.clear_contextvars()
+    structlog.contextvars.bind_contextvars(
+        request_id=request_id,
+        method=request.method,
+        path=request.url.path,
+    )
+    try:
+        response = await call_next(request)
+    finally:
+        structlog.contextvars.clear_contextvars()
+    response.headers["X-Request-ID"] = request_id
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["X-XSS-Protection"] = "1; mode=block"
@@ -254,6 +276,9 @@ async def add_security_headers(request: Request, call_next):
         "font-src 'self' data:; "
         "img-src 'self' data: https:; "
         "connect-src 'self'; "
+        "object-src 'none'; "
+        "worker-src 'self'; "
+        "manifest-src 'self'; "
         "frame-ancestors 'none'; "
         "base-uri 'self'; "
         "form-action 'self';"

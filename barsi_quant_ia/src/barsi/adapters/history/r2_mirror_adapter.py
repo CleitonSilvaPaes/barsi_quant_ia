@@ -2,7 +2,7 @@
 import json
 import boto3
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 from barsi.ports.history import HistoryPort
 from barsi.domain.models import Position, InsightResult, RunSummary
 from barsi.infra.logging import logger
@@ -39,7 +39,7 @@ class R2MirrorHistoryAdapter(HistoryPort):
         # Espelha o resumo da execução no R2 em formato JSONL append-only
         def _upload_r2():
             try:
-                now = datetime.utcnow()
+                now = datetime.now(timezone.utc)
                 key = f"history/{now.strftime('%Y/%m/%d')}/{summary.run_id}.jsonl"
                 payload = json.dumps(summary.model_dump(), default=str)
                 self.s3_client.put_object(

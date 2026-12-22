@@ -9,7 +9,7 @@ Zero dependências externas além de math/json.
 import math
 import json
 import os
-from typing import List, Optional
+from typing import Any, Dict, List, Optional
 
 
 class TinyMLP:
@@ -25,6 +25,7 @@ class TinyMLP:
         self.b1 = [0.0] * n_hidden
         self.W2 = [0.0] * n_hidden
         self.b2 = 0.0
+        self.metadata: Dict[str, Any] = {}
 
         if weights_path and os.path.exists(weights_path):
             self.load(weights_path)
@@ -63,26 +64,31 @@ class TinyMLP:
             z_out += self.W2[j] * hidden[j]
         return self._sigmoid(z_out)
 
-    def save(self, path: Optional[str] = None) -> None:
-        """Serializa os parâmetros aprendidos em formato JSON leve."""
+    def save(self, path: Optional[str] = None, metadata: Optional[Dict[str, Any]] = None) -> None:
+        """Serializa os parâmetros aprendidos e metadados de versionamento em formato JSON leve."""
         target_path = path or self.weights_path
         if not target_path:
             raise ValueError("Nenhum path especificado para save()")
+        if metadata is not None:
+            self.metadata = dict(metadata)
         dir_name = os.path.dirname(target_path)
         if dir_name:
             os.makedirs(dir_name, exist_ok=True)
+        payload: Dict[str, Any] = {
+            "n_inputs": self.n_inputs,
+            "n_hidden": self.n_hidden,
+            "W1": self.W1,
+            "b1": self.b1,
+            "W2": self.W2,
+            "b2": self.b2,
+        }
+        if self.metadata:
+            payload["metadata"] = self.metadata
         with open(target_path, "w", encoding="utf-8") as f:
-            json.dump({
-                "n_inputs": self.n_inputs,
-                "n_hidden": self.n_hidden,
-                "W1": self.W1,
-                "b1": self.b1,
-                "W2": self.W2,
-                "b2": self.b2,
-            }, f, indent=2)
+            json.dump(payload, f, indent=2)
 
     def load(self, path: str) -> None:
-        """Carrega os pesos a partir de um arquivo JSON serializado."""
+        """Carrega os pesos e metadados a partir de um arquivo JSON serializado."""
         with open(path, "r", encoding="utf-8") as f:
             data = json.load(f)
         self.n_inputs = data["n_inputs"]
@@ -91,4 +97,5 @@ class TinyMLP:
         self.b1 = data["b1"]
         self.W2 = data["W2"]
         self.b2 = data["b2"]
+        self.metadata = data.get("metadata", {}) if isinstance(data.get("metadata"), dict) else {}
 

@@ -19,6 +19,7 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 from barsi.domain.models import Position
 from barsi.infra.logging import logger
 from barsi.adapters.history.schema import (
+    SCHEMA_VERSION,
     INIT_BUDGET_SCHEMA_SQL,
     DEFAULT_KEYWORDS,
     DEFAULT_BUDGET_SEEDS,
@@ -117,8 +118,25 @@ class BudgetRepository:
         finally:
             conn.close()
 
+    def get_schema_version(self) -> int:
+        """Retorna a versão atual do schema SQLite (PRAGMA user_version)."""
+        with self._conn() as conn:
+            row = conn.execute("PRAGMA user_version").fetchone()
+            return int(row[0]) if row else 0
+
     def _init_tables(self) -> None:
         with self._conn() as conn:
+            prev_ver_row = conn.execute("PRAGMA user_version").fetchone()
+            prev_ver = int(prev_ver_row[0]) if prev_ver_row else 0
+            if 0 < prev_ver < SCHEMA_VERSION and os.path.exists(self.db_path) and not os.getenv("PYTEST_CURRENT_TEST"):
+                backup_path = f"{self.db_path}.pre_v{SCHEMA_VERSION}.bak"
+                try:
+                    with sqlite3.connect(backup_path) as bkp_conn:
+                        conn.backup(bkp_conn)
+                    logger.info("sqlite_pre_migration_backup_created", from_version=prev_ver, to_version=SCHEMA_VERSION, path=backup_path)
+                except Exception as exc:
+                    logger.warning("sqlite_pre_migration_backup_failed", error=str(exc))
+
             conn.executescript(INIT_BUDGET_SCHEMA_SQL)
             try:
                 # Migrações incrementais seguras e multi-tenancy
@@ -158,6 +176,9 @@ class BudgetRepository:
                     conn.execute("ALTER TABLE dividends_received ADD COLUMN user_id INTEGER DEFAULT 1")
             except Exception:
                 pass
+
+            if prev_ver != SCHEMA_VERSION:
+                conn.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")
         self.seed_default_categories()
         self.seed_default_keywords()
         self.seed_default_notification_prefs()

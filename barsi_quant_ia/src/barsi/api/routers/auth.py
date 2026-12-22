@@ -328,12 +328,16 @@ async def google_callback(request: Request, code: Optional[str] = None, state: O
             userinfo = userinfo_resp.json()
     except Exception as e:
         logger.error("google_oauth_exception", error=str(e))
-        return RedirectResponse(url=f"/login?error=Erro+no+login+com+Google:+{urllib.parse.quote(str(e))}", status_code=303)
+        return RedirectResponse(url="/login?error=Erro+na+comunicação+com+o+provedor+Google", status_code=303)
 
     google_id = userinfo.get("sub")
     email = userinfo.get("email")
-    if not email:
-        return RedirectResponse(url="/login?error=Google+não+retornou+o+email+do+usuário", status_code=303)
+    email_verified = userinfo.get("email_verified")
+    if not email or not google_id:
+        return RedirectResponse(url="/login?error=Google+não+retornou+identificador+ou+email+do+usuário", status_code=303)
+    if email_verified is not True:
+        logger.warning("google_oauth_unverified_email", email=email)
+        return RedirectResponse(url="/login?error=O+email+da+conta+Google+precisa+estar+verificado", status_code=303)
 
     repo = get_user_repo()
     user = repo.get_by_google_id(google_id)
@@ -342,15 +346,11 @@ async def google_callback(request: Request, code: Optional[str] = None, state: O
         if user:
             repo.link_google_account(user["id"], google_id, email)
         else:
-            users = repo.list_users()
-            if len(users) == 1:
-                user = repo.get_by_id(users[0]["id"])
-                repo.link_google_account(user["id"], google_id, email)
-            else:
-                return RedirectResponse(
-                    url=f"/login?error=Conta+Google+({urllib.parse.quote(email)})+não+vinculada.+Solicite+ao+administrador.",
-                    status_code=303
-                )
+            logger.warning("google_oauth_unlinked_account", email=email)
+            return RedirectResponse(
+                url=f"/login?error=Conta+Google+({urllib.parse.quote(email)})+não+vinculada.+Solicite+ao+administrador.",
+                status_code=303
+            )
 
     if user.get("totp_enabled"):
         pending_token = create_2fa_pending_token(user["id"], user["username"], settings.secret_key)
@@ -364,21 +364,23 @@ async def google_callback(request: Request, code: Optional[str] = None, state: O
         if (user.get("role") == "admin" and not user.get("totp_enabled"))
         else "/"
     )
+    jti = secrets.token_hex(16)
     token = create_session_token(
         user["id"],
         user["username"],
         user["role"],
         settings.secret_key,
+        jti=jti,
         session_version=user.get("session_version", 1)
     )
     res = RedirectResponse(url=redirect_target, status_code=303)
     set_barsi_cookie(response=res, key="barsi_session", value=token, request=request, httponly=True, max_age=86400 * 7, samesite="lax")
-    csrf_token = generate_csrf_token(token, settings.secret_key)
+    csrf_token = repo.rotate_session_csrf(jti, user_id=user["id"])
     set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, max_age=86400 * 7, samesite="lax", path="/")
     res.delete_cookie(key="barsi_oauth_state")
     return res
 
-@router.get("/logout")
+@router.post("/logout")
 async def do_logout(request: Request):
     token = request.cookies.get("barsi_session")
     if token:

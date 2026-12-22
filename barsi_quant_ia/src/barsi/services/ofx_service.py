@@ -316,6 +316,75 @@ class OFXParserService:
         return transacoes
 
     @classmethod
+    def safe_extract_ofx_zip(
+        cls,
+        zip_path: str,
+        dest_dir: str,
+        overwrite: bool = True,
+        max_entries: Optional[int] = None,
+        max_single_bytes: Optional[int] = None,
+        max_total_bytes: Optional[int] = None,
+    ) -> List[str]:
+        """Extrai apenas entradas .ofx de um arquivo ZIP validando limites de tamanho e contagem."""
+        max_entries_limit = max_entries if max_entries is not None else settings.zip_max_entries
+        max_single_limit = max_single_bytes if max_single_bytes is not None else settings.zip_max_single_file_bytes
+        max_total_limit = max_total_bytes if max_total_bytes is not None else settings.zip_max_total_uncompressed_bytes
+
+        os.makedirs(dest_dir, exist_ok=True)
+        dest_abs = os.path.abspath(dest_dir)
+        extracted_paths: List[str] = []
+        total_uncompressed = 0
+
+        with zipfile.ZipFile(zip_path, "r") as z:
+            infos = z.infolist()
+            if len(infos) > max_entries_limit:
+                raise ValueError(f"Pacote ZIP excede o limite de {max_entries_limit} entradas.")
+
+            for info in infos:
+                if info.is_dir():
+                    continue
+                if not info.filename.lower().endswith(".ofx"):
+                    continue
+                if info.file_size > max_single_limit:
+                    raise ValueError(f"Entrada '{os.path.basename(info.filename)}' excede o limite descomprimido permitido.")
+                if total_uncompressed + info.file_size > max_total_limit:
+                    raise ValueError("Conteúdo total descomprimido do ZIP excede o limite permitido.")
+
+                base_name = os.path.basename(info.filename)
+                if not base_name:
+                    continue
+                target_file = os.path.abspath(os.path.join(dest_abs, base_name))
+                if not (target_file.startswith(dest_abs + os.sep) or os.path.dirname(target_file) == dest_abs):
+                    raise ValueError("Caminho de extração inválido no pacote ZIP.")
+
+                if not overwrite and os.path.exists(target_file):
+                    continue
+
+                entry_bytes = 0
+                try:
+                    with z.open(info, "r") as src, open(target_file, "wb") as out_f:
+                        while True:
+                            chunk = src.read(64 * 1024)
+                            if not chunk:
+                                break
+                            entry_bytes += len(chunk)
+                            total_uncompressed += len(chunk)
+                            if entry_bytes > max_single_limit or total_uncompressed > max_total_limit:
+                                raise ValueError("Volume real descomprimido do ZIP excedeu o limite seguro.")
+                            out_f.write(chunk)
+                except Exception:
+                    if os.path.exists(target_file):
+                        try:
+                            os.remove(target_file)
+                        except OSError:
+                            pass
+                    raise
+
+                extracted_paths.append(target_file)
+
+        return extracted_paths
+
+    @classmethod
     def processar_diretorio_extratos(
         cls,
         dir_path: str = "extratos",
@@ -331,17 +400,10 @@ class OFXParserService:
         if not os.path.exists(dir_path):
             return resumos
 
-        # Descompacta automaticamente arquivos .zip presentes no diretório de extratos
+        # Descompacta de forma segura arquivos .zip presentes no diretório de extratos
         for zip_file in glob.glob(os.path.join(dir_path, "*.zip")):
             try:
-                with zipfile.ZipFile(zip_file, "r") as z:
-                    for zip_entry in z.namelist():
-                        if zip_entry.lower().endswith(".ofx"):
-                            base_name = os.path.basename(zip_entry)
-                            target_file = os.path.join(dir_path, base_name)
-                            if not os.path.exists(target_file):
-                                with open(target_file, "wb") as out_f:
-                                    out_f.write(z.read(zip_entry))
+                cls.safe_extract_ofx_zip(zip_file, dir_path, overwrite=False)
             except Exception as exc:
                 logger.warning("unzip_failed", file=zip_file, error=str(exc))
 

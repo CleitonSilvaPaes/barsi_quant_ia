@@ -1,25 +1,16 @@
+"""Configura e inicia o serviço systemd barsi-api.service na TV Box via SSH seguro."""
 import os
-import getpass
-import paramiko
+import sys
 from scp import SCPClient
 
-tv_ip = os.getenv("BARSI_TVBOX_IP", "")
-tv_user = os.getenv("BARSI_TVBOX_USER", "")
-tv_home = os.getenv("BARSI_TVBOX_HOME", "/opt/barsi_quant_ia")
-if not tv_ip or not tv_user:
-    print("[!] Configure BARSI_TVBOX_IP e BARSI_TVBOX_USER no .env")
-    raise SystemExit(1)
-tv_pass = os.getenv("BARSI_TVBOX_PASS") or getpass.getpass(f"Senha SSH para {tv_user}@{tv_ip}: ")
+sys.path.insert(0, os.path.dirname(__file__))
+from _ssh_helper import connect_tvbox_ssh, load_tvbox_env, run_remote_command  # noqa: E402
 
-ssh = paramiko.SSHClient()
-ssh.set_missing_host_key_policy(paramiko.AutoAddPolicy())
-ssh.connect(tv_ip, username=tv_user, password=tv_pass, timeout=5)
 
-with SCPClient(ssh.get_transport()) as scp:
-    scp.put('barsi_quant_ia/src/barsi/api/http.py', f'{tv_home}/src/barsi/api/http.py')
-    scp.put('barsi_quant_ia/src/barsi/domain/quant_ai.py', f'{tv_home}/src/barsi/domain/quant_ai.py')
+def main():
+    tv_ip, tv_user, tv_home, tv_key, tv_pass = load_tvbox_env()
 
-service_content = f"""[Unit]
+    service_content = f"""[Unit]
 Description=API HTTP Telemetria Barsi Quant IA
 After=network.target
 
@@ -30,22 +21,34 @@ WorkingDirectory={tv_home}
 ExecStart={tv_home}/.venv/bin/python -m barsi api
 Restart=always
 RestartSec=5
+MemoryHigh=300M
+MemoryMax=400M
 
 [Install]
 WantedBy=multi-user.target
 """
 
-stdin, stdout, stderr = ssh.exec_command("sudo tee /etc/systemd/system/barsi-api.service", get_pty=True)
-stdin.write(f"{tv_pass}\n")
-stdin.flush()
-stdin.write(service_content)
-stdin.channel.shutdown_write()
-stdout.read()
+    ssh = connect_tvbox_ssh(tv_ip, tv_user, tv_key=tv_key, tv_pass=tv_pass, timeout=6)
+    try:
+        with SCPClient(ssh.get_transport()) as scp:
+            scp.put("barsi_quant_ia/src/barsi/api/http.py", f"{tv_home}/src/barsi/api/http.py")
+            scp.put("barsi_quant_ia/src/barsi/domain/quant_ai.py", f"{tv_home}/src/barsi/domain/quant_ai.py")
 
-stdin, stdout, stderr = ssh.exec_command("sudo systemctl daemon-reload && sudo systemctl enable --now barsi-api.service && sleep 2 && systemctl status barsi-api.service", get_pty=True)
-stdin.write(f"{tv_pass}\n")
-stdin.flush()
-print("STATUS DO SERVIÇO WEB NA TV BOX:")
-print(stdout.read().decode())
-ssh.close()
+        run_remote_command(
+            ssh,
+            "tee /etc/systemd/system/barsi-api.service > /dev/null",
+            sudo=True,
+            sudo_pass=tv_pass,
+            stdin_payload=service_content,
+        )
+        run_remote_command(ssh, "systemctl daemon-reload", sudo=True, sudo_pass=tv_pass)
+        run_remote_command(ssh, "systemctl enable --now barsi-api.service", sudo=True, sudo_pass=tv_pass)
+        _, out, _ = run_remote_command(ssh, "systemctl status barsi-api.service --no-pager", sudo=True, sudo_pass=tv_pass)
+        print("STATUS DO SERVIÇO WEB NA TV BOX:")
+        print(out)
+    finally:
+        ssh.close()
 
+
+if __name__ == "__main__":
+    main()

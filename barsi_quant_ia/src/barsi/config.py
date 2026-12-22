@@ -1,6 +1,6 @@
 """Configuração da aplicação via pydantic-settings."""
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import Field, field_validator
+from pydantic import Field, PrivateAttr, field_validator, model_validator
 from typing import Literal, Union, Any, List
 import os
 import secrets
@@ -20,7 +20,45 @@ class Settings(BaseSettings):
     api_host: str = "0.0.0.0"
     api_bearer_token: str = Field(default_factory=lambda: os.getenv("BARSI_API_BEARER_TOKEN", ""))
     notif_token: str = Field(default_factory=lambda: os.getenv("BARSI_NOTIF_TOKEN", ""))
-    secret_key: str = Field(default_factory=lambda: os.getenv("BARSI_SECRET_KEY") or secrets.token_urlsafe(32))
+    secret_key: str = Field(default_factory=lambda: os.getenv("BARSI_SECRET_KEY") or "")
+    strict_secret_key: bool = Field(default_factory=lambda: os.getenv("BARSI_STRICT_SECRET_KEY", "false").lower() in ("true", "1", "yes"))
+    _secret_key_ephemeral: bool = PrivateAttr(default=False)
+
+    @property
+    def secret_key_is_ephemeral(self) -> bool:
+        return self._secret_key_ephemeral
+
+    @field_validator("api_bearer_token", mode="after")
+    @classmethod
+    def _validate_bearer_token(cls, v: str) -> str:
+        clean = (v or "").strip()
+        if clean and len(clean) < 24:
+            raise ValueError(
+                "BARSI_API_BEARER_TOKEN deve ter ao menos 24 caracteres quando definido. "
+                "Gere com: python -c \"import secrets; print(secrets.token_urlsafe(36))\""
+            )
+        return clean
+
+    @model_validator(mode="after")
+    def _validate_or_init_secret_key(self) -> "Settings":
+        clean = (self.secret_key or "").strip()
+        if not clean:
+            if self.strict_secret_key:
+                raise ValueError(
+                    "BARSI_SECRET_KEY obrigatória (>=32 chars) quando BARSI_STRICT_SECRET_KEY=true. "
+                    "Gere com: python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+                )
+            self.secret_key = secrets.token_urlsafe(48)
+            self._secret_key_ephemeral = True
+        elif len(clean) < 32:
+            raise ValueError(
+                "BARSI_SECRET_KEY muito curta (<32 caracteres). "
+                "Gere com: python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+            )
+        else:
+            self.secret_key = clean
+            self._secret_key_ephemeral = False
+        return self
     csrf_enabled: bool = Field(default_factory=lambda: os.getenv("BARSI_CSRF_ENABLED", "true").lower() in ("true", "1", "yes"))
     google_client_id: str = Field(default_factory=lambda: os.getenv("BARSI_GOOGLE_CLIENT_ID", ""))
     google_client_secret: str = Field(default_factory=lambda: os.getenv("BARSI_GOOGLE_CLIENT_SECRET", ""))
@@ -44,6 +82,14 @@ class Settings(BaseSettings):
     tvbox_user: str = Field(default_factory=lambda: os.getenv("BARSI_TVBOX_USER", ""))
     tvbox_pass: str = Field(default_factory=lambda: os.getenv("BARSI_TVBOX_PASS", ""))
     tvbox_home: str = Field(default_factory=lambda: os.getenv("BARSI_TVBOX_HOME", ""))
+    tvbox_ssh_key_path: str = Field(default_factory=lambda: os.getenv("BARSI_TVBOX_SSH_KEY_PATH", ""))
+    tvbox_known_hosts_path: str = Field(default_factory=lambda: os.getenv("BARSI_TVBOX_KNOWN_HOSTS", ""))
+    tvbox_strict_host_key: bool = Field(default_factory=lambda: os.getenv("BARSI_TVBOX_STRICT_HOST_KEY", "true").lower() in ("true", "1", "yes"))
+
+    # Limites de descompactação segura de pacotes ZIP (proteção contra exaustão de memória)
+    zip_max_entries: int = 50
+    zip_max_single_file_bytes: int = 20 * 1024 * 1024
+    zip_max_total_uncompressed_bytes: int = 50 * 1024 * 1024
 
     # Regras e Parâmetros Quantitativos (Sem magic numbers)
     max_plausible_dy: float = Field(default_factory=lambda: float(os.getenv("BARSI_MAX_PLAUSIBLE_DY", "0.35")))

@@ -22,6 +22,10 @@ from barsi.adapters.sheets.xlsx_adapter import XLSXAdapter
 
 from barsi.adapters.history.sqlite_adapter import SQLiteHistoryAdapter
 from barsi.adapters.history.r2_mirror_adapter import R2MirrorHistoryAdapter
+from barsi.infra.logging import logger
+
+_last_logged_sheets_choice: tuple[str, str] | None = None
+
 
 class AdapterFactory:
     @staticmethod
@@ -45,7 +49,8 @@ class AdapterFactory:
         return RuleEngineAdapter()
 
     @staticmethod
-    def create_sheets_adapter(cfg: Settings) -> SheetsPort:
+    def resolve_sheets_provider_info(cfg: Settings) -> dict:
+        """Resolve qual provider de planilha será efetivamente utilizado e o caminho do recurso."""
         import os
         cred_path = cfg.sheets_credentials_json
         if not os.path.exists(cred_path):
@@ -63,11 +68,12 @@ class AdapterFactory:
                     break
 
         if cfg.sheets_provider == "gspread" and os.path.exists(cred_path):
-            return GSpreadAdapter(
-                credentials_path=cred_path,
-                spreadsheet_id=cfg.sheets_spreadsheet_id,
-                sqlite_db_path=cfg.sqlite_db_path,
-            )
+            return {
+                "configured": cfg.sheets_provider,
+                "active": "gspread",
+                "fallback": False,
+                "path": cred_path,
+            }
 
         xlsx_path = cfg.local_xlsx_path
         if not os.path.exists(xlsx_path):
@@ -80,7 +86,42 @@ class AdapterFactory:
                     xlsx_path = c
                     break
 
-        return XLSXAdapter(file_path=xlsx_path)
+        return {
+            "configured": cfg.sheets_provider,
+            "active": "xlsx_fallback",
+            "fallback": cfg.sheets_provider == "gspread",
+            "path": xlsx_path,
+        }
+
+    @staticmethod
+    def create_sheets_adapter(cfg: Settings) -> SheetsPort:
+        global _last_logged_sheets_choice
+        info = AdapterFactory.resolve_sheets_provider_info(cfg)
+        choice_key = (info["active"], info["path"])
+
+        if info["active"] == "gspread":
+            if _last_logged_sheets_choice != choice_key:
+                logger.info("sheets_adapter.selected", provider="GSpreadAdapter", path=info["path"])
+                _last_logged_sheets_choice = choice_key
+            return GSpreadAdapter(
+                credentials_path=info["path"],
+                spreadsheet_id=cfg.sheets_spreadsheet_id,
+                sqlite_db_path=cfg.sqlite_db_path,
+            )
+
+        if _last_logged_sheets_choice != choice_key:
+            if info["fallback"]:
+                logger.warning(
+                    "sheets_adapter.fallback_xlsx",
+                    configured=info["configured"],
+                    provider="XLSXAdapter",
+                    path=info["path"],
+                )
+            else:
+                logger.info("sheets_adapter.selected", provider="XLSXAdapter", path=info["path"])
+            _last_logged_sheets_choice = choice_key
+
+        return XLSXAdapter(file_path=info["path"])
 
     @staticmethod
     def create_history_adapter(cfg: Settings) -> HistoryPort:

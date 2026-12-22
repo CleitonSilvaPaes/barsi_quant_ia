@@ -150,6 +150,7 @@
     let somaGasto = 0;
     let somaTroco = 0;
     let somaProvento = 0;
+    let rowsHtml = "";
 
     // Distribuição proporcional baseada no alocacao_meta_pct de cada ordem
     ordensOriginais.forEach(o => {
@@ -164,12 +165,12 @@
       somaTroco += troco;
       somaProvento += provento;
 
-      tbody.innerHTML += `
+      rowsHtml += `
         <tr>
-          <td><strong>#${o.rank}</strong></td>
-          <td><strong style="color: var(--accent);">${o.ticker}</strong></td>
-          <td>${o.empresa}</td>
-          <td><span style="font-size:0.75rem; color:var(--text-muted); background:rgba(255,255,255,0.05); padding:2px 6px; border-radius:3px;">${o.setor}</span></td>
+          <td><strong>#${Number(o.rank) || 0}</strong></td>
+          <td><strong style="color: var(--accent);">${esc(o.ticker)}</strong></td>
+          <td>${esc(o.empresa)}</td>
+          <td><span style="font-size:0.75rem; color:var(--text-muted); background:rgba(255,255,255,0.05); padding:2px 6px; border-radius:3px;">${esc(o.setor)}</span></td>
           <td style="text-align: right;">R$ ${cotacao.toFixed(2)}</td>
           <td style="text-align: right;">R$ ${(o.preco_teto || 0).toFixed(2)}</td>
           <td style="text-align: right; color: var(--green); font-weight: 600;">${((o.margem_seg || 0) * 100).toFixed(1)}%</td>
@@ -181,6 +182,7 @@
         </tr>
       `;
     });
+    tbody.innerHTML = rowsHtml;
 
     document.getElementById("disp-gasto").innerText = formatBRL(somaGasto);
     document.getElementById("disp-troco").innerText = formatBRL(somaTroco);
