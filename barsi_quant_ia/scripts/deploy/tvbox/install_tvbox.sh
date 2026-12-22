@@ -37,26 +37,17 @@ else
     echo "Swapfile ou ZRAM já ativo. Mantendo."
 fi
 
-# 3. Desativar Interface Gráfica para liberar 250MB de RAM (se estiver ativa)
+# 3. Desativar Interface Gráfica para liberar RAM (se estiver ativa)
 CURRENT_TARGET=$(systemctl get-default)
 if [ "$CURRENT_TARGET" = "graphical.target" ]; then
-    echo "[3/6] Desativando interface gráfica (liberando ~250MB de RAM)..."
+    echo "[3/5] Desativando interface gráfica (liberando RAM)..."
     sudo systemctl set-default multi-user.target
 fi
 
-# 4. Instalar Cloudflare Tunnel (cloudflared arm64) se não existir
-if ! command -v cloudflared &> /dev/null; then
-    echo "[4/6] Instalando Cloudflare Tunnel (cloudflared arm64)..."
-    curl -L --output /tmp/cloudflared.deb https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-arm64.deb
-    sudo dpkg -i /tmp/cloudflared.deb
-    rm -f /tmp/cloudflared.deb
-    echo "Cloudflared instalado!"
-fi
-
-# 5. Criar ambiente virtual Python e instalar pacote
+# 4. Criar ambiente virtual Python e instalar pacote
 USER_NAME="${BARSI_TVBOX_USER:-$USER}"
 APP_DIR="${BARSI_TVBOX_HOME:-/home/$USER_NAME/barsi_quant_ia}"
-echo "[5/6] Configurando aplicação em $APP_DIR para usuário $USER_NAME..."
+echo "[4/5] Configurando aplicação em $APP_DIR para usuário $USER_NAME..."
 sudo mkdir -p "$APP_DIR"
 sudo chown -R "$USER_NAME:$USER_NAME" "$APP_DIR"
 
@@ -67,8 +58,8 @@ fi
 "$APP_DIR/.venv/bin/pip" install --upgrade pip
 "$APP_DIR/.venv/bin/pip" install -e "$APP_DIR"
 
-# 6. Criar e habilitar serviço systemd
-echo "[6/6] Configurando Systemd Service e Timer..."
+# 5. Criar e habilitar serviço systemd
+echo "[5/5] Configurando Systemd Service e Timer..."
 cat << EOF | sudo tee /etc/systemd/system/barsi.service
 [Unit]
 Description=Sistema Previdenciario Barsi API & Worker
