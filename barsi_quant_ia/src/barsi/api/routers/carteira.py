@@ -372,3 +372,39 @@ async def get_radar_b3(request: Request, margem_min: float = 20.0):
     }
 
 
+@router.get("/api/radar/fiis")
+async def get_radar_fiis(request: Request):
+    """Executa FII Screener conservador (DY, P/VP e Vacancia Fisica)."""
+    require_role_action(request, action_type="read")
+    positions = await get_canonical_positions()
+    from barsi.services.fii_screener_service import FiiScreenerService
+    market = AdapterFactory.create_market_adapter(settings)
+    items = await FiiScreenerService.screen_fiis(
+        market_adapter=market,
+        canonical_positions=positions,
+    )
+    return {"total": len(items), "items": items}
+
+
+@router.get("/api/ml/risco-corte/{ticker}")
+async def get_risco_corte_dividendos(ticker: str, request: Request):
+    """Estima probabilidade de corte de dividendos em 6m e 12m via Cox Hazards (ML-3)."""
+    require_role_action(request, action_type="read")
+    positions = await get_canonical_positions()
+    pos = next((p for p in positions if p.ticker.upper() == ticker.upper()), None)
+    if not pos:
+        raise HTTPException(status_code=404, detail=f"Ativo {ticker.upper()} não encontrado na carteira")
+    from barsi.domain.dividend_cut_risk import CoxDividendCutModel
+    from barsi.domain.dss_features import carregar_extras
+    atualizar_posicao_quant(pos, pos.preco_atual, pos.div_proj)
+    feats = carregar_extras(settings.sqlite_db_path, pos.ticker)
+    model = CoxDividendCutModel.get_instance()
+    return model.predict(pos, extras={
+        "roe": feats.get("roe", 0.16),
+        "payout_ratio": feats.get("payout_ratio", 0.55),
+        "divida_ebitda": feats.get("divida_ebitda", 1.8),
+        "historico_cortes": feats.get("cortes_provento", 0.0),
+        "volatilidade_ano": feats.get("volatilidade", 0.25),
+    })
+
+

@@ -3,7 +3,46 @@
  * Versão do Cache: barsi-pwa-v1.0
  */
 
-const CACHE_NAME = 'barsi-pwa-v1.0';
+const CACHE_NAME = 'barsi-pwa-v1.1';
+const IDB_NAME = 'barsi-offline-db';
+const IDB_STORE = 'api_cache';
+const OFFLINE_API_PATHS = ['/api/carteira', '/api/home/summary'];
+
+function openOfflineDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(IDB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        db.createObjectStore(IDB_STORE);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function idbSet(key, value) {
+  try {
+    const db = await openOfflineDB();
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    tx.objectStore(IDB_STORE).put(value, key);
+  } catch (_) {}
+}
+
+async function idbGet(key) {
+  try {
+    const db = await openOfflineDB();
+    return await new Promise((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const req = tx.objectStore(IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => resolve(null);
+    });
+  } catch (_) {
+    return null;
+  }
+}
 
 const PRECACHE_ASSETS = [
   '/',
@@ -82,6 +121,37 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => caches.match(req).then((cached) => cached || caches.match('/')))
+    );
+    return;
+  }
+
+  // 2.5 APIs essenciais em modo offline (IndexedDB): Network First com fallback local
+  if (OFFLINE_API_PATHS.includes(url.pathname)) {
+    event.respondWith(
+      fetch(req)
+        .then((response) => {
+          if (response && response.status === 200) {
+            const clone = response.clone();
+            clone.text().then((bodyText) => idbSet(url.pathname, bodyText));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cachedJson = await idbGet(url.pathname);
+          if (cachedJson) {
+            return new Response(cachedJson, {
+              status: 200,
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Barsi-Offline': '1',
+              },
+            });
+          }
+          return new Response(JSON.stringify({ offline: true, error: 'Sem conexao' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
+          });
+        })
     );
     return;
   }

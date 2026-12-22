@@ -357,6 +357,26 @@ async def quant_market_maker(
     return JSONResponse(content={"cenarios": cenarios,
                                  "cenarios_realistas": realistas})
 
+
+@router.get("/api/quant/clusters")
+async def quant_clusters(
+    request: Request,
+    k: int = Query(3, ge=1, le=10),
+):
+    """Clusterizacao K-Means por correlacao de retornos para diversificacao."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.domain.quant_risco import clusterizar_ativos
+    with closing(sqlite3.connect(settings.sqlite_db_path, timeout=10.0)) as conn:
+        series = {}
+        for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
+            series[ticker] = [r[0] for r in conn.execute(
+                "SELECT preco_fechamento FROM price_history WHERE ticker=?"
+                " ORDER BY data_pregao", (ticker,))]
+    res = await asyncio.to_thread(clusterizar_ativos, series, k)
+    return JSONResponse(content=res)
+
 # ----------------- SNAPSHOTS & BENCHMARKS -----------------
 
 def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) -> Dict[str, Any]:

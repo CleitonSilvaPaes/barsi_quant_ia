@@ -253,6 +253,18 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             logger.error("telegram_sectors_failed", error=str(e))
             await _send_reply(f"❌ Erro ao analisar setores: {e}")
 
+    elif cmd in ("/radar_fiis", "/fiis"):
+        await _send_reply("🏢 Executando FII Screener conservador (DY, P/VP e Vacância)...")
+        try:
+            from barsi.services.fii_screener_service import FiiScreenerService
+            market = AdapterFactory.create_market_adapter(settings)
+            positions = await get_canonical_positions()
+            items = await FiiScreenerService.screen_fiis(market_adapter=market, canonical_positions=positions)
+            await _send_reply(FiiScreenerService.format_telegram_summary(items))
+        except Exception as e:
+            logger.error("telegram_radar_fiis_failed", error=str(e))
+            await _send_reply(f"❌ Erro no FII Screener: {e}")
+
     elif cmd == "/proventos":
         total_hist = repo.get_total_dividends_received()
         ano_atual = datetime.now().year

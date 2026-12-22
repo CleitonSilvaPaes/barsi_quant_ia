@@ -194,3 +194,68 @@ def fronteira_eficiente(series: Dict[str, List[float]],
             menor_vol = registro
     return {"maior_sharpe": melhor_sharpe, "menor_volatilidade": menor_vol,
             "ativos": tickers, "amostras": n}
+
+
+def clusterizar_ativos(series: Dict[str, List[float]], k: int = 3,
+                       max_iter: int = 25, seed: int = 42) -> Dict[str, Any]:
+    """Clusterizacao K-Means por correlacao de retornos (zero sklearn na TV Box).
+
+    Agrupa ativos que se movem juntos (ex: bancos entre si) para sugerir
+    diversificacao entre clusters distintos.
+    """
+    import random
+    tickers = sorted(t for t, p in series.items() if len(p) > 20)
+    if len(tickers) < 2:
+        return {"clusters": [], "sugestao": "Ativos insuficientes para clusterizar."}
+
+    k = max(1, min(k, len(tickers)))
+    rets = {t: retornos(series[t]) for t in tickers}
+    n = min(len(r) for r in rets.values())
+    if n < 5:
+        return {"clusters": [], "sugestao": "Historico curto para clusterizacao."}
+
+    # Normaliza cada serie de retornos em z-score (distancia euclidiana ~ 1 - correlacao)
+    vetores: Dict[str, List[float]] = {}
+    for t in tickers:
+        r = rets[t][-n:]
+        m = _media(r)
+        sd = _desvio(r) or 1.0
+        vetores[t] = [(x - m) / sd for x in r]
+
+    def _dist2(a: Sequence[float], b: Sequence[float]) -> float:
+        return sum((x - y) ** 2 for x, y in zip(a, b))
+
+    rng = random.Random(seed)
+    centroides = [list(vetores[t]) for t in rng.sample(tickers, k)]
+    atrib: Dict[str, int] = {t: 0 for t in tickers}
+
+    for _ in range(max_iter):
+        mudou = False
+        for t in tickers:
+            melhor_c = min(range(k), key=lambda c: _dist2(vetores[t], centroides[c]))
+            if atrib[t] != melhor_c:
+                atrib[t] = melhor_c
+                mudou = True
+        if not mudou:
+            break
+        for c in range(k):
+            membros = [vetores[t] for t in tickers if atrib[t] == c]
+            if membros:
+                centroides[c] = [
+                    sum(m[idx] for m in membros) / len(membros)
+                    for idx in range(n)
+                ]
+
+    clusters = []
+    for c in range(k):
+        ativos_c = [t for t in tickers if atrib[t] == c]
+        if ativos_c:
+            clusters.append({"cluster_id": c + 1, "ativos": ativos_c, "tamanho": len(ativos_c)})
+
+    sugestao = (
+        f"Identificados {len(clusters)} grupos de comportamento. "
+        "Para diluir risco, priorize combinar ativos de clusters diferentes."
+        if len(clusters) > 1
+        else "Ativos fortemente agrupados; avalie incluir setores descorrelacionados."
+    )
+    return {"clusters": clusters, "total_ativos": len(tickers), "amostras": n, "sugestao": sugestao}
