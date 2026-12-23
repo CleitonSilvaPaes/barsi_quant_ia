@@ -59,3 +59,5 @@ recente.txt
 .agents/
 native/build/
 native/rust/target/
+
+!barsi_quant_ia/src/barsi/services/budget_layout.json

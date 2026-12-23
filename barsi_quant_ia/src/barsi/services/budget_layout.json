@@ -1,0 +1,40 @@
+{
+  "sheet_name": "Budget_Manager_Fluxo",
+  "header_row": 9,
+  "title_cell": "A8",
+  "data_row_start": 11,
+  "data_row_end": 45,
+  "skip_formula_rows": [15, 16, 24, 25, 29, 30, 34, 35, 42, 43],
+  "rows": {
+    "salario": 11,
+    "proventos": 12,
+    "saldo_anterior": 13,
+    "total_entradas": 14,
+    "fatura_cartao": 17,
+    "fixed_expenses": [
+      {"row": 18, "label": "Aluguel"},
+      {"row": 19, "label": "Compromisso Familiar"},
+      {"row": 20, "label": "DAS Simples Nacional"},
+      {"row": 21, "label": "Licenciamento Detran"},
+      {"row": 22, "label": "Cooperativa Ailos"}
+    ],
+    "total_fixas": 23,
+    "saldo_ant_caixa": {"row": 26, "label": "Saldo Ant. Caixa"},
+    "novo_deposito_reserva": 27,
+    "total_reserva": 28,
+    "aportes_acoes": 31,
+    "aportes_fiis": 32,
+    "total_aportes": 33,
+    "variable_expenses": [
+      {"row": 36, "label": "Gastos Variáveis A"},
+      {"row": 37, "label": "Gastos Variáveis B"},
+      {"row": 38, "label": "Gastos Variáveis C"},
+      {"row": 39, "label": "Gastos Variáveis D"},
+      {"row": 40, "label": "Gastos Variáveis E"}
+    ],
+    "total_variaveis": 41,
+    "total_saidas": 44,
+    "saldo_livre_residual": 45
+  },
+  "saldo_anterior_keys": ["Saldo Inicial Nov/26", "Saldo Inicial"]
+}

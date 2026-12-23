@@ -129,7 +129,7 @@ async def get_alocacao(request: Request, orcamento: float = 800.0, dy_minimo: fl
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.domain.allocation import sugerir_alocacao
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     posicoes = repo.load_positions()
     patrimonio = sum((p.qtd_antes or 0) * (p.preco_atual or 0.0) for p in posicoes)
     candidatos = [{
@@ -150,7 +150,7 @@ async def scan_alertas(request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.services.monitoramento_service import MonitoramentoService
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     return JSONResponse(content=MonitoramentoService(repo).varrer())
 
 @router.get("/api/alertas")
@@ -158,7 +158,7 @@ async def listar_alertas(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     return JSONResponse(content=repo.list_thesis_alerts(active_only=True))
 
 @router.get("/api/quant/risco")
@@ -196,14 +196,35 @@ async def quant_correlacao(request: Request):
     conn.close()
     return JSONResponse(content={"pares": pares_correlacao(series)})
 
+@router.get("/api/quant/clusters")
+async def quant_clusters(request: Request, k: int = 3):
+    """Clusters de comportamento dos ativos (K-Means sobre retornos)."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    if not (2 <= k <= 10):
+        raise HTTPException(status_code=422, detail="k deve estar entre 2 e 10.")
+    import sqlite3
+    from barsi.domain.quant_risco import clusterizar_ativos
+    conn = sqlite3.connect(settings.sqlite_db_path)
+    series = {}
+    for ticker, preco in conn.execute(
+            "SELECT ticker, preco_fechamento FROM price_history"
+            " ORDER BY ticker, data_pregao"):
+        series.setdefault(ticker, []).append(preco)
+    conn.close()
+    return JSONResponse(content=clusterizar_ativos(series, k=k))
+
 @router.get("/api/quant/projecao")
 async def quant_projecao(request: Request, aporte: float = 800.0, anos: int = 10):
+    if not (1 <= anos <= 50) or not (0 <= aporte <= 1_000_000):
+        raise HTTPException(status_code=422, detail="Parametros fora dos limites (anos 1-50, aporte 0-1e6).")
     """Monte Carlo do patrimonio com aportes mensais (percentis)."""
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.domain.quant_risco import monte_carlo
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     patrimonio = sum(p.qtd_antes * p.preco_atual for p in repo.load_positions())
     # Calibrado no backtest 2016-2025; conservador: retorno 12%, vol 18%.
     return JSONResponse(content={
@@ -233,7 +254,10 @@ async def receber_notificacao(request: Request):
     if not token_esperado or request.headers.get("x-notif-token") != token_esperado:
         raise HTTPException(status_code=401, detail="Token invalido")
     from barsi.domain.notificacoes import extrair_payload, parse_notificacao
-    dados = extrair_payload(await request.body())
+    corpo = await request.body()
+    if len(corpo) > 16 * 1024:
+        raise HTTPException(status_code=413, detail="Payload acima de 16 KB.")
+    dados = extrair_payload(corpo)
     evento = parse_notificacao(str(dados.get("app", "")),
                                str(dados.get("titulo", "")),
                                str(dados.get("texto", "")))
@@ -323,7 +347,7 @@ async def trade_analyze(ticker: str, request: Request):
         "SELECT preco_fechamento FROM price_history WHERE ticker=?"
         " ORDER BY data_pregao", (ticker,))]
     conn.close()
-    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("id", 1))
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     pos = next((p for p in repo.load_positions() if p.ticker == ticker), None)
     dy = (pos.div_proj / pos.preco_atual) if pos and pos.preco_atual else 0.0
     margem = pos.margem_seguranca if pos else None
@@ -332,6 +356,8 @@ async def trade_analyze(ticker: str, request: Request):
 
 @router.get("/api/quant/market-maker")
 async def quant_market_maker(request: Request, vol_implicita: float = 0.20):
+    if not (0.01 <= vol_implicita <= 2.0):
+        raise HTTPException(status_code=422, detail="vol_implicita fora dos limites (0.01-2.0).")
     """Simulacao theta x gamma: lucro do MM por vol realizada."""
     user = get_current_user(request)
     if not user:

@@ -152,6 +152,7 @@
     let somaProvento = 0;
 
     // Distribuição proporcional baseada no alocacao_meta_pct de cada ordem
+    const linhasHtml = [];
     ordensOriginais.forEach(o => {
       const orcamentoAtivo = orcamentoTotal * (o.alocacao_meta_pct || 0.25);
       const cotacao = o.cotacao || 1;
@@ -164,7 +165,7 @@
       somaTroco += troco;
       somaProvento += provento;
 
-      tbody.innerHTML += `
+      linhasHtml.push(`
         <tr>
           <td><strong>#${o.rank}</strong></td>
           <td><strong style="color: var(--accent);">${o.ticker}</strong></td>
@@ -179,8 +180,9 @@
           <td style="text-align: right; color: var(--green); font-weight: 600;">R$ ${provento.toFixed(2)}</td>
           <td style="text-align: center;"><span class="badge-acumular">ORDEM VÁLIDA</span></td>
         </tr>
-      `;
+      `);
     });
+    tbody.innerHTML = linhasHtml.join("");
 
     document.getElementById("disp-gasto").innerText = formatBRL(somaGasto);
     document.getElementById("disp-troco").innerText = formatBRL(somaTroco);
