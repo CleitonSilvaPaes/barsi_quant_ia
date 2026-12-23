@@ -1,8 +1,10 @@
 """Sugestao de alocacao de aportes com restricoes (etapa 5 da auditoria).
 
 Substitui a Q-table manual por otimizacao explicavel e deterministica:
-- So entram candidatos que passam nas regras Barsi (DY >= 6%, margem >= 0)
-  e nao foram vetados pelo DSS.
+- So entram candidatos que passam nas regras Barsi (margem >= 0) e nao
+  foram vetados pelo DSS. O piso de DY do aporte novo e configuravel
+  (padrao 9%: puxar o DY medio da carteira rumo a 10% sem caca a DY;
+  o piso classico de 6% continua disponivel via dy_minimo=6.0).
 - Score combina margem de seguranca, DY, sustentabilidade (DSS) e
   subponderacao na carteira (quem esta abaixo do peso-alvo recebe mais).
 - Restricoes duras: teto por ativo e por setor sobre o aporte; compras
@@ -14,6 +16,7 @@ from typing import Any, Dict, List, Optional, Sequence
 
 MAX_POR_ATIVO = 0.40   # no maximo 40% do aporte num ativo
 MAX_POR_SETOR = 0.50   # no maximo 50% do aporte num setor
+DY_MINIMO_APORTE = 9.0  # piso de DY (%) para aporte novo; meta: DY medio >= 10%
 
 
 def _score(c: Dict[str, Any], peso_atual: float, peso_alvo: float) -> float:
@@ -30,6 +33,7 @@ def sugerir_alocacao(
     patrimonio_total: float = 0.0,
     max_por_ativo: float = MAX_POR_ATIVO,
     max_por_setor: float = MAX_POR_SETOR,
+    dy_minimo: float = DY_MINIMO_APORTE,
 ) -> Dict[str, Any]:
     """candidatos: dicts com ticker, setor, preco, dy, margem_seguranca,
     dss_score (opcional), valor_atual (posicao atual em R$), peso_alvo
@@ -42,8 +46,8 @@ def sugerir_alocacao(
     excluidos = []
     for c in candidatos:
         motivos = []
-        if float(c.get("dy", 0.0)) < 6.0:
-            motivos.append("DY < 6%")
+        if float(c.get("dy", 0.0)) < dy_minimo:
+            motivos.append(f"DY < {dy_minimo:g}% (piso do aporte)")
         if float(c.get("margem_seguranca", 0.0)) < 0:
             motivos.append("acima do preco teto")
         if c.get("dss_veto"):
@@ -58,6 +62,7 @@ def sugerir_alocacao(
     if not elegiveis:
         return {"sugestoes": [], "excluidos": excluidos,
                 "caixa_restante": round(orcamento, 2),
+                "dy_minimo": dy_minimo,
                 "motivo": "nenhum candidato passa nas regras Barsi/DSS"}
 
     peso_padrao = 1.0 / len(elegiveis)
@@ -106,6 +111,7 @@ def sugerir_alocacao(
                 sugestoes.append({
                     "ticker": c["ticker"], "setor": setor, "cotas": cotas,
                     "preco": preco, "valor": valor, "score": c["_score"],
+                    "dy": float(c.get("dy", 0.0)),
                     "motivo": (f"margem {float(c.get('margem_seguranca', 0)):.0f}%, "
                                f"DY {float(c.get('dy', 0)):.1f}%, "
                                f"DSS {float(c.get('dss_score', 0.5)):.0%}, "
@@ -113,10 +119,19 @@ def sugerir_alocacao(
                 })
 
     sugestoes.sort(key=lambda s: -s["valor"])
+    total_alocado = round(orcamento - restante, 2)
+    # DY medio ponderado do aporte: e ele que puxa (ou nao) o DY da
+    # carteira rumo a meta de 10%. Renda estimada usa o DY atual de
+    # cada ativo, sem promessa: dividendo pode ser cortado.
+    dy_medio = (round(sum(s["valor"] * s["dy"] for s in sugestoes)
+                      / total_alocado, 2) if total_alocado > 0 else 0.0)
     return {
         "sugestoes": sugestoes,
         "excluidos": excluidos,
-        "total_alocado": round(orcamento - restante, 2),
+        "total_alocado": total_alocado,
         "caixa_restante": round(restante, 2),
+        "dy_minimo": dy_minimo,
+        "dy_medio_ponderado_aporte": dy_medio,
+        "renda_anual_estimada_aporte": round(total_alocado * dy_medio / 100.0, 2),
         "aviso": "Sugestao explicavel, nao e ordem: confira antes de aportar.",
     }
