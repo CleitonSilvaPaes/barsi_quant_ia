@@ -2,6 +2,8 @@
 //! Expoe ABI C segura (validacao de ponteiros nulos e dimensoes) para
 //! TinyMLP, score logistico, Monte Carlo, Fronteira Eficiente e Market Maker.
 
+pub mod alocacao;
+
 use std::f64::consts::FRAC_1_SQRT_2;
 
 pub fn sigmoid(x: f64) -> f64 {

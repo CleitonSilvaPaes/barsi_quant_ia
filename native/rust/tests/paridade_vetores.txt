@@ -1,0 +1,3495 @@
+# vetores de paridade alocacao Python->Rust; gerado por gerar_vetores_paridade.py
+CASO|carteira-real-750-piso9|750.0|9556.26|0.4|0.5|9.0
+CAND|BBAS3|Bancos|14.54|3.0|15.4|0.92|0|1017.8|-
+CAND|XPLG11|FIIs|82.65|9.6|13.7|0.95|0|165.3|-
+CAND|PETR4|Energia|40.64|6.6|8.9|0.92|0|1300.48|-
+CAND|ITUB4|Bancos|38.66|6.5|7.1|1.0|0|270.62|-
+CAND|BBSE3|Seguros|35.88|6.3|4.7|0.97|0|897.0|-
+CAND|SAPR4|Saneamento|6.62|5.7|-5.1|0.84|0|781.16|-
+CAND|CMIG4|Energia|11.03|5.8|-4.2|0.9|0|44.12|-
+CAND|HGCR11|FIIs|85.68|9.1|-23.0|0.93|0|171.36|-
+CAND|MXRF11|FIIs|8.62|9.0|-26.6|0.94|0|3163.54|-
+CAND|KNCR11|FIIs|102.64|9.1|-28.1|0.96|0|1744.88|-
+ESP|247.95|502.05|9.6|23.8|-
+SUG|XPLG11|FIIs|3|82.65|247.95|0.5955|9.6|margem 14%, DY 9.6%, DSS 95%, peso atual 2%
+EXC|BBAS3|DY < 9% (piso do aporte)
+EXC|PETR4|DY < 9% (piso do aporte)
+EXC|ITUB4|DY < 9% (piso do aporte)
+EXC|BBSE3|DY < 9% (piso do aporte)
+EXC|SAPR4|DY < 9% (piso do aporte);acima do preco teto
+EXC|CMIG4|DY < 9% (piso do aporte);acima do preco teto
+EXC|HGCR11|acima do preco teto
+EXC|MXRF11|acima do preco teto
+EXC|KNCR11|acima do preco teto
+FIM
+CASO|carteira-real-750-piso6|750.0|9556.26|0.4|0.5|6.0
+CAND|BBAS3|Bancos|14.54|3.0|15.4|0.92|0|1017.8|-
+CAND|XPLG11|FIIs|82.65|9.6|13.7|0.95|0|165.3|-
+CAND|PETR4|Energia|40.64|6.6|8.9|0.92|0|1300.48|-
+CAND|ITUB4|Bancos|38.66|6.5|7.1|1.0|0|270.62|-
+CAND|BBSE3|Seguros|35.88|6.3|4.7|0.97|0|897.0|-
+CAND|SAPR4|Saneamento|6.62|5.7|-5.1|0.84|0|781.16|-
+CAND|CMIG4|Energia|11.03|5.8|-4.2|0.9|0|44.12|-
+CAND|HGCR11|FIIs|85.68|9.1|-23.0|0.93|0|171.36|-
+CAND|MXRF11|FIIs|8.62|9.0|-26.6|0.94|0|3163.54|-
+CAND|KNCR11|FIIs|102.64|9.1|-28.1|0.96|0|1744.88|-
+ESP|747.33|2.67|7.51|56.12|-
+SUG|XPLG11|FIIs|3|82.65|247.95|0.5618|9.6|margem 14%, DY 9.6%, DSS 95%, peso atual 2%
+SUG|ITUB4|Bancos|5|38.66|193.3|0.494|6.5|margem 7%, DY 6.5%, DSS 100%, peso atual 3%
+SUG|PETR4|Energia|4|40.64|162.56|0.4281|6.6|margem 9%, DY 6.6%, DSS 92%, peso atual 14%
+SUG|BBSE3|Seguros|4|35.88|143.52|0.442|6.3|margem 5%, DY 6.3%, DSS 97%, peso atual 9%
+EXC|BBAS3|DY < 6% (piso do aporte)
+EXC|SAPR4|DY < 6% (piso do aporte);acima do preco teto
+EXC|CMIG4|DY < 6% (piso do aporte);acima do preco teto
+EXC|HGCR11|acima do preco teto
+EXC|MXRF11|acima do preco teto
+EXC|KNCR11|acima do preco teto
+FIM
+CASO|carteira-real-790-piso9|790.35|9556.26|0.4|0.5|9.0
+CAND|BBAS3|Bancos|14.54|3.0|15.4|0.92|0|1017.8|-
+CAND|XPLG11|FIIs|82.65|9.6|13.7|0.95|0|165.3|-
+CAND|PETR4|Energia|40.64|6.6|8.9|0.92|0|1300.48|-
+CAND|ITUB4|Bancos|38.66|6.5|7.1|1.0|0|270.62|-
+CAND|BBSE3|Seguros|35.88|6.3|4.7|0.97|0|897.0|-
+CAND|SAPR4|Saneamento|6.62|5.7|-5.1|0.84|0|781.16|-
+CAND|CMIG4|Energia|11.03|5.8|-4.2|0.9|0|44.12|-
+CAND|HGCR11|FIIs|85.68|9.1|-23.0|0.93|0|171.36|-
+CAND|MXRF11|FIIs|8.62|9.0|-26.6|0.94|0|3163.54|-
+CAND|KNCR11|FIIs|102.64|9.1|-28.1|0.96|0|1744.88|-
+ESP|247.95|542.4|9.6|23.8|-
+SUG|XPLG11|FIIs|3|82.65|247.95|0.5955|9.6|margem 14%, DY 9.6%, DSS 95%, peso atual 2%
+EXC|BBAS3|DY < 9% (piso do aporte)
+EXC|PETR4|DY < 9% (piso do aporte)
+EXC|ITUB4|DY < 9% (piso do aporte)
+EXC|BBSE3|DY < 9% (piso do aporte)
+EXC|SAPR4|DY < 9% (piso do aporte);acima do preco teto
+EXC|CMIG4|DY < 9% (piso do aporte);acima do preco teto
+EXC|HGCR11|acima do preco teto
+EXC|MXRF11|acima do preco teto
+EXC|KNCR11|acima do preco teto
+FIM
+CASO|carteira-real-5000-piso6|5000.0|9556.26|0.4|0.5|6.0
+CAND|BBAS3|Bancos|14.54|3.0|15.4|0.92|0|1017.8|-
+CAND|XPLG11|FIIs|82.65|9.6|13.7|0.95|0|165.3|-
+CAND|PETR4|Energia|40.64|6.6|8.9|0.92|0|1300.48|-
+CAND|ITUB4|Bancos|38.66|6.5|7.1|1.0|0|270.62|-
+CAND|BBSE3|Seguros|35.88|6.3|4.7|0.97|0|897.0|-
+CAND|SAPR4|Saneamento|6.62|5.7|-5.1|0.84|0|781.16|-
+CAND|CMIG4|Energia|11.03|5.8|-4.2|0.9|0|44.12|-
+CAND|HGCR11|FIIs|85.68|9.1|-23.0|0.93|0|171.36|-
+CAND|MXRF11|FIIs|8.62|9.0|-26.6|0.94|0|3163.54|-
+CAND|KNCR11|FIIs|102.64|9.1|-28.1|0.96|0|1744.88|-
+ESP|4973.04|26.96|7.4|368.0|-
+SUG|XPLG11|FIIs|18|82.65|1487.7|0.5618|9.6|margem 14%, DY 9.6%, DSS 95%, peso atual 2%
+SUG|ITUB4|Bancos|33|38.66|1275.78|0.494|6.5|margem 7%, DY 6.5%, DSS 100%, peso atual 3%
+SUG|BBSE3|Seguros|31|35.88|1112.28|0.442|6.3|margem 5%, DY 6.3%, DSS 97%, peso atual 9%
+SUG|PETR4|Energia|27|40.64|1097.28|0.4281|6.6|margem 9%, DY 6.6%, DSS 92%, peso atual 14%
+EXC|BBAS3|DY < 6% (piso do aporte)
+EXC|SAPR4|DY < 6% (piso do aporte);acima do preco teto
+EXC|CMIG4|DY < 6% (piso do aporte);acima do preco teto
+EXC|HGCR11|acima do preco teto
+EXC|MXRF11|acima do preco teto
+EXC|KNCR11|acima do preco teto
+FIM
+CASO|nada-passa-no-piso|750.0|9556.26|0.4|0.5|9.0
+CAND|BBAS3|Bancos|14.54|3.0|15.4|0.92|0|1017.8|-
+CAND|PETR4|Energia|40.64|6.6|8.9|0.92|0|1300.48|-
+CAND|ITUB4|Bancos|38.66|6.5|7.1|1.0|0|270.62|-
+CAND|BBSE3|Seguros|35.88|6.3|4.7|0.97|0|897.0|-
+CAND|SAPR4|Saneamento|6.62|5.7|-5.1|0.84|0|781.16|-
+CAND|CMIG4|Energia|11.03|5.8|-4.2|0.9|0|44.12|-
+ESP|0.0|750.0|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|BBAS3|DY < 9% (piso do aporte)
+EXC|PETR4|DY < 9% (piso do aporte)
+EXC|ITUB4|DY < 9% (piso do aporte)
+EXC|BBSE3|DY < 9% (piso do aporte)
+EXC|SAPR4|DY < 9% (piso do aporte);acima do preco teto
+EXC|CMIG4|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|orcamento-zero|0.0|9556.26|0.4|0.5|9.0
+CAND|BBAS3|Bancos|14.54|3.0|15.4|0.92|0|1017.8|-
+CAND|XPLG11|FIIs|82.65|9.6|13.7|0.95|0|165.3|-
+CAND|PETR4|Energia|40.64|6.6|8.9|0.92|0|1300.48|-
+CAND|ITUB4|Bancos|38.66|6.5|7.1|1.0|0|270.62|-
+CAND|BBSE3|Seguros|35.88|6.3|4.7|0.97|0|897.0|-
+CAND|SAPR4|Saneamento|6.62|5.7|-5.1|0.84|0|781.16|-
+CAND|CMIG4|Energia|11.03|5.8|-4.2|0.9|0|44.12|-
+CAND|HGCR11|FIIs|85.68|9.1|-23.0|0.93|0|171.36|-
+CAND|MXRF11|FIIs|8.62|9.0|-26.6|0.94|0|3163.54|-
+CAND|KNCR11|FIIs|102.64|9.1|-28.1|0.96|0|1744.88|-
+ESP|0.0|0.0|0.0|0.0|orcamento zerado
+FIM
+CASO|orcamento-pequeno|20.0|9556.26|0.4|0.5|9.0
+CAND|BBAS3|Bancos|14.54|3.0|15.4|0.92|0|1017.8|-
+CAND|XPLG11|FIIs|82.65|9.6|13.7|0.95|0|165.3|-
+CAND|PETR4|Energia|40.64|6.6|8.9|0.92|0|1300.48|-
+CAND|ITUB4|Bancos|38.66|6.5|7.1|1.0|0|270.62|-
+CAND|BBSE3|Seguros|35.88|6.3|4.7|0.97|0|897.0|-
+CAND|SAPR4|Saneamento|6.62|5.7|-5.1|0.84|0|781.16|-
+CAND|CMIG4|Energia|11.03|5.8|-4.2|0.9|0|44.12|-
+CAND|HGCR11|FIIs|85.68|9.1|-23.0|0.93|0|171.36|-
+CAND|MXRF11|FIIs|8.62|9.0|-26.6|0.94|0|3163.54|-
+CAND|KNCR11|FIIs|102.64|9.1|-28.1|0.96|0|1744.88|-
+ESP|0.0|20.0|0.0|0.0|-
+EXC|BBAS3|DY < 9% (piso do aporte)
+EXC|PETR4|DY < 9% (piso do aporte)
+EXC|ITUB4|DY < 9% (piso do aporte)
+EXC|BBSE3|DY < 9% (piso do aporte)
+EXC|SAPR4|DY < 9% (piso do aporte);acima do preco teto
+EXC|CMIG4|DY < 9% (piso do aporte);acima do preco teto
+EXC|HGCR11|acima do preco teto
+EXC|MXRF11|acima do preco teto
+EXC|KNCR11|acima do preco teto
+FIM
+CASO|vetado-e-sem-preco|1000.0|10000.0|0.4|0.5|9.0
+CAND|RISCO3|Energia|10.0|12.0|80.0|0.3|1|0.0|-
+CAND|SEMPR3|Bancos|0.0|11.0|50.0|0.9|0|0.0|-
+CAND|BOMF11|FIIs|10.0|9.5|20.0|0.9|0|0.0|-
+ESP|400.0|600.0|9.5|38.0|-
+SUG|BOMF11|FIIs|40|10.0|400.0|0.6033|9.5|margem 20%, DY 9.5%, DSS 90%, peso atual 0%
+EXC|RISCO3|veto DSS
+EXC|SEMPR3|sem preco
+FIM
+CASO|teto-setor|1000.0|0.0|0.4|0.5|9.0
+CAND|FIIA11|FIIs|10.0|10.0|30.0|0.9|0|0.0|-
+CAND|FIIB11|FIIs|10.0|9.8|25.0|0.9|0|0.0|-
+CAND|FIIC11|FIIs|10.0|9.6|20.0|0.9|0|0.0|-
+ESP|500.0|500.0|9.94|49.7|-
+SUG|FIIA11|FIIs|34|10.0|340.0|0.6467|10.0|margem 30%, DY 10.0%, DSS 90%, peso atual 0%
+SUG|FIIB11|FIIs|16|10.0|160.0|0.6258|9.8|margem 25%, DY 9.8%, DSS 90%, peso atual 0%
+FIM
+CASO|empate-e-meio|333.33|1000.0|0.4|0.5|9.25
+CAND|AAAA3|Bancos|7.77|9.25|12.5|0.875|0|0.0|-
+CAND|BBBB3|Energia|7.77|9.25|12.5|0.875|0|0.0|-
+ESP|264.18|69.15|9.25|24.44|-
+SUG|AAAA3|Bancos|17|7.77|132.09|0.5667|9.25|margem 12%, DY 9.2%, DSS 88%, peso atual 0%
+SUG|BBBB3|Energia|17|7.77|132.09|0.5667|9.25|margem 12%, DY 9.2%, DSS 88%, peso atual 0%
+FIM
+CASO|peso-alvo-explicito|1000.0|10000.0|0.4|0.5|9.0
+CAND|PESA3|Bancos|20.0|10.0|40.0|0.9|0|100.0|0.3
+CAND|PESB3|Energia|20.0|10.0|40.0|0.9|0|2900.0|0.3
+ESP|800.0|200.0|10.0|80.0|-
+SUG|PESA3|Bancos|20|20.0|400.0|0.6767|10.0|margem 40%, DY 10.0%, DSS 90%, peso atual 1%
+SUG|PESB3|Energia|20|20.0|400.0|0.5367|10.0|margem 40%, DY 10.0%, DSS 90%, peso atual 29%
+FIM
+CASO|sem-setor|500.0|0.0|0.4|0.5|9.0
+CAND|ORFA3|-|10.0|10.0|30.0|0.9|0|0.0|-
+ESP|200.0|300.0|10.0|20.0|-
+SUG|ORFA3|sem_setor|20|10.0|200.0|0.6467|10.0|margem 30%, DY 10.0%, DSS 90%, peso atual 0%
+FIM
+CASO|gerado-000|4273.23|24891.01|0.6|0.8|10.0
+CAND|GEN005|Bancos|33.27|2.39|-18.02|0.263|0|2342.38|-
+CAND|GEN014|Bancos|31.35|10.65|85.1|0.357|0|808.94|-
+CAND|GEN024|Energia|56.21|13.37|-38.38|0.347|0|1809.39|-
+CAND|GEN034|Seguros|66.65|4.14|69.84|0.583|0|3884.42|-
+CAND|GEN043|Saneamento|97.63|4.8|57.29|0.439|0|1379.77|-
+CAND|GEN054|Energia|20.81|0.88|79.06|0.674|0|2011.59|-
+CAND|GEN065|Saneamento|90.73|12.26|47.61|0.823|0|3776.65|-
+ESP|4249.94|23.29|11.44|486.19|-
+SUG|GEN014|Bancos|69|31.35|2163.15|0.7146|10.65|margem 85%, DY 10.7%, DSS 36%, peso atual 3%
+SUG|GEN065|Saneamento|23|90.73|2086.79|0.7267|12.26|margem 48%, DY 12.3%, DSS 82%, peso atual 15%
+EXC|GEN005|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN024|acima do preco teto
+EXC|GEN034|DY < 10% (piso do aporte)
+EXC|GEN043|DY < 10% (piso do aporte)
+EXC|GEN054|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-001|2940.89|3542.93|0.4|0.5|10.0
+CAND|GEN004|Bancos|105.65|2.33|55.9|0.873|0|1208.38|0.109
+CAND|GEN013|Bancos|84.21|4.17|25.67|0.65|0|2976.2|-
+CAND|GEN023|FIIs|41.99|11.09|58.94|0.681|0|3298.05|-
+CAND|GEN033|Saneamento|57.1|5.28|27.85|0.774|0|3443.11|-
+CAND|GEN045|Seguros|28.22|7.9|72.72|0.854|0|1387.69|-
+CAND|GEN054|FIIs|104.87|1.21|86.79|0.786|0|136.15|-
+CAND|GEN064|Bancos|66.6|5.66|-39.74|0.397|0|2077.07|-
+ESP|1175.72|1765.17|11.09|130.39|-
+SUG|GEN023|FIIs|28|41.99|1175.72|0.5959|11.09|margem 59%, DY 11.1%, DSS 68%, peso atual 93%
+EXC|GEN004|DY < 10% (piso do aporte)
+EXC|GEN013|DY < 10% (piso do aporte)
+EXC|GEN033|DY < 10% (piso do aporte)
+EXC|GEN045|DY < 10% (piso do aporte)
+EXC|GEN054|DY < 10% (piso do aporte)
+EXC|GEN064|DY < 10% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-002|1610.37|18897.82|0.4|0.5|9.0
+CAND|GEN003|Saneamento|39.91|3.73|62.38|0.601|0|2057.16|-
+CAND|GEN015|Seguros|4.98|3.87|64.11|0.915|0|2193.51|0.167
+CAND|GEN024|Seguros|14.2|1.44|54.19|0.712|0|3852.69|-
+CAND|GEN034|Saneamento|88.95|6.99|62.44|0.974|0|2727.86|-
+CAND|GEN043|Seguros|89.88|5.53|-19.16|0.926|0|2738.97|0.192
+CAND|GEN054|Energia|113.38|2.06|63.37|0.93|0|2815.59|0.27
+CAND|GEN064|Saneamento|76.19|5.94|48.12|0.384|0|2023.24|0.179
+CAND|GEN074|Energia|66.49|12.79|85.01|0.602|0|3831.02|-
+ESP|598.41|1011.96|12.79|76.54|-
+SUG|GEN074|Energia|9|66.49|598.41|0.8112|12.79|margem 85%, DY 12.8%, DSS 60%, peso atual 20%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN024|DY < 9% (piso do aporte)
+EXC|GEN034|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN064|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-003|673.15|340.07|0.4|0.8|9.0
+CAND|GEN005|FIIs|101.63|12.31|-27.31|0.709|1|1920.98|-
+CAND|GEN013|Energia|84.49|3.7|11.89|0.854|0|1327.08|-
+CAND|GEN025|Bancos|86.98|1.24|0.87|0.899|0|1767.63|0.193
+CAND|GEN033|Saneamento|98.55|5.29|1.77|0.734|0|2641.35|-
+CAND|GEN044|Saneamento|39.28|8.59|78.41|0.899|0|1338.8|-
+CAND|GEN055|Energia|60.44|7.55|82.61|0.499|0|196.91|-
+CAND|GEN063|Seguros|97.9|1.75|21.83|0.732|0|941.62|-
+CAND|GEN075|Seguros|29.95|0.61|-24.73|0.543|1|3825.78|-
+CAND|GEN083|FIIs|51.88|1.96|42.34|0.559|0|1709.78|-
+CAND|GEN095|Saneamento|23.25|7.7|8.93|0.963|1|3442.26|-
+ESP|0.0|673.15|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|acima do preco teto;veto DSS
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN033|DY < 9% (piso do aporte)
+EXC|GEN044|DY < 9% (piso do aporte)
+EXC|GEN055|DY < 9% (piso do aporte)
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN075|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN083|DY < 9% (piso do aporte)
+EXC|GEN095|DY < 9% (piso do aporte);veto DSS
+FIM
+CASO|gerado-004|56.31|13525.46|0.4|0.5|9.0
+CAND|GEN005|Seguros|115.95|2.02|-36.13|0.4|1|1885.67|0.327
+CAND|GEN014|Saneamento|99.25|0.71|-17.41|0.858|0|1507.48|-
+CAND|GEN024|Saneamento|104.77|0.41|-10.42|0.671|0|3518.81|-
+ESP|0.0|56.31|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN014|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-005|4654.69|8275.0|0.4|0.5|6.0
+CAND|GEN004|FIIs|63.19|10.58|68.44|0.297|0|3890.82|-
+CAND|GEN015|Seguros|112.66|12.79|22.26|0.516|0|1857.59|-
+ESP|3635.07|1019.62|11.68|424.58|-
+SUG|GEN004|FIIs|29|63.19|1832.51|0.505|10.58|margem 68%, DY 10.6%, DSS 30%, peso atual 47%
+SUG|GEN015|Seguros|16|112.66|1802.56|0.5578|12.79|margem 22%, DY 12.8%, DSS 52%, peso atual 22%
+FIM
+CASO|gerado-006|5351.6|4875.85|0.6|0.8|6.0
+CAND|GEN005|Saneamento|88.01|5.26|64.94|0.817|0|588.93|-
+CAND|GEN013|Energia|86.73|7.41|40.39|0.481|1|511.0|-
+CAND|GEN023|FIIs|119.93|0.79|77.5|0.366|0|2524.02|-
+CAND|GEN034|Energia|33.45|11.0|85.16|0.254|0|2204.26|0.098
+CAND|GEN045|Seguros|82.84|5.84|84.34|0.538|0|3629.22|-
+CAND|GEN054|Bancos|45.94|4.83|-17.23|0.495|0|3995.29|-
+CAND|GEN064|Bancos|112.34|10.56|32.49|0.422|0|1755.47|-
+CAND|GEN073|Saneamento|40.3|10.87|64.38|0.71|0|230.73|-
+CAND|GEN084|FIIs|108.64|13.77|17.76|0.494|0|2360.69|-
+CAND|GEN094|FIIs|40.06|1.65|-33.64|0.428|0|2012.9|0.282
+CAND|GEN105|Seguros|33.55|9.98|28.46|0.667|0|2154.81|-
+CAND|GEN114|Energia|109.78|10.26|22.82|0.427|0|3694.14|-
+ESP|5345.85|5.75|11.06|591.25|-
+SUG|GEN073|Saneamento|35|40.3|1410.5|0.6437|10.87|margem 64%, DY 10.9%, DSS 71%, peso atual 5%
+SUG|GEN034|Energia|31|33.45|1036.95|0.5449|11.0|margem 85%, DY 11.0%, DSS 25%, peso atual 45%
+SUG|GEN105|Seguros|24|33.55|805.2|0.4327|9.98|margem 28%, DY 10.0%, DSS 67%, peso atual 44%
+SUG|GEN084|FIIs|7|108.64|760.48|0.4152|13.77|margem 18%, DY 13.8%, DSS 49%, peso atual 48%
+SUG|GEN064|Bancos|6|112.34|674.04|0.3952|10.56|margem 32%, DY 10.6%, DSS 42%, peso atual 36%
+SUG|GEN114|Energia|6|109.78|658.68|0.3576|10.26|margem 23%, DY 10.3%, DSS 43%, peso atual 76%
+EXC|GEN005|DY < 6% (piso do aporte)
+EXC|GEN013|veto DSS
+EXC|GEN023|DY < 6% (piso do aporte)
+EXC|GEN045|DY < 6% (piso do aporte)
+EXC|GEN054|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN094|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-007|2583.33|25953.41|0.4|0.5|9.0
+CAND|GEN003|FIIs|108.09|12.28|60.13|0.653|0|744.42|-
+CAND|GEN014|Energia|13.92|6.41|5.52|0.417|0|2552.63|-
+CAND|GEN023|Saneamento|93.2|11.2|54.38|0.955|0|1610.29|-
+CAND|GEN035|Seguros|107.38|7.71|32.1|0.346|0|948.94|-
+CAND|GEN043|Saneamento|74.14|6.74|45.76|0.628|0|528.6|0.185
+CAND|GEN053|Bancos|65.29|11.84|-26.22|0.807|0|1940.68|-
+CAND|GEN064|Seguros|92.12|0.77|41.64|0.346|1|1484.53|-
+CAND|GEN074|Saneamento|28.08|4.72|38.25|0.341|0|3174.49|-
+CAND|GEN083|Seguros|33.03|8.36|-15.82|0.378|0|2226.52|-
+CAND|GEN093|Bancos|84.47|8.62|51.0|0.539|0|3823.33|-
+CAND|GEN103|FIIs|41.87|10.65|36.51|0.857|0|3393.55|0.247
+ESP|2308.62|274.71|11.5|265.49|-
+SUG|GEN023|Saneamento|11|93.2|1025.2|0.7514|11.2|margem 54%, DY 11.2%, DSS 96%, peso atual 6%
+SUG|GEN003|FIIs|8|108.09|864.72|0.7284|12.28|margem 60%, DY 12.3%, DSS 65%, peso atual 3%
+SUG|GEN103|FIIs|10|41.87|418.7|0.5777|10.65|margem 37%, DY 10.7%, DSS 86%, peso atual 13%
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte)
+EXC|GEN053|acima do preco teto
+EXC|GEN064|DY < 9% (piso do aporte);veto DSS
+EXC|GEN074|DY < 9% (piso do aporte)
+EXC|GEN083|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN093|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-008|2162.71|29722.7|0.4|0.5|7.5
+CAND|GEN005|Energia|28.85|10.05|-21.28|0.726|0|2403.66|-
+CAND|GEN014|FIIs|103.4|12.64|23.78|0.76|0|3429.77|-
+CAND|GEN024|Saneamento|63.65|1.45|42.92|0.21|0|2719.48|-
+ESP|827.2|1335.51|12.64|104.56|-
+SUG|GEN014|FIIs|8|103.4|827.2|0.6339|12.64|margem 24%, DY 12.6%, DSS 76%, peso atual 12%
+EXC|GEN005|acima do preco teto
+EXC|GEN024|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-009|2162.63|27602.56|0.4|0.5|10.0
+CAND|GEN003|Energia|115.03|4.01|-20.4|0.231|0|3868.87|-
+CAND|GEN014|Energia|4.22|2.19|3.92|0.771|0|2720.71|-
+ESP|0.0|2162.63|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN014|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-010|245.17|1256.27|0.4|0.5|9.0
+CAND|GEN004|Bancos|9.51|11.16|24.68|0.951|0|3515.83|-
+CAND|GEN015|Bancos|110.15|13.14|-8.08|0.847|0|1682.87|-
+CAND|GEN024|Saneamento|65.46|6.88|32.07|0.405|0|1425.01|-
+ESP|95.1|150.07|11.16|10.61|-
+SUG|GEN004|Bancos|10|9.51|95.1|0.5101|11.16|margem 25%, DY 11.2%, DSS 95%, peso atual 280%
+EXC|GEN015|acima do preco teto
+EXC|GEN024|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-011|878.61|20831.96|0.4|0.5|6.0
+CAND|GEN003|FIIs|17.64|4.44|59.92|0.712|0|2153.65|-
+CAND|GEN014|Bancos|115.26|9.35|33.18|0.609|0|2016.62|-
+CAND|GEN023|Energia|81.83|6.06|76.82|0.969|0|1544.02|-
+CAND|GEN033|Energia|19.94|7.97|32.26|0.614|0|2574.23|0.122
+CAND|GEN043|Bancos|107.02|6.38|45.36|0.889|0|460.42|-
+CAND|GEN054|Energia|14.18|3.93|-32.16|0.283|0|3125.3|-
+CAND|GEN064|Saneamento|24.8|5.57|-11.67|0.213|0|3764.03|0.178
+CAND|GEN074|Seguros|29.7|2.08|45.87|0.332|0|2882.93|0.306
+CAND|GEN085|Bancos|59.17|0.44|22.31|0.922|0|3925.78|-
+ESP|861.27|17.34|7.02|60.46|-
+SUG|GEN043|Bancos|3|107.02|321.06|0.6013|6.38|margem 45%, DY 6.4%, DSS 89%, peso atual 2%
+SUG|GEN023|Energia|3|81.83|245.49|0.7001|6.06|margem 77%, DY 6.1%, DSS 97%, peso atual 7%
+SUG|GEN033|Energia|9|19.94|179.46|0.3992|7.97|margem 32%, DY 8.0%, DSS 61%, peso atual 12%
+SUG|GEN014|Bancos|1|115.26|115.26|0.5008|9.35|margem 33%, DY 9.3%, DSS 61%, peso atual 10%
+EXC|GEN003|DY < 6% (piso do aporte)
+EXC|GEN054|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN064|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN074|DY < 6% (piso do aporte)
+EXC|GEN085|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-012|4571.92|24606.41|0.4|0.5|10.0
+CAND|GEN004|FIIs|80.64|4.56|76.62|0.268|0|699.66|0.387
+ESP|0.0|4571.92|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-013|5497.72|16358.21|0.4|0.5|9.0
+CAND|GEN003|Seguros|78.91|3.84|16.44|0.792|0|565.46|0.264
+CAND|GEN013|Bancos|25.8|2.86|46.58|0.329|0|3565.21|-
+CAND|GEN025|FIIs|37.48|10.12|-9.46|0.221|0|359.97|-
+CAND|GEN035|FIIs|65.13|1.22|83.74|0.867|0|1866.88|-
+CAND|GEN043|Seguros|70.91|1.29|44.42|0.637|0|838.53|-
+CAND|GEN054|Energia|5.62|5.64|-21.81|0.707|0|1317.86|-
+CAND|GEN065|Bancos|43.93|5.74|44.93|0.366|0|363.53|0.316
+CAND|GEN075|Seguros|104.94|2.39|-9.96|0.587|0|2745.23|-
+CAND|GEN084|FIIs|39.32|7.18|-28.43|0.455|0|1669.66|-
+CAND|GEN093|FIIs|114.15|13.97|-11.94|0.353|0|3643.21|-
+CAND|GEN105|Bancos|32.81|8.16|23.56|0.56|0|1191.56|-
+CAND|GEN114|Bancos|85.98|10.93|19.33|0.319|0|1769.96|-
+ESP|2149.5|3348.22|10.93|234.94|-
+SUG|GEN114|Bancos|25|85.98|2149.5|0.4796|10.93|margem 19%, DY 10.9%, DSS 32%, peso atual 11%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN025|acima do preco teto
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte)
+EXC|GEN054|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN065|DY < 9% (piso do aporte)
+EXC|GEN075|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN084|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN093|acima do preco teto
+EXC|GEN105|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-014|4132.57|7509.46|0.4|0.5|9.0
+CAND|GEN003|FIIs|60.5|0.42|-36.38|0.583|1|2248.55|-
+CAND|GEN013|Saneamento|36.51|10.59|30.29|0.319|0|2835.43|-
+CAND|GEN025|Bancos|14.27|2.45|-9.6|0.241|0|64.57|-
+CAND|GEN035|Energia|15.46|12.41|80.7|0.23|0|3085.57|-
+CAND|GEN044|FIIs|89.78|8.83|13.08|0.972|1|268.38|-
+CAND|GEN054|Energia|62.41|1.33|68.43|0.812|0|306.56|-
+CAND|GEN065|Seguros|80.24|10.7|17.22|0.674|0|3645.6|0.334
+CAND|GEN073|Energia|59.38|7.84|-39.36|0.9|0|1316.42|-
+CAND|GEN083|FIIs|23.24|1.2|-3.63|0.672|1|3286.23|-
+CAND|GEN094|Saneamento|89.05|1.64|16.75|0.534|0|3351.21|-
+ESP|4127.43|5.14|11.35|468.46|-
+SUG|GEN035|Energia|106|15.46|1638.76|0.5468|12.41|margem 81%, DY 12.4%, DSS 23%, peso atual 41%
+SUG|GEN065|Seguros|16|80.24|1283.84|0.4071|10.7|margem 17%, DY 10.7%, DSS 67%, peso atual 49%
+SUG|GEN013|Saneamento|33|36.51|1204.83|0.3623|10.59|margem 30%, DY 10.6%, DSS 32%, peso atual 38%
+EXC|GEN003|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN025|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN044|DY < 9% (piso do aporte);veto DSS
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN073|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN083|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN094|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-015|4116.12|20268.32|0.4|0.5|9.0
+CAND|GEN003|Seguros|81.65|12.18|86.44|0.345|1|3751.1|-
+CAND|GEN014|Seguros|72.42|12.11|68.21|0.99|0|3950.47|-
+CAND|GEN023|Energia|50.18|11.74|-36.99|0.829|0|1285.02|-
+CAND|GEN035|Saneamento|37.19|9.7|72.5|0.893|0|605.48|-
+CAND|GEN044|Bancos|98.1|2.32|-26.3|0.963|0|2091.12|-
+CAND|GEN054|FIIs|20.08|3.2|45.27|0.607|0|708.06|-
+CAND|GEN065|Saneamento|51.19|11.35|-19.04|0.434|0|559.76|-
+CAND|GEN075|Seguros|56.36|7.08|83.69|0.917|0|2766.96|-
+CAND|GEN083|Seguros|100.88|5.08|83.32|0.935|0|1689.12|-
+CAND|GEN093|FIIs|80.54|9.15|-23.68|0.411|0|2722.02|-
+CAND|GEN104|Bancos|10.27|0.69|11.54|0.561|0|3497.39|-
+ESP|3229.6|886.52|10.89|351.7|-
+SUG|GEN035|Saneamento|44|37.19|1636.36|0.7887|9.7|margem 72%, DY 9.7%, DSS 89%, peso atual 3%
+SUG|GEN014|Seguros|22|72.42|1593.24|0.8381|12.11|margem 68%, DY 12.1%, DSS 99%, peso atual 19%
+EXC|GEN003|veto DSS
+EXC|GEN023|acima do preco teto
+EXC|GEN044|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN065|acima do preco teto
+EXC|GEN075|DY < 9% (piso do aporte)
+EXC|GEN083|DY < 9% (piso do aporte)
+EXC|GEN093|acima do preco teto
+EXC|GEN104|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-016|2179.46|15314.13|0.6|0.5|9.0
+CAND|GEN003|FIIs|69.64|10.49|-29.69|0.545|1|2702.65|-
+CAND|GEN015|Seguros|25.32|7.5|32.11|0.364|0|3294.29|-
+CAND|GEN023|Saneamento|71.86|7.1|6.83|0.315|0|2230.94|0.369
+CAND|GEN033|FIIs|30.34|11.37|-22.56|0.928|0|3366.89|-
+CAND|GEN045|Bancos|50.19|11.2|77.9|0.824|0|824.57|-
+CAND|GEN054|FIIs|85.97|4.11|28.32|0.638|0|600.54|-
+CAND|GEN063|Seguros|42.73|9.03|-27.37|0.936|0|2163.12|-
+CAND|GEN075|Bancos|8.04|13.84|33.42|0.91|0|22.7|-
+ESP|1086.15|1093.31|11.28|122.52|-
+SUG|GEN045|Bancos|21|50.19|1053.99|0.8153|11.2|margem 78%, DY 11.2%, DSS 82%, peso atual 5%
+SUG|GEN075|Bancos|4|8.04|32.16|0.7251|13.84|margem 33%, DY 13.8%, DSS 91%, peso atual 0%
+EXC|GEN003|acima do preco teto;veto DSS
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN023|DY < 9% (piso do aporte)
+EXC|GEN033|acima do preco teto
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN063|acima do preco teto
+FIM
+CASO|gerado-017|67.99|8054.71|0.4|0.5|9.0
+CAND|GEN004|Bancos|23.64|0.82|61.88|0.555|0|3144.52|-
+CAND|GEN014|FIIs|78.57|12.16|31.65|0.887|0|1880.48|-
+ESP|0.0|67.99|0.0|0.0|-
+EXC|GEN004|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-018|3223.52|29785.55|0.4|0.5|9.0
+CAND|GEN004|Seguros|32.44|13.26|6.85|0.415|0|2287.46|-
+CAND|GEN015|FIIs|38.22|2.4|44.12|0.247|0|274.47|0.285
+CAND|GEN024|FIIs|114.41|9.81|59.74|0.765|1|2333.45|-
+CAND|GEN035|Saneamento|44.63|4.38|67.01|0.524|0|3478.88|-
+ESP|1265.16|1958.36|13.26|167.76|-
+SUG|GEN004|Seguros|39|32.44|1265.16|0.4987|13.26|margem 7%, DY 13.3%, DSS 42%, peso atual 8%
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN024|veto DSS
+EXC|GEN035|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-019|728.82|18873.95|0.4|0.5|10.0
+CAND|GEN003|Saneamento|21.67|9.5|43.6|0.544|0|2645.7|-
+ESP|0.0|728.82|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-020|3051.13|27838.48|0.4|0.5|9.0
+CAND|GEN003|Bancos|16.98|8.0|38.37|0.382|0|3583.73|-
+CAND|GEN014|Energia|51.72|2.12|41.49|0.601|0|764.68|-
+CAND|GEN024|Bancos|81.43|12.94|67.77|0.566|0|1289.42|0.398
+CAND|GEN035|Seguros|12.0|11.3|-1.69|0.81|0|3818.7|0.085
+CAND|GEN044|Energia|33.72|10.91|18.89|0.957|1|145.83|-
+CAND|GEN055|Bancos|55.95|1.68|-37.63|0.329|0|549.31|-
+CAND|GEN065|FIIs|60.58|2.16|37.72|0.784|0|983.65|-
+CAND|GEN073|Energia|28.34|1.44|68.83|0.652|0|135.04|-
+CAND|GEN085|Saneamento|8.11|11.04|-31.38|0.396|0|120.71|-
+CAND|GEN093|Energia|42.47|2.67|23.35|0.252|0|2806.05|-
+CAND|GEN104|Bancos|118.41|11.83|73.81|0.746|0|2939.62|-
+ESP|1509.82|1541.31|12.07|182.24|-
+SUG|GEN104|Bancos|10|118.41|1184.1|0.792|11.83|margem 74%, DY 11.8%, DSS 75%, peso atual 11%
+SUG|GEN024|Bancos|4|81.43|325.72|0.7444|12.94|margem 68%, DY 12.9%, DSS 57%, peso atual 5%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN035|acima do preco teto
+EXC|GEN044|veto DSS
+EXC|GEN055|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN065|DY < 9% (piso do aporte)
+EXC|GEN073|DY < 9% (piso do aporte)
+EXC|GEN085|acima do preco teto
+EXC|GEN093|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-021|2641.86|1364.52|0.4|0.5|9.0
+CAND|GEN004|Saneamento|27.74|0.75|46.15|0.268|0|1310.54|-
+CAND|GEN013|Bancos|87.41|10.55|-34.15|0.744|0|3327.82|0.162
+CAND|GEN023|Saneamento|17.34|3.92|53.83|0.689|0|3778.58|-
+CAND|GEN034|Seguros|106.89|6.02|18.65|0.575|0|2029.02|-
+CAND|GEN043|Energia|61.69|10.81|-30.04|0.234|0|100.32|-
+CAND|GEN053|Energia|86.6|1.42|-16.92|0.984|0|2479.69|-
+CAND|GEN064|Saneamento|16.09|11.67|-17.59|0.463|0|2064.18|-
+CAND|GEN074|Seguros|77.31|7.4|-32.12|0.914|1|2775.51|-
+CAND|GEN085|FIIs|39.77|1.02|-24.49|0.206|0|305.75|-
+CAND|GEN093|FIIs|79.76|10.83|4.83|0.389|0|2690.1|-
+CAND|GEN104|Saneamento|27.05|9.59|-3.45|0.974|0|1666.81|-
+ESP|1036.88|1604.98|10.83|112.29|-
+SUG|GEN093|FIIs|13|79.76|1036.88|0.2947|10.83|margem 5%, DY 10.8%, DSS 39%, peso atual 197%
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN013|acima do preco teto
+EXC|GEN023|DY < 9% (piso do aporte)
+EXC|GEN034|DY < 9% (piso do aporte)
+EXC|GEN043|acima do preco teto
+EXC|GEN053|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN064|acima do preco teto
+EXC|GEN074|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN085|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN104|acima do preco teto
+FIM
+CASO|gerado-022|1824.84|23789.52|0.4|0.5|6.0
+CAND|GEN003|FIIs|26.01|12.76|16.26|0.54|0|3689.1|-
+CAND|GEN014|Seguros|110.95|6.39|73.55|0.664|0|2.03|0.227
+CAND|GEN023|Seguros|30.72|7.84|18.2|0.948|0|740.03|0.382
+CAND|GEN033|FIIs|105.76|9.38|-9.44|0.923|0|3401.73|-
+CAND|GEN044|Bancos|30.08|1.01|25.33|0.846|0|1173.21|0.24
+CAND|GEN053|Energia|83.74|9.27|-3.12|0.346|0|1407.45|-
+ESP|1639.74|185.1|9.44|154.79|-
+SUG|GEN003|FIIs|28|26.01|728.28|0.4937|12.76|margem 16%, DY 12.8%, DSS 54%, peso atual 16%
+SUG|GEN014|Seguros|6|110.95|665.7|0.6434|6.39|margem 74%, DY 6.4%, DSS 66%, peso atual 0%
+SUG|GEN023|Seguros|8|30.72|245.76|0.5814|7.84|margem 18%, DY 7.8%, DSS 95%, peso atual 3%
+EXC|GEN033|acima do preco teto
+EXC|GEN044|DY < 6% (piso do aporte)
+EXC|GEN053|acima do preco teto
+FIM
+CASO|gerado-023|74.03|2993.82|0.4|0.5|6.0
+CAND|GEN003|Seguros|14.67|1.8|89.3|0.578|1|2947.75|0.051
+CAND|GEN014|Seguros|46.03|3.6|-3.67|0.661|0|807.04|0.218
+CAND|GEN024|Seguros|115.67|0.48|80.03|0.334|0|3663.28|-
+CAND|GEN035|FIIs|98.2|7.64|-18.16|0.611|0|1355.46|0.087
+CAND|GEN043|Energia|81.01|4.57|1.03|0.217|1|3730.73|-
+CAND|GEN054|Energia|22.99|4.7|-16.84|0.208|0|1087.75|-
+CAND|GEN064|Seguros|72.58|9.34|-6.88|0.262|0|3259.49|-
+CAND|GEN075|Seguros|33.78|10.97|-18.46|0.55|0|3097.11|-
+CAND|GEN083|Saneamento|117.08|11.74|7.59|0.633|0|1986.71|-
+CAND|GEN094|Energia|86.6|3.58|34.15|0.511|0|395.81|-
+ESP|0.0|74.03|0.0|0.0|-
+EXC|GEN003|DY < 6% (piso do aporte);veto DSS
+EXC|GEN014|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 6% (piso do aporte)
+EXC|GEN035|acima do preco teto
+EXC|GEN043|DY < 6% (piso do aporte);veto DSS
+EXC|GEN054|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN064|acima do preco teto
+EXC|GEN075|acima do preco teto
+EXC|GEN094|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-024|2737.97|6196.11|0.4|0.5|9.0
+CAND|GEN004|Energia|29.84|11.74|-18.68|0.988|0|369.95|0.384
+CAND|GEN013|Saneamento|60.0|8.57|22.27|0.633|0|195.34|-
+CAND|GEN024|Bancos|85.03|10.12|-0.84|0.738|0|1943.22|-
+CAND|GEN035|Seguros|30.02|5.55|51.92|0.436|0|2317.4|-
+CAND|GEN045|FIIs|11.78|7.54|4.84|0.674|0|3758.04|-
+CAND|GEN055|Bancos|47.96|0.91|76.28|0.959|1|857.21|-
+CAND|GEN063|Bancos|70.14|8.55|85.61|0.611|0|286.83|0.203
+CAND|GEN073|Seguros|98.73|10.6|22.58|0.362|0|2988.5|-
+CAND|GEN084|FIIs|119.73|3.68|45.52|0.226|1|805.19|-
+CAND|GEN095|Seguros|61.75|5.13|18.77|0.869|1|1365.48|-
+ESP|1086.03|1651.94|10.6|115.12|-
+SUG|GEN073|Seguros|11|98.73|1086.03|0.4962|10.6|margem 23%, DY 10.6%, DSS 36%, peso atual 48%
+EXC|GEN004|acima do preco teto
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN024|acima do preco teto
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN055|DY < 9% (piso do aporte);veto DSS
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN084|DY < 9% (piso do aporte);veto DSS
+EXC|GEN095|DY < 9% (piso do aporte);veto DSS
+FIM
+CASO|gerado-025|5600.28|19599.56|0.4|0.5|6.0
+CAND|GEN004|Energia|90.81|12.04|-25.76|0.688|0|2094.36|-
+CAND|GEN015|FIIs|108.28|4.56|3.33|0.718|0|3526.58|-
+CAND|GEN024|Seguros|11.57|1.67|-29.23|0.587|0|177.96|-
+ESP|0.0|5600.28|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|acima do preco teto
+EXC|GEN015|DY < 6% (piso do aporte)
+EXC|GEN024|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-026|3458.59|27108.88|0.4|0.5|6.0
+CAND|GEN005|Seguros|91.84|0.06|4.38|0.829|0|1721.0|-
+CAND|GEN013|Seguros|7.6|5.93|22.93|0.268|0|150.71|0.102
+CAND|GEN024|FIIs|71.64|9.58|-4.11|0.973|1|3385.47|0.218
+CAND|GEN033|Energia|43.84|1.33|17.69|0.941|0|2594.25|-
+CAND|GEN044|Seguros|83.19|10.21|64.8|0.28|1|2859.6|-
+CAND|GEN055|FIIs|54.59|5.77|-9.48|0.661|0|2800.58|-
+CAND|GEN063|Bancos|70.48|4.81|-3.12|0.753|0|2954.96|0.083
+CAND|GEN075|FIIs|39.23|6.89|46.58|0.813|1|15.43|-
+CAND|GEN084|FIIs|18.34|11.52|-33.78|0.756|0|1618.17|-
+CAND|GEN095|Saneamento|38.4|6.28|8.31|0.985|0|679.08|-
+CAND|GEN103|FIIs|18.79|13.59|-32.69|0.677|0|1013.33|-
+CAND|GEN114|Seguros|15.63|9.47|15.06|0.758|0|1359.5|0.235
+ESP|2757.84|700.75|7.87|217.04|-
+SUG|GEN095|Saneamento|36|38.4|1382.4|0.53|6.28|margem 8%, DY 6.3%, DSS 98%, peso atual 3%
+SUG|GEN114|Seguros|88|15.63|1375.44|0.4925|9.47|margem 15%, DY 9.5%, DSS 76%, peso atual 5%
+EXC|GEN005|DY < 6% (piso do aporte)
+EXC|GEN013|DY < 6% (piso do aporte)
+EXC|GEN024|acima do preco teto;veto DSS
+EXC|GEN033|DY < 6% (piso do aporte)
+EXC|GEN044|veto DSS
+EXC|GEN055|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN075|veto DSS
+EXC|GEN084|acima do preco teto
+EXC|GEN103|acima do preco teto
+FIM
+CASO|gerado-027|2514.9|13654.3|0.4|0.5|9.0
+CAND|GEN004|Energia|83.95|11.69|64.02|0.389|0|2379.37|-
+CAND|GEN015|FIIs|85.6|3.37|43.71|0.802|1|2069.17|-
+CAND|GEN024|FIIs|98.14|6.81|7.2|0.576|0|3423.41|-
+CAND|GEN033|Saneamento|51.95|5.65|-3.12|0.656|0|1600.69|-
+CAND|GEN045|Seguros|95.58|6.79|32.77|0.56|0|1660.63|-
+CAND|GEN054|Energia|103.61|3.7|18.48|0.738|0|1357.72|0.155
+CAND|GEN064|Seguros|65.3|1.55|86.71|0.938|0|3307.83|-
+CAND|GEN073|Bancos|64.82|13.57|74.6|0.405|0|3431.09|-
+CAND|GEN083|Bancos|23.63|1.92|14.37|0.749|1|1750.67|-
+CAND|GEN093|Bancos|48.93|7.22|-17.3|0.576|0|214.78|-
+ESP|1895.75|619.15|12.65|239.81|-
+SUG|GEN073|Bancos|15|64.82|972.3|0.7129|13.57|margem 75%, DY 13.6%, DSS 40%, peso atual 25%
+SUG|GEN004|Energia|11|83.95|923.45|0.6662|11.69|margem 64%, DY 11.7%, DSS 39%, peso atual 17%
+EXC|GEN015|DY < 9% (piso do aporte);veto DSS
+EXC|GEN024|DY < 9% (piso do aporte)
+EXC|GEN033|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN064|DY < 9% (piso do aporte)
+EXC|GEN083|DY < 9% (piso do aporte);veto DSS
+EXC|GEN093|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-028|680.27|22623.71|0.4|0.5|7.5
+CAND|GEN005|Saneamento|103.53|12.66|62.62|0.809|0|1008.01|-
+CAND|GEN015|Seguros|27.54|3.96|63.75|0.618|0|1393.73|-
+CAND|GEN023|Bancos|100.05|8.54|-8.88|0.871|0|2832.08|-
+CAND|GEN033|Seguros|88.45|2.81|60.55|0.588|0|3899.31|-
+ESP|207.06|473.21|12.66|26.21|-
+SUG|GEN005|Saneamento|2|103.53|207.06|0.7824|12.66|margem 63%, DY 12.7%, DSS 81%, peso atual 4%
+EXC|GEN015|DY < 7.5% (piso do aporte)
+EXC|GEN023|acima do preco teto
+EXC|GEN033|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-029|5297.03|21152.15|0.6|0.5|9.0
+CAND|GEN005|Seguros|21.42|3.96|47.97|0.941|0|3906.28|-
+CAND|GEN013|Bancos|4.95|0.74|87.08|0.383|0|2842.89|-
+CAND|GEN023|Seguros|5.13|3.96|74.19|0.547|1|2746.18|0.262
+CAND|GEN034|Energia|112.93|9.2|0.31|0.427|0|1286.2|-
+CAND|GEN045|Bancos|111.35|7.61|-11.9|0.852|0|1040.49|-
+CAND|GEN054|Seguros|6.19|9.98|75.97|0.54|0|2615.5|-
+CAND|GEN063|Energia|80.54|10.24|38.09|0.581|0|1851.7|-
+CAND|GEN075|Energia|104.52|1.75|15.37|0.685|0|245.43|-
+ESP|5286.06|10.97|9.95|525.96|-
+SUG|GEN054|Seguros|427|6.19|2643.13|0.6721|9.98|margem 76%, DY 10.0%, DSS 54%, peso atual 12%
+SUG|GEN063|Energia|23|80.54|1852.42|0.5721|10.24|margem 38%, DY 10.2%, DSS 58%, peso atual 9%
+SUG|GEN034|Energia|7|112.93|790.51|0.3974|9.2|margem 0%, DY 9.2%, DSS 43%, peso atual 6%
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN023|DY < 9% (piso do aporte);veto DSS
+EXC|GEN045|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN075|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-030|3256.01|25229.19|0.4|0.5|10.0
+CAND|GEN004|FIIs|21.17|13.31|74.16|0.762|0|2552.09|-
+CAND|GEN013|FIIs|13.18|13.41|24.21|0.395|0|3729.78|-
+CAND|GEN023|FIIs|7.61|5.17|66.97|0.902|0|3117.88|-
+CAND|GEN035|Seguros|107.43|2.29|85.44|0.793|0|2489.98|0.117
+CAND|GEN045|Energia|35.72|13.22|26.1|0.98|0|2623.41|0.292
+CAND|GEN053|Energia|53.66|4.37|-23.37|0.231|1|304.74|0.067
+CAND|GEN064|FIIs|25.96|8.08|17.77|0.985|0|905.14|-
+CAND|GEN075|Bancos|99.13|7.92|-5.9|0.8|0|3630.0|-
+ESP|2906.79|349.22|13.28|386.02|-
+SUG|GEN004|FIIs|61|21.17|1291.37|0.788|13.31|margem 74%, DY 13.3%, DSS 76%, peso atual 10%
+SUG|GEN045|Energia|36|35.72|1285.92|0.6507|13.22|margem 26%, DY 13.2%, DSS 98%, peso atual 10%
+SUG|GEN013|FIIs|25|13.18|329.5|0.4997|13.41|margem 24%, DY 13.4%, DSS 40%, peso atual 15%
+EXC|GEN023|DY < 10% (piso do aporte)
+EXC|GEN035|DY < 10% (piso do aporte)
+EXC|GEN053|DY < 10% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN064|DY < 10% (piso do aporte)
+EXC|GEN075|DY < 10% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-031|3321.79|23813.5|0.4|0.5|10.0
+CAND|GEN003|Saneamento|36.28|5.35|-39.56|0.986|0|764.26|-
+CAND|GEN015|Seguros|80.66|6.17|23.08|0.458|0|1071.23|-
+CAND|GEN024|Energia|60.17|8.67|55.51|0.841|0|708.24|-
+CAND|GEN035|Seguros|16.96|7.99|64.58|0.27|0|2543.84|0.221
+CAND|GEN045|Seguros|91.01|2.72|83.04|0.988|0|777.95|0.213
+ESP|0.0|3321.79|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN015|DY < 10% (piso do aporte)
+EXC|GEN024|DY < 10% (piso do aporte)
+EXC|GEN035|DY < 10% (piso do aporte)
+EXC|GEN045|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-032|4871.14|20009.55|0.4|0.5|6.0
+CAND|GEN004|Saneamento|4.67|2.5|53.56|0.469|0|1346.03|0.392
+CAND|GEN013|Bancos|102.96|0.92|-1.36|0.802|0|612.17|-
+ESP|0.0|4871.14|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 6% (piso do aporte)
+EXC|GEN013|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-033|5957.85|10617.05|0.4|0.5|9.0
+CAND|GEN003|FIIs|32.11|7.52|-29.77|0.322|1|3000.75|-
+CAND|GEN013|Seguros|101.13|5.03|14.97|0.72|0|1699.16|-
+CAND|GEN023|Energia|32.78|11.02|-6.47|0.464|0|3759.08|-
+CAND|GEN034|FIIs|56.77|13.51|-22.2|0.506|0|2238.95|0.222
+CAND|GEN044|Energia|70.23|11.67|-21.96|0.99|0|769.98|-
+CAND|GEN054|FIIs|47.0|13.13|-37.1|0.835|0|2649.07|-
+CAND|GEN063|Bancos|48.83|5.95|57.93|0.393|0|3492.31|-
+CAND|GEN075|Seguros|17.57|9.24|34.24|0.612|0|48.03|-
+CAND|GEN083|Energia|25.34|12.33|33.71|0.22|0|3969.05|-
+CAND|GEN095|FIIs|4.97|1.82|56.52|0.869|0|414.96|-
+ESP|4753.91|1203.94|10.79|512.95|-
+SUG|GEN083|Energia|94|25.34|2381.96|0.4416|12.33|margem 34%, DY 12.3%, DSS 22%, peso atual 37%
+SUG|GEN075|Seguros|135|17.57|2371.95|0.5768|9.24|margem 34%, DY 9.2%, DSS 61%, peso atual 0%
+EXC|GEN003|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN023|acima do preco teto
+EXC|GEN034|acima do preco teto
+EXC|GEN044|acima do preco teto
+EXC|GEN054|acima do preco teto
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN095|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-034|4942.17|12167.11|0.4|0.5|10.0
+CAND|GEN003|Energia|16.38|12.36|6.07|0.617|1|2.15|-
+CAND|GEN013|Bancos|83.11|12.6|26.69|0.649|1|352.55|-
+CAND|GEN024|FIIs|11.71|9.26|67.9|0.528|0|323.73|-
+CAND|GEN033|Saneamento|30.79|7.33|53.53|0.581|1|2163.71|0.346
+CAND|GEN044|Energia|66.64|10.3|-34.41|0.862|0|1922.28|-
+CAND|GEN055|Saneamento|10.12|2.56|4.11|0.512|0|1541.2|-
+CAND|GEN064|Seguros|87.77|3.2|31.06|0.938|0|2674.71|-
+CAND|GEN075|Energia|93.37|5.06|-23.28|0.684|0|3418.33|-
+CAND|GEN084|Seguros|98.81|4.96|-18.7|0.846|0|2266.53|-
+CAND|GEN094|Saneamento|90.94|1.12|-17.57|0.621|0|2888.11|-
+CAND|GEN104|Saneamento|109.17|13.49|-37.33|0.747|0|300.22|-
+ESP|0.0|4942.17|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|veto DSS
+EXC|GEN013|veto DSS
+EXC|GEN024|DY < 10% (piso do aporte)
+EXC|GEN033|DY < 10% (piso do aporte);veto DSS
+EXC|GEN044|acima do preco teto
+EXC|GEN055|DY < 10% (piso do aporte)
+EXC|GEN064|DY < 10% (piso do aporte)
+EXC|GEN075|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN084|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN094|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN104|acima do preco teto
+FIM
+CASO|gerado-035|936.8|8018.68|0.4|0.5|9.0
+CAND|GEN004|Bancos|15.31|11.62|33.06|0.255|0|1276.09|-
+CAND|GEN015|Saneamento|69.35|2.47|-17.45|0.993|0|2068.35|-
+CAND|GEN024|Seguros|119.56|5.09|38.04|0.849|0|3975.03|-
+CAND|GEN035|Energia|43.57|13.64|11.55|0.864|0|2272.98|-
+ESP|716.0|220.8|12.6|90.22|-
+SUG|GEN004|Bancos|24|15.31|367.44|0.5231|11.62|margem 33%, DY 11.6%, DSS 26%, peso atual 16%
+SUG|GEN035|Energia|8|43.57|348.56|0.592|13.64|margem 12%, DY 13.6%, DSS 86%, peso atual 28%
+EXC|GEN015|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-036|4422.4|26323.39|0.4|0.5|9.0
+CAND|GEN004|Energia|65.15|0.15|30.09|0.691|0|1151.02|-
+CAND|GEN015|Energia|8.65|0.56|-17.92|0.721|0|229.91|-
+CAND|GEN023|Bancos|118.26|2.23|53.35|0.792|0|1959.03|0.172
+ESP|0.0|4422.4|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN015|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN023|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-037|151.34|17447.37|0.4|0.5|10.0
+CAND|GEN003|Energia|71.63|8.4|3.91|0.949|0|1142.08|0.194
+ESP|0.0|151.34|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-038|4937.98|26096.25|0.25|0.4|9.0
+CAND|GEN004|FIIs|109.86|13.85|-7.2|0.524|0|2006.0|-
+CAND|GEN013|Bancos|46.5|11.25|8.29|0.496|0|395.24|-
+CAND|GEN023|Energia|106.78|7.37|-30.85|0.488|0|815.47|-
+CAND|GEN034|Saneamento|76.77|2.33|63.56|0.404|0|3752.72|0.358
+CAND|GEN043|Bancos|67.73|5.01|30.58|0.775|0|3017.36|-
+CAND|GEN053|Bancos|21.04|6.0|-36.0|0.827|0|839.56|-
+CAND|GEN065|Bancos|47.72|4.8|41.46|0.988|0|2657.13|-
+CAND|GEN075|FIIs|103.0|12.54|2.87|0.675|0|1371.87|-
+CAND|GEN084|Seguros|67.77|6.86|18.25|0.296|0|164.37|0.352
+ESP|2342.0|2595.98|11.87|278.0|-
+SUG|GEN013|Bancos|26|46.5|1209.0|0.4905|11.25|margem 8%, DY 11.2%, DSS 50%, peso atual 2%
+SUG|GEN075|FIIs|11|103.0|1133.0|0.5378|12.54|margem 3%, DY 12.5%, DSS 68%, peso atual 5%
+EXC|GEN004|acima do preco teto
+EXC|GEN023|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN034|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN065|DY < 9% (piso do aporte)
+EXC|GEN084|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-039|1212.62|7980.94|0.4|0.5|7.5
+CAND|GEN003|FIIs|93.1|0.76|-36.22|0.451|1|104.28|-
+CAND|GEN014|FIIs|119.63|13.42|-23.87|0.485|0|2010.62|-
+CAND|GEN024|Energia|92.87|13.97|80.72|0.994|1|1039.94|-
+ESP|0.0|1212.62|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 7.5% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN014|acima do preco teto
+EXC|GEN024|veto DSS
+FIM
+CASO|gerado-040|77.03|24364.01|0.4|0.5|9.0
+CAND|GEN003|Seguros|95.15|1.35|82.16|0.593|0|629.31|-
+CAND|GEN014|Bancos|86.68|1.21|26.29|0.773|0|2961.33|0.176
+CAND|GEN025|Energia|19.92|3.27|-5.73|0.741|0|3110.37|-
+CAND|GEN034|Bancos|35.55|1.48|84.32|0.288|0|992.04|-
+CAND|GEN043|Seguros|44.65|12.92|-21.45|0.915|0|2852.8|0.286
+CAND|GEN054|Seguros|73.09|3.04|-12.33|0.326|0|2243.57|-
+CAND|GEN063|Bancos|12.61|10.9|78.75|0.799|0|2302.81|-
+CAND|GEN074|Bancos|112.34|12.41|39.71|0.302|0|1469.08|-
+CAND|GEN083|Saneamento|94.13|1.92|-34.84|0.684|0|3570.66|-
+CAND|GEN093|FIIs|11.43|2.66|21.2|0.923|1|2163.56|-
+CAND|GEN105|Saneamento|45.01|1.87|26.09|0.512|0|758.32|-
+ESP|25.22|51.81|10.9|2.75|-
+SUG|GEN063|Bancos|2|12.61|25.22|0.807|10.9|margem 79%, DY 10.9%, DSS 80%, peso atual 9%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN025|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN034|DY < 9% (piso do aporte)
+EXC|GEN043|acima do preco teto
+EXC|GEN054|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN083|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN093|DY < 9% (piso do aporte);veto DSS
+EXC|GEN105|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-041|4853.32|29640.2|0.4|0.5|9.0
+CAND|GEN003|Bancos|112.11|7.35|0.11|0.657|1|1920.16|0.208
+CAND|GEN015|Energia|109.68|13.0|46.57|0.813|0|1881.19|-
+ESP|1864.56|2988.76|13.0|242.39|-
+SUG|GEN015|Energia|17|109.68|1864.56|0.7329|13.0|margem 47%, DY 13.0%, DSS 81%, peso atual 6%
+EXC|GEN003|DY < 9% (piso do aporte);veto DSS
+FIM
+CASO|gerado-042|490.14|7342.05|0.4|0.5|9.0
+CAND|GEN003|Seguros|38.54|10.7|82.35|0.926|0|2133.97|0.381
+CAND|GEN013|Bancos|32.35|5.09|64.43|0.629|0|254.45|-
+CAND|GEN024|Energia|42.61|5.62|9.27|0.52|0|966.1|-
+CAND|GEN033|Energia|79.56|6.69|7.76|0.219|0|331.64|-
+CAND|GEN045|Saneamento|27.61|4.33|35.41|0.5|0|419.21|-
+CAND|GEN053|Seguros|87.06|7.25|12.37|0.512|0|1152.82|-
+CAND|GEN065|Saneamento|7.34|3.2|42.69|0.847|0|495.72|0.394
+CAND|GEN075|Energia|77.95|7.36|57.86|0.842|0|3619.84|-
+CAND|GEN084|Saneamento|104.02|4.75|23.8|0.433|1|1929.24|-
+CAND|GEN093|Bancos|17.49|12.2|0.38|0.322|0|2341.06|-
+CAND|GEN103|FIIs|82.18|5.2|-36.49|0.872|0|3169.16|0.215
+ESP|385.09|105.05|11.45|44.09|-
+SUG|GEN003|Seguros|5|38.54|192.7|0.7432|10.7|margem 82%, DY 10.7%, DSS 93%, peso atual 29%
+SUG|GEN093|Bancos|11|17.49|192.39|0.3757|12.2|margem 0%, DY 12.2%, DSS 32%, peso atual 32%
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN024|DY < 9% (piso do aporte)
+EXC|GEN033|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte)
+EXC|GEN065|DY < 9% (piso do aporte)
+EXC|GEN075|DY < 9% (piso do aporte)
+EXC|GEN084|DY < 9% (piso do aporte);veto DSS
+EXC|GEN103|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-043|893.61|27988.61|0.4|0.5|9.0
+CAND|GEN004|Seguros|71.56|4.99|29.19|0.531|0|1926.36|-
+CAND|GEN013|Bancos|43.7|0.78|40.77|0.959|1|330.83|-
+CAND|GEN025|Seguros|92.06|1.39|-7.29|0.636|0|1536.96|-
+CAND|GEN034|Energia|86.83|8.33|45.93|0.605|1|415.19|-
+CAND|GEN045|Bancos|114.21|3.48|19.49|0.399|0|3684.69|-
+CAND|GEN054|Energia|47.18|5.66|13.38|0.558|0|1583.92|-
+CAND|GEN065|Saneamento|113.02|12.69|-6.61|0.697|1|3669.09|-
+CAND|GEN074|Energia|20.62|1.77|-13.98|0.858|0|3346.15|-
+CAND|GEN083|Seguros|40.12|10.49|81.9|0.997|0|1300.06|-
+CAND|GEN093|Bancos|6.64|3.59|1.17|0.371|0|3520.46|-
+CAND|GEN105|Bancos|114.16|2.65|-12.25|0.998|1|1940.93|-
+ESP|320.96|572.65|10.49|33.67|-
+SUG|GEN083|Seguros|8|40.12|320.96|0.8607|10.49|margem 82%, DY 10.5%, DSS 100%, peso atual 5%
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN013|DY < 9% (piso do aporte);veto DSS
+EXC|GEN025|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN034|DY < 9% (piso do aporte);veto DSS
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN065|acima do preco teto;veto DSS
+EXC|GEN074|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN093|DY < 9% (piso do aporte)
+EXC|GEN105|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+FIM
+CASO|gerado-044|3343.98|1606.92|0.4|0.5|6.0
+CAND|GEN003|FIIs|61.82|1.83|16.63|0.569|0|1745.94|-
+CAND|GEN015|Saneamento|55.44|7.83|9.99|0.318|0|3375.01|-
+CAND|GEN024|FIIs|114.74|4.48|26.5|0.952|0|2643.09|-
+CAND|GEN033|Bancos|116.87|5.23|81.24|0.462|0|1308.3|-
+CAND|GEN045|Saneamento|53.26|8.29|36.82|0.203|0|1919.25|-
+CAND|GEN053|Seguros|28.42|8.07|-31.4|0.869|0|677.18|-
+ESP|1664.14|1679.84|8.2|136.46|-
+SUG|GEN045|Saneamento|25|53.26|1331.5|0.3178|8.29|margem 37%, DY 8.3%, DSS 20%, peso atual 119%
+SUG|GEN015|Saneamento|6|55.44|332.64|0.245|7.83|margem 10%, DY 7.8%, DSS 32%, peso atual 210%
+EXC|GEN003|DY < 6% (piso do aporte)
+EXC|GEN024|DY < 6% (piso do aporte)
+EXC|GEN033|DY < 6% (piso do aporte)
+EXC|GEN053|acima do preco teto
+FIM
+CASO|gerado-045|1994.55|18723.13|0.4|0.5|9.0
+CAND|GEN004|Seguros|116.56|12.04|-33.29|0.49|0|3425.82|-
+CAND|GEN015|Bancos|66.67|1.08|-28.77|0.804|0|3930.78|-
+CAND|GEN023|FIIs|63.78|11.21|39.37|0.496|0|380.71|-
+CAND|GEN033|Saneamento|112.34|10.1|44.97|0.795|0|3352.86|-
+CAND|GEN045|Bancos|105.64|13.88|88.31|0.56|0|3049.67|-
+CAND|GEN055|Seguros|53.21|8.85|48.27|0.477|0|1339.68|-
+CAND|GEN065|FIIs|30.51|1.95|50.18|0.597|0|512.0|-
+CAND|GEN075|Saneamento|7.28|13.82|-13.38|0.457|0|909.79|-
+CAND|GEN083|Saneamento|57.4|10.16|-34.06|0.421|0|2982.12|0.225
+ESP|1987.54|7.01|11.83|235.13|-
+SUG|GEN045|Bancos|7|105.64|739.48|0.7656|13.88|margem 88%, DY 13.9%, DSS 56%, peso atual 16%
+SUG|GEN033|Saneamento|6|112.34|674.04|0.6016|10.1|margem 45%, DY 10.1%, DSS 80%, peso atual 18%
+SUG|GEN023|FIIs|9|63.78|574.02|0.5986|11.21|margem 39%, DY 11.2%, DSS 50%, peso atual 2%
+EXC|GEN004|acima do preco teto
+EXC|GEN015|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN055|DY < 9% (piso do aporte)
+EXC|GEN065|DY < 9% (piso do aporte)
+EXC|GEN075|acima do preco teto
+EXC|GEN083|acima do preco teto
+FIM
+CASO|gerado-046|3888.44|23147.65|0.4|0.5|9.0
+CAND|GEN005|Seguros|33.6|6.5|17.93|0.855|0|318.84|-
+CAND|GEN014|Saneamento|118.35|5.0|-21.05|0.799|0|387.62|-
+CAND|GEN025|Bancos|79.58|11.56|-5.46|0.328|1|3886.09|-
+ESP|0.0|3888.44|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN025|acima do preco teto;veto DSS
+FIM
+CASO|gerado-047|1354.61|15996.61|0.4|0.5|10.0
+CAND|GEN003|Seguros|27.53|6.65|-7.61|0.892|0|991.98|-
+CAND|GEN014|Seguros|71.11|4.33|-17.73|0.331|0|1127.33|-
+CAND|GEN025|Energia|81.67|7.01|66.2|0.419|0|2140.08|-
+CAND|GEN033|FIIs|24.56|6.13|-35.32|0.263|0|474.69|-
+CAND|GEN043|FIIs|87.68|6.96|-11.52|0.423|0|2462.8|-
+CAND|GEN053|Saneamento|41.74|10.6|8.18|0.833|0|35.78|-
+CAND|GEN065|Seguros|108.53|0.67|72.14|0.356|0|976.1|-
+CAND|GEN075|Bancos|115.96|2.78|-29.47|0.287|0|3552.6|-
+CAND|GEN084|Energia|66.9|10.12|64.99|0.999|0|1259.15|-
+CAND|GEN093|Seguros|93.72|0.86|58.23|0.751|0|3875.09|-
+CAND|GEN103|FIIs|43.36|11.47|-20.16|0.658|0|1057.16|-
+ESP|1036.08|318.53|10.35|107.23|-
+SUG|GEN084|Energia|8|66.9|535.2|0.7959|10.12|margem 65%, DY 10.1%, DSS 100%, peso atual 8%
+SUG|GEN053|Saneamento|12|41.74|500.88|0.5635|10.6|margem 8%, DY 10.6%, DSS 83%, peso atual 0%
+EXC|GEN003|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN014|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN025|DY < 10% (piso do aporte)
+EXC|GEN033|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN043|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN065|DY < 10% (piso do aporte)
+EXC|GEN075|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN093|DY < 10% (piso do aporte)
+EXC|GEN103|acima do preco teto
+FIM
+CASO|gerado-048|5412.47|24899.46|0.4|0.5|6.0
+CAND|GEN004|FIIs|65.35|12.67|67.56|0.821|0|3055.96|0.291
+CAND|GEN015|Energia|10.69|13.17|23.94|0.695|0|3519.13|0.39
+CAND|GEN025|FIIs|22.88|1.35|22.32|0.371|0|3183.16|0.333
+CAND|GEN034|Seguros|77.07|7.79|34.89|0.545|0|816.8|-
+ESP|5407.14|5.33|11.44|618.58|-
+SUG|GEN004|FIIs|32|65.35|2091.2|0.737|12.67|margem 68%, DY 12.7%, DSS 82%, peso atual 12%
+SUG|GEN015|Energia|166|10.69|1774.54|0.6014|13.17|margem 24%, DY 13.2%, DSS 70%, peso atual 14%
+SUG|GEN034|Seguros|20|77.07|1541.4|0.5382|7.79|margem 35%, DY 7.8%, DSS 55%, peso atual 3%
+EXC|GEN025|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-049|2112.19|13119.26|0.4|0.5|9.0
+CAND|GEN005|FIIs|78.38|12.56|-21.19|0.712|0|3269.73|0.342
+CAND|GEN015|Bancos|82.12|13.56|72.02|0.954|0|273.65|0.249
+CAND|GEN025|FIIs|18.61|1.24|23.27|0.212|0|0.32|-
+CAND|GEN033|Saneamento|36.53|13.65|-38.56|0.771|0|608.48|-
+CAND|GEN043|Energia|78.52|3.96|-22.22|0.998|0|2503.81|0.081
+ESP|821.2|1290.99|13.56|111.35|-
+SUG|GEN015|Bancos|10|82.12|821.2|0.8306|13.56|margem 72%, DY 13.6%, DSS 95%, peso atual 2%
+EXC|GEN005|acima do preco teto
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN033|acima do preco teto
+EXC|GEN043|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-050|5071.14|14950.39|0.4|0.5|9.0
+CAND|GEN005|Energia|111.74|0.2|19.31|0.865|0|1335.68|-
+CAND|GEN014|Saneamento|87.84|4.42|6.7|0.827|0|2006.04|-
+CAND|GEN024|Energia|48.37|2.39|17.88|0.234|0|3054.81|-
+ESP|0.0|5071.14|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN024|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-051|2856.94|8499.6|0.4|0.5|6.0
+CAND|GEN003|Energia|24.69|12.48|-8.78|0.725|0|1743.19|-
+CAND|GEN013|Bancos|79.76|11.58|84.6|0.32|0|3782.55|-
+CAND|GEN024|Saneamento|3.85|10.09|29.48|0.383|0|2252.93|-
+CAND|GEN034|Energia|52.46|11.9|84.77|0.81|0|1029.02|0.393
+CAND|GEN044|Bancos|40.82|12.64|20.43|0.906|0|3450.37|-
+CAND|GEN055|Seguros|103.12|8.27|70.11|0.516|0|696.68|-
+ESP|2855.98|0.96|11.06|315.87|-
+SUG|GEN034|Energia|17|52.46|891.82|0.8335|11.9|margem 85%, DY 11.9%, DSS 81%, peso atual 12%
+SUG|GEN013|Bancos|7|79.76|558.32|0.5691|11.58|margem 85%, DY 11.6%, DSS 32%, peso atual 45%
+SUG|GEN055|Seguros|5|103.12|515.6|0.5712|8.27|margem 70%, DY 8.3%, DSS 52%, peso atual 8%
+SUG|GEN044|Bancos|12|40.82|489.84|0.5087|12.64|margem 20%, DY 12.6%, DSS 91%, peso atual 41%
+SUG|GEN024|Saneamento|104|3.85|400.4|0.3671|10.09|margem 29%, DY 10.1%, DSS 38%, peso atual 27%
+EXC|GEN003|acima do preco teto
+FIM
+CASO|gerado-052|4292.48|714.81|0.4|0.5|7.5
+CAND|GEN004|FIIs|86.7|13.54|41.84|0.515|0|2924.65|-
+CAND|GEN014|Energia|44.71|10.35|1.18|0.243|1|219.7|-
+CAND|GEN023|Energia|21.66|6.32|15.68|0.353|0|1545.78|-
+CAND|GEN035|Saneamento|39.13|12.52|-0.63|0.282|0|691.55|-
+CAND|GEN043|Energia|17.58|1.63|51.58|0.606|0|414.01|0.216
+CAND|GEN055|FIIs|84.27|11.84|8.97|0.326|0|323.31|-
+CAND|GEN064|Bancos|23.79|7.71|33.54|0.637|0|2564.55|0.056
+CAND|GEN073|Seguros|26.84|5.61|85.72|0.795|0|943.27|-
+ESP|3781.53|510.95|10.71|405.0|-
+SUG|GEN064|Bancos|72|23.79|1712.88|0.4051|7.71|margem 34%, DY 7.7%, DSS 64%, peso atual 359%
+SUG|GEN004|FIIs|19|86.7|1647.3|0.5009|13.54|margem 42%, DY 13.5%, DSS 52%, peso atual 409%
+SUG|GEN055|FIIs|5|84.27|421.35|0.3102|11.84|margem 9%, DY 11.8%, DSS 33%, peso atual 45%
+EXC|GEN014|veto DSS
+EXC|GEN023|DY < 7.5% (piso do aporte)
+EXC|GEN035|acima do preco teto
+EXC|GEN043|DY < 7.5% (piso do aporte)
+EXC|GEN073|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-053|3689.91|14853.38|0.4|0.5|9.0
+CAND|GEN005|Saneamento|60.05|4.85|67.54|0.55|1|1422.77|-
+CAND|GEN014|Energia|47.06|9.17|-29.64|0.84|0|2823.05|-
+CAND|GEN025|Saneamento|62.04|7.19|34.33|0.936|0|2869.26|-
+CAND|GEN034|FIIs|37.23|0.12|69.71|0.386|1|1675.55|-
+CAND|GEN043|Seguros|97.56|1.25|27.7|0.486|1|1856.02|-
+CAND|GEN055|Saneamento|14.83|10.9|62.71|0.316|0|3833.71|-
+CAND|GEN065|Bancos|57.77|3.18|70.81|0.249|0|3155.42|0.191
+CAND|GEN074|FIIs|104.62|9.51|11.42|0.441|0|3619.03|0.276
+ESP|2932.85|757.06|10.21|299.44|-
+SUG|GEN055|Saneamento|99|14.83|1468.17|0.6011|10.9|margem 63%, DY 10.9%, DSS 32%, peso atual 26%
+SUG|GEN074|FIIs|14|104.62|1464.68|0.3249|9.51|margem 11%, DY 9.5%, DSS 44%, peso atual 24%
+EXC|GEN005|DY < 9% (piso do aporte);veto DSS
+EXC|GEN014|acima do preco teto
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN034|DY < 9% (piso do aporte);veto DSS
+EXC|GEN043|DY < 9% (piso do aporte);veto DSS
+EXC|GEN065|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-054|1411.82|8315.13|0.4|0.5|9.0
+CAND|GEN004|Bancos|64.01|11.54|37.05|0.725|0|1857.13|-
+ESP|512.08|899.74|11.54|59.09|-
+SUG|GEN004|Bancos|8|64.01|512.08|0.6533|11.54|margem 37%, DY 11.5%, DSS 72%, peso atual 22%
+FIM
+CASO|gerado-055|889.69|3029.38|0.4|0.5|9.0
+CAND|GEN005|Seguros|29.7|11.63|20.5|0.445|1|1762.4|-
+CAND|GEN014|Energia|75.76|13.94|78.44|0.802|1|2567.37|-
+CAND|GEN025|Bancos|95.92|7.73|84.02|0.67|0|1306.17|-
+CAND|GEN033|FIIs|8.12|5.94|26.7|0.918|0|1756.49|-
+CAND|GEN045|Bancos|83.74|4.02|14.08|0.537|0|865.68|-
+CAND|GEN053|Seguros|30.02|3.53|44.9|0.5|0|3346.58|0.321
+CAND|GEN064|Saneamento|114.33|6.58|23.81|0.307|0|2207.44|-
+CAND|GEN073|Bancos|85.0|12.29|66.51|0.306|0|2261.86|-
+CAND|GEN083|Bancos|7.79|11.24|54.69|0.572|0|666.45|0.086
+CAND|GEN094|Energia|35.4|6.34|-23.46|0.404|1|2233.0|0.239
+CAND|GEN104|Energia|89.9|4.91|-10.99|0.776|1|3255.18|-
+CAND|GEN113|Seguros|79.75|10.29|33.72|0.593|0|1184.11|-
+ESP|754.55|135.14|10.96|82.7|-
+SUG|GEN083|Bancos|45|7.79|350.55|0.5217|11.24|margem 55%, DY 11.2%, DSS 57%, peso atual 22%
+SUG|GEN113|Seguros|4|79.75|319.0|0.4378|10.29|margem 34%, DY 10.3%, DSS 59%, peso atual 39%
+SUG|GEN073|Bancos|1|85.0|85.0|0.5141|12.29|margem 67%, DY 12.3%, DSS 31%, peso atual 75%
+EXC|GEN005|veto DSS
+EXC|GEN014|veto DSS
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN033|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte)
+EXC|GEN064|DY < 9% (piso do aporte)
+EXC|GEN094|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN104|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+FIM
+CASO|gerado-056|2770.5|18032.75|0.4|0.5|10.0
+CAND|GEN004|Saneamento|16.66|3.6|-14.61|0.377|0|159.08|-
+CAND|GEN013|Seguros|27.23|2.36|54.74|0.613|0|2449.09|-
+CAND|GEN025|Bancos|7.05|6.68|22.36|0.575|0|1735.8|-
+CAND|GEN033|Bancos|19.32|0.28|8.76|0.503|1|3671.48|-
+CAND|GEN043|Bancos|98.79|3.2|76.0|0.686|0|2061.46|-
+CAND|GEN055|Saneamento|113.24|8.14|25.71|0.206|0|1644.5|-
+CAND|GEN065|Seguros|91.51|1.72|29.05|0.278|0|3150.39|0.326
+CAND|GEN073|Bancos|76.82|10.58|48.27|0.655|0|3716.89|-
+CAND|GEN085|Bancos|118.1|0.93|24.62|0.615|0|25.86|-
+CAND|GEN095|Energia|58.67|13.08|12.34|0.421|0|38.27|-
+CAND|GEN105|Bancos|50.34|0.01|75.1|0.529|0|1646.06|-
+CAND|GEN113|Saneamento|95.37|5.97|65.94|0.935|0|23.24|-
+ESP|2131.54|638.96|11.82|251.95|-
+SUG|GEN073|Bancos|14|76.82|1075.48|0.656|10.58|margem 48%, DY 10.6%, DSS 66%, peso atual 21%
+SUG|GEN095|Energia|18|58.67|1056.06|0.5164|13.08|margem 12%, DY 13.1%, DSS 42%, peso atual 0%
+EXC|GEN004|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 10% (piso do aporte)
+EXC|GEN025|DY < 10% (piso do aporte)
+EXC|GEN033|DY < 10% (piso do aporte);veto DSS
+EXC|GEN043|DY < 10% (piso do aporte)
+EXC|GEN055|DY < 10% (piso do aporte)
+EXC|GEN065|DY < 10% (piso do aporte)
+EXC|GEN085|DY < 10% (piso do aporte)
+EXC|GEN105|DY < 10% (piso do aporte)
+EXC|GEN113|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-057|4698.34|29470.2|0.4|0.5|10.0
+CAND|GEN004|Seguros|118.21|0.16|-34.29|0.345|0|807.0|-
+CAND|GEN013|Bancos|76.03|8.22|31.21|0.956|0|1943.87|-
+CAND|GEN024|FIIs|14.21|9.5|84.19|0.933|0|1313.33|-
+CAND|GEN033|Energia|61.72|12.07|10.86|0.571|0|2263.35|-
+CAND|GEN045|FIIs|30.77|6.11|1.93|0.759|0|1366.13|0.272
+CAND|GEN054|Bancos|105.01|6.1|45.85|0.704|0|3854.92|0.111
+CAND|GEN063|FIIs|87.59|13.33|59.61|0.573|0|248.14|0.252
+ESP|3690.99|1007.35|12.7|468.76|-
+SUG|GEN033|Energia|30|61.72|1851.6|0.5319|12.07|margem 11%, DY 12.1%, DSS 57%, peso atual 8%
+SUG|GEN063|FIIs|21|87.59|1839.39|0.6958|13.33|margem 60%, DY 13.3%, DSS 57%, peso atual 1%
+EXC|GEN004|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 10% (piso do aporte)
+EXC|GEN024|DY < 10% (piso do aporte)
+EXC|GEN045|DY < 10% (piso do aporte)
+EXC|GEN054|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-058|2909.96|17314.87|0.4|0.5|7.5
+CAND|GEN004|Bancos|103.1|1.98|9.66|0.496|0|289.27|-
+CAND|GEN014|FIIs|33.53|9.07|15.62|0.435|0|2929.86|-
+CAND|GEN024|Bancos|98.1|5.95|45.2|0.995|0|1024.96|-
+CAND|GEN035|Energia|70.61|1.11|-2.92|0.585|0|2152.94|-
+CAND|GEN045|Energia|5.58|1.56|2.24|0.24|1|1600.52|-
+CAND|GEN055|Energia|82.05|2.75|-8.82|0.634|0|1641.16|-
+CAND|GEN064|Bancos|85.75|10.46|-29.28|0.925|0|165.41|-
+CAND|GEN074|Seguros|75.2|4.67|30.45|0.424|0|680.29|-
+ESP|1140.02|1769.94|9.07|103.4|-
+SUG|GEN014|FIIs|34|33.53|1140.02|0.4646|9.07|margem 16%, DY 9.1%, DSS 44%, peso atual 17%
+EXC|GEN004|DY < 7.5% (piso do aporte)
+EXC|GEN024|DY < 7.5% (piso do aporte)
+EXC|GEN035|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN045|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN055|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN064|acima do preco teto
+EXC|GEN074|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-059|5814.51|2853.59|0.4|0.5|9.0
+CAND|GEN004|Energia|48.03|4.21|20.45|0.386|0|354.65|0.216
+CAND|GEN014|Seguros|62.57|3.51|-11.08|0.761|1|324.73|-
+CAND|GEN024|Energia|34.25|2.9|-32.32|0.31|0|2836.36|-
+CAND|GEN035|FIIs|100.45|5.84|18.59|0.747|0|3007.42|0.133
+CAND|GEN044|Saneamento|104.4|0.41|72.54|0.923|0|2360.88|-
+CAND|GEN053|FIIs|33.51|6.63|7.64|0.364|0|3777.57|0.142
+CAND|GEN063|Seguros|35.58|8.2|65.64|0.956|0|3788.61|-
+CAND|GEN074|FIIs|17.3|7.33|73.98|0.259|0|2864.44|0.23
+ESP|0.0|5814.51|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN024|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN044|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte)
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN074|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-060|3143.65|28642.48|0.25|0.8|6.0
+CAND|GEN005|FIIs|28.68|7.04|-0.84|0.364|0|1046.24|0.268
+CAND|GEN015|FIIs|53.2|5.74|-23.29|0.802|0|1258.85|-
+CAND|GEN025|Seguros|118.95|4.57|50.89|0.437|0|1757.76|-
+CAND|GEN034|Seguros|95.83|2.78|37.26|0.877|0|1333.71|0.265
+CAND|GEN043|Seguros|28.36|10.48|81.55|0.384|0|1827.37|-
+CAND|GEN055|Bancos|113.51|4.71|80.11|0.788|1|2206.91|-
+CAND|GEN063|Energia|104.34|9.82|-21.78|0.645|1|391.36|-
+CAND|GEN073|Saneamento|75.73|4.19|42.12|0.291|0|614.33|-
+CAND|GEN083|Saneamento|117.19|2.74|73.96|0.288|0|3675.17|0.218
+CAND|GEN094|Energia|113.91|2.28|-1.95|0.671|0|626.41|0.305
+CAND|GEN104|Bancos|111.94|8.19|80.14|0.951|0|3791.1|-
+ESP|1549.3|1594.35|9.32|144.39|-
+SUG|GEN104|Bancos|7|111.94|783.58|0.8047|8.19|margem 80%, DY 8.2%, DSS 95%, peso atual 13%
+SUG|GEN043|Seguros|27|28.36|765.72|0.7061|10.48|margem 82%, DY 10.5%, DSS 38%, peso atual 6%
+EXC|GEN005|acima do preco teto
+EXC|GEN015|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN025|DY < 6% (piso do aporte)
+EXC|GEN034|DY < 6% (piso do aporte)
+EXC|GEN055|DY < 6% (piso do aporte);veto DSS
+EXC|GEN063|acima do preco teto;veto DSS
+EXC|GEN073|DY < 6% (piso do aporte)
+EXC|GEN083|DY < 6% (piso do aporte)
+EXC|GEN094|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-061|1261.23|21993.87|0.4|0.5|6.0
+CAND|GEN005|Seguros|83.12|9.48|34.51|0.831|0|1335.41|0.081
+CAND|GEN014|Energia|57.53|12.61|-25.27|0.922|0|175.84|-
+ESP|498.72|762.51|9.48|47.28|-
+SUG|GEN005|Seguros|6|83.12|498.72|0.4967|9.48|margem 35%, DY 9.5%, DSS 83%, peso atual 6%
+EXC|GEN014|acima do preco teto
+FIM
+CASO|gerado-062|3671.64|4747.6|0.4|0.5|9.0
+CAND|GEN005|FIIs|37.37|6.67|88.27|0.202|0|1800.05|-
+CAND|GEN013|Seguros|98.7|6.36|-17.76|0.389|0|1815.84|-
+CAND|GEN023|FIIs|112.38|13.57|23.06|0.59|0|665.88|-
+CAND|GEN035|Energia|41.04|0.99|52.01|0.945|0|2425.59|-
+CAND|GEN044|Bancos|99.45|9.32|16.94|0.596|1|2996.18|-
+ESP|1460.94|2210.7|13.57|198.25|-
+SUG|GEN023|FIIs|13|112.38|1460.94|0.6044|13.57|margem 23%, DY 13.6%, DSS 59%, peso atual 14%
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN013|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN044|veto DSS
+FIM
+CASO|gerado-063|4049.43|21832.95|0.4|0.5|9.0
+CAND|GEN003|Bancos|26.8|1.83|24.99|0.337|0|2051.37|-
+CAND|GEN014|Bancos|71.73|7.76|5.83|0.588|0|136.49|-
+CAND|GEN023|Saneamento|99.65|12.62|7.44|0.664|0|433.05|-
+CAND|GEN034|Saneamento|65.52|10.97|72.0|0.33|0|1134.61|0.203
+CAND|GEN045|Seguros|53.8|4.19|72.93|0.545|0|833.89|-
+CAND|GEN054|Seguros|70.8|2.99|22.54|0.362|0|3580.15|0.168
+CAND|GEN065|FIIs|70.36|0.37|18.43|0.72|0|2848.71|-
+CAND|GEN073|Seguros|46.93|7.9|39.6|0.446|0|3869.45|-
+CAND|GEN083|Seguros|22.02|12.06|-34.03|0.441|0|2431.47|0.189
+CAND|GEN093|Seguros|50.14|4.95|88.17|0.544|0|1458.98|-
+ESP|1971.08|2078.35|11.3|222.73|-
+SUG|GEN034|Saneamento|24|65.52|1572.48|0.5928|10.97|margem 72%, DY 11.0%, DSS 33%, peso atual 5%
+SUG|GEN023|Saneamento|4|99.65|398.6|0.5524|12.62|margem 7%, DY 12.6%, DSS 66%, peso atual 2%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN065|DY < 9% (piso do aporte)
+EXC|GEN073|DY < 9% (piso do aporte)
+EXC|GEN083|acima do preco teto
+EXC|GEN093|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-064|219.33|19237.81|0.4|0.5|9.0
+CAND|GEN005|Saneamento|102.72|1.33|38.73|0.539|0|2738.48|-
+CAND|GEN013|Saneamento|25.13|4.2|78.31|0.792|0|862.13|-
+ESP|0.0|219.33|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN013|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-065|4045.29|20550.17|0.4|0.5|7.5
+CAND|GEN003|Energia|60.68|10.13|68.8|0.734|0|654.18|-
+CAND|GEN015|Saneamento|90.38|9.76|-35.72|0.851|0|1519.44|-
+CAND|GEN025|Bancos|80.02|11.08|36.88|0.289|0|1396.75|0.132
+CAND|GEN034|FIIs|5.37|2.75|74.54|0.785|0|2254.9|-
+CAND|GEN043|Bancos|79.26|5.85|-21.42|0.956|0|1727.83|-
+CAND|GEN055|Bancos|16.35|3.21|-12.26|0.626|0|1844.78|-
+CAND|GEN063|Energia|44.79|6.03|-26.89|0.689|0|510.5|-
+ESP|3178.08|867.21|10.61|337.19|-
+SUG|GEN025|Bancos|20|80.02|1600.4|0.418|11.08|margem 37%, DY 11.1%, DSS 29%, peso atual 7%
+SUG|GEN003|Energia|26|60.68|1577.68|0.7431|10.13|margem 69%, DY 10.1%, DSS 73%, peso atual 3%
+EXC|GEN015|acima do preco teto
+EXC|GEN034|DY < 7.5% (piso do aporte)
+EXC|GEN043|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN055|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-066|5132.32|20256.75|0.4|0.5|9.0
+CAND|GEN004|Seguros|79.06|1.7|-9.02|0.917|1|2486.85|-
+CAND|GEN013|FIIs|20.56|2.67|-16.64|0.316|0|3726.78|-
+CAND|GEN024|Saneamento|70.87|8.42|-35.68|0.358|0|3431.35|0.165
+CAND|GEN033|Bancos|21.76|11.2|-18.8|0.324|0|1718.86|-
+CAND|GEN045|FIIs|18.87|13.15|1.28|0.537|0|3176.41|-
+CAND|GEN054|Energia|55.57|0.53|70.4|0.756|0|3854.72|-
+CAND|GEN065|Seguros|15.5|1.88|30.96|0.733|0|1869.74|-
+CAND|GEN073|Energia|4.69|13.83|60.96|0.886|1|3764.03|-
+CAND|GEN083|Bancos|47.89|10.13|66.45|0.309|0|3322.4|-
+CAND|GEN095|Seguros|76.82|2.46|63.11|0.27|1|55.28|-
+CAND|GEN104|Saneamento|70.16|13.86|67.54|0.771|0|3066.49|0.359
+ESP|5127.47|4.85|12.39|635.29|-
+SUG|GEN104|Saneamento|29|70.16|2034.64|0.7639|13.86|margem 68%, DY 13.9%, DSS 77%, peso atual 15%
+SUG|GEN083|Bancos|37|47.89|1771.93|0.5633|10.13|margem 66%, DY 10.1%, DSS 31%, peso atual 16%
+SUG|GEN045|FIIs|70|18.87|1320.9|0.4462|13.15|margem 1%, DY 13.2%, DSS 54%, peso atual 16%
+EXC|GEN004|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN013|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN033|acima do preco teto
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN065|DY < 9% (piso do aporte)
+EXC|GEN073|veto DSS
+EXC|GEN095|DY < 9% (piso do aporte);veto DSS
+FIM
+CASO|gerado-067|3937.74|7256.81|0.4|0.5|9.0
+CAND|GEN004|Bancos|98.95|4.82|-18.16|0.717|0|2990.05|0.163
+CAND|GEN013|Energia|39.18|7.64|0.05|0.386|0|986.05|-
+CAND|GEN024|FIIs|85.36|7.18|22.09|0.328|0|3586.64|-
+CAND|GEN033|Seguros|96.09|11.03|16.53|0.213|0|864.81|-
+CAND|GEN043|FIIs|35.21|4.5|9.27|0.319|0|2163.17|-
+CAND|GEN053|Saneamento|87.91|11.78|-31.35|0.69|1|1329.8|-
+CAND|GEN064|Energia|37.24|13.13|-6.8|0.284|0|893.54|0.155
+ESP|1537.44|2400.3|11.03|169.58|-
+SUG|GEN033|Seguros|16|96.09|1537.44|0.4449|11.03|margem 17%, DY 11.0%, DSS 21%, peso atual 12%
+EXC|GEN004|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN024|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte)
+EXC|GEN053|acima do preco teto;veto DSS
+EXC|GEN064|acima do preco teto
+FIM
+CASO|gerado-068|2270.79|2001.63|0.25|0.5|7.5
+CAND|GEN005|Bancos|56.74|12.03|-37.68|0.724|0|499.32|-
+CAND|GEN013|Bancos|30.04|9.47|75.47|0.942|0|2684.78|-
+CAND|GEN023|Saneamento|86.67|5.68|53.65|0.843|0|406.24|0.215
+CAND|GEN034|Seguros|84.33|11.37|16.26|0.708|0|1709.96|-
+CAND|GEN043|Bancos|40.48|8.83|80.6|0.529|0|738.06|-
+CAND|GEN053|Energia|31.21|2.8|33.72|0.553|0|3741.44|-
+CAND|GEN063|Seguros|101.29|0.09|64.65|0.592|0|1818.06|0.101
+ESP|1613.42|657.37|9.84|158.76|-
+SUG|GEN043|Bancos|14|40.48|566.72|0.5615|8.83|margem 81%, DY 8.8%, DSS 53%, peso atual 37%
+SUG|GEN013|Bancos|18|30.04|540.72|0.6575|9.47|margem 75%, DY 9.5%, DSS 94%, peso atual 134%
+SUG|GEN034|Seguros|6|84.33|505.98|0.4234|11.37|margem 16%, DY 11.4%, DSS 71%, peso atual 85%
+EXC|GEN005|acima do preco teto
+EXC|GEN023|DY < 7.5% (piso do aporte)
+EXC|GEN053|DY < 7.5% (piso do aporte)
+EXC|GEN063|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-069|1119.16|4764.74|0.4|0.5|6.0
+CAND|GEN005|Energia|67.87|13.69|-26.32|0.816|0|809.6|-
+CAND|GEN015|FIIs|3.34|2.32|-7.95|0.276|0|1149.75|-
+CAND|GEN024|Bancos|91.12|4.67|7.42|0.978|0|3397.73|0.116
+CAND|GEN035|Energia|3.19|8.08|8.1|0.352|0|3873.6|-
+CAND|GEN045|Seguros|56.78|5.89|55.36|0.246|0|2526.38|-
+CAND|GEN054|Energia|86.16|12.63|-15.29|0.805|0|2049.54|-
+CAND|GEN063|Saneamento|54.1|1.36|78.66|0.603|0|1113.91|-
+CAND|GEN074|Bancos|117.54|1.45|62.84|0.62|0|1886.72|-
+CAND|GEN085|Bancos|20.32|5.99|18.18|0.34|0|2147.44|-
+CAND|GEN093|FIIs|83.48|11.28|-35.89|0.969|0|1173.84|-
+CAND|GEN103|Energia|34.52|2.99|48.57|0.302|0|1093.28|-
+ESP|446.6|672.56|8.08|36.09|-
+SUG|GEN035|Energia|140|3.19|446.6|0.3445|8.08|margem 8%, DY 8.1%, DSS 35%, peso atual 81%
+EXC|GEN005|acima do preco teto
+EXC|GEN015|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 6% (piso do aporte)
+EXC|GEN045|DY < 6% (piso do aporte)
+EXC|GEN054|acima do preco teto
+EXC|GEN063|DY < 6% (piso do aporte)
+EXC|GEN074|DY < 6% (piso do aporte)
+EXC|GEN085|DY < 6% (piso do aporte)
+EXC|GEN093|acima do preco teto
+EXC|GEN103|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-070|4709.45|15287.94|0.25|0.4|10.0
+CAND|GEN005|Energia|61.74|13.99|31.76|0.825|0|763.24|-
+CAND|GEN015|Bancos|35.24|4.55|78.66|0.241|0|1400.83|-
+CAND|GEN025|FIIs|12.46|13.85|37.23|0.838|0|3116.23|-
+CAND|GEN035|Bancos|41.64|13.81|10.05|0.827|0|1650.18|-
+CAND|GEN045|Seguros|61.26|8.51|30.59|0.891|0|3242.31|-
+CAND|GEN054|Seguros|43.3|11.67|-27.28|0.438|0|2337.48|0.063
+CAND|GEN063|Bancos|35.3|2.97|28.83|0.608|0|2822.89|-
+CAND|GEN075|FIIs|24.27|13.84|65.25|0.583|0|30.49|-
+CAND|GEN085|Bancos|93.07|8.18|-1.71|0.582|1|622.57|-
+CAND|GEN095|Energia|62.43|0.44|-12.46|0.705|0|3573.1|0.308
+CAND|GEN105|Energia|7.98|8.58|33.18|0.389|0|294.79|-
+CAND|GEN115|FIIs|54.34|13.65|45.96|0.47|0|96.32|0.094
+ESP|4215.46|493.99|13.88|585.11|-
+SUG|GEN005|Energia|19|61.74|1173.06|0.6256|13.99|margem 32%, DY 14.0%, DSS 82%, peso atual 5%
+SUG|GEN035|Bancos|28|41.64|1165.92|0.5181|13.81|margem 10%, DY 13.8%, DSS 83%, peso atual 11%
+SUG|GEN075|FIIs|46|24.27|1116.42|0.7038|13.84|margem 65%, DY 13.8%, DSS 58%, peso atual 0%
+SUG|GEN025|FIIs|61|12.46|760.06|0.5706|13.85|margem 37%, DY 13.8%, DSS 84%, peso atual 20%
+EXC|GEN015|DY < 10% (piso do aporte)
+EXC|GEN045|DY < 10% (piso do aporte)
+EXC|GEN054|acima do preco teto
+EXC|GEN063|DY < 10% (piso do aporte)
+EXC|GEN085|DY < 10% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN095|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN105|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-071|912.57|12055.34|0.4|0.4|9.0
+CAND|GEN004|Saneamento|56.72|10.12|60.17|0.402|1|2648.39|0.191
+CAND|GEN013|FIIs|71.51|7.83|22.72|0.461|0|1771.0|0.128
+ESP|0.0|912.57|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|veto DSS
+EXC|GEN013|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-072|20.37|18396.85|0.4|0.4|10.0
+CAND|GEN003|Bancos|19.44|10.11|15.69|0.683|0|3158.61|-
+CAND|GEN014|Energia|87.76|4.29|12.93|0.693|0|2166.32|-
+CAND|GEN024|FIIs|78.06|11.66|89.34|0.25|0|2216.01|-
+CAND|GEN034|Seguros|89.22|3.05|64.34|0.685|0|1472.18|-
+CAND|GEN045|Bancos|103.19|2.5|-0.03|0.53|0|3021.18|-
+CAND|GEN054|Energia|72.49|11.94|-0.59|0.965|0|2545.79|-
+CAND|GEN065|Energia|90.37|4.37|-29.73|0.359|0|2739.25|0.23
+CAND|GEN073|FIIs|107.68|12.75|-35.97|0.293|0|2371.05|-
+CAND|GEN083|Energia|81.08|12.27|83.5|0.541|0|3229.67|-
+ESP|0.0|20.37|0.0|0.0|-
+EXC|GEN014|DY < 10% (piso do aporte)
+EXC|GEN034|DY < 10% (piso do aporte)
+EXC|GEN045|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN054|acima do preco teto
+EXC|GEN065|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN073|acima do preco teto
+FIM
+CASO|gerado-073|4017.06|19229.96|0.4|0.5|9.0
+CAND|GEN005|Bancos|105.59|4.63|80.19|0.852|0|2364.87|-
+CAND|GEN015|FIIs|84.31|13.14|40.47|0.98|0|2366.46|-
+CAND|GEN025|Energia|40.56|11.34|63.09|0.667|0|3578.03|-
+CAND|GEN034|Saneamento|65.77|12.42|7.92|0.365|0|1100.09|0.068
+CAND|GEN045|Seguros|5.43|3.06|32.23|0.756|0|2917.39|-
+CAND|GEN053|Bancos|3.61|12.21|-2.59|0.929|0|2007.43|-
+CAND|GEN065|Bancos|64.33|8.14|-37.48|0.757|0|2615.98|0.215
+CAND|GEN073|FIIs|36.42|8.67|22.0|0.6|0|3521.26|-
+CAND|GEN085|Saneamento|17.88|8.68|-14.01|0.818|0|2616.49|-
+CAND|GEN093|Seguros|81.06|2.16|75.38|0.597|0|1376.51|0.304
+CAND|GEN104|Energia|30.32|6.95|7.33|0.888|0|422.67|-
+ESP|3972.97|44.09|12.28|487.88|-
+SUG|GEN015|FIIs|19|84.31|1601.89|0.7108|13.14|margem 40%, DY 13.1%, DSS 98%, peso atual 12%
+SUG|GEN025|Energia|39|40.56|1581.84|0.6502|11.34|margem 63%, DY 11.3%, DSS 67%, peso atual 19%
+SUG|GEN034|Saneamento|12|65.77|789.24|0.3314|12.42|margem 8%, DY 12.4%, DSS 36%, peso atual 6%
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN053|acima do preco teto
+EXC|GEN065|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN073|DY < 9% (piso do aporte)
+EXC|GEN085|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN093|DY < 9% (piso do aporte)
+EXC|GEN104|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-074|5766.43|16330.96|0.4|0.5|9.0
+CAND|GEN005|FIIs|88.87|6.33|44.65|0.956|0|2558.73|-
+CAND|GEN015|Bancos|27.3|2.71|50.97|0.45|0|719.13|0.318
+CAND|GEN023|Seguros|23.45|11.41|64.14|0.654|0|75.47|-
+CAND|GEN035|Bancos|110.7|8.22|-8.69|0.392|0|2569.02|-
+ESP|2298.1|3468.33|11.41|262.21|-
+SUG|GEN023|Seguros|98|23.45|2298.1|0.7282|11.41|margem 64%, DY 11.4%, DSS 65%, peso atual 0%
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN035|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-075|1864.86|24482.26|0.6|0.5|9.0
+CAND|GEN003|Seguros|8.91|2.57|63.93|0.367|0|1444.44|-
+CAND|GEN014|Bancos|85.91|6.06|-2.63|0.345|0|2291.49|-
+CAND|GEN023|Energia|81.27|9.35|88.05|0.298|0|3258.7|-
+CAND|GEN035|FIIs|63.32|10.02|34.84|0.987|0|2091.93|-
+CAND|GEN043|Seguros|48.72|0.06|18.33|0.801|0|3780.32|0.254
+CAND|GEN054|Bancos|99.11|2.57|-4.09|0.586|0|1464.31|-
+CAND|GEN063|Saneamento|42.26|3.32|30.33|0.435|0|80.97|-
+CAND|GEN075|FIIs|89.29|8.1|18.68|0.963|0|557.47|-
+CAND|GEN084|Seguros|65.4|13.21|43.38|0.48|0|2220.27|-
+CAND|GEN093|Seguros|85.05|3.97|52.64|0.255|0|3368.07|-
+CAND|GEN103|Energia|23.1|11.59|27.0|0.372|1|251.08|-
+CAND|GEN114|FIIs|84.04|4.2|55.48|0.387|0|970.97|-
+ESP|1854.01|10.85|10.83|200.79|-
+SUG|GEN035|FIIs|11|63.32|696.52|0.6596|10.02|margem 35%, DY 10.0%, DSS 99%, peso atual 9%
+SUG|GEN084|Seguros|9|65.4|588.6|0.6133|13.21|margem 43%, DY 13.2%, DSS 48%, peso atual 9%
+SUG|GEN023|Energia|7|81.27|568.89|0.6386|9.35|margem 88%, DY 9.3%, DSS 30%, peso atual 13%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN043|DY < 9% (piso do aporte)
+EXC|GEN054|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN075|DY < 9% (piso do aporte)
+EXC|GEN093|DY < 9% (piso do aporte)
+EXC|GEN103|veto DSS
+EXC|GEN114|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-076|4161.72|19088.2|0.4|0.5|7.5
+CAND|GEN004|Bancos|108.83|4.51|40.43|0.328|0|2892.17|-
+CAND|GEN014|FIIs|119.26|9.09|10.64|0.642|0|3127.11|-
+CAND|GEN023|Seguros|105.93|13.26|-2.82|0.509|1|3705.75|-
+CAND|GEN035|Saneamento|10.48|10.05|83.05|0.661|0|101.74|-
+CAND|GEN043|FIIs|35.43|10.47|66.15|0.488|0|1939.69|-
+CAND|GEN054|Energia|87.93|13.16|-6.18|0.636|0|677.8|-
+CAND|GEN063|Energia|38.57|10.09|20.8|0.48|0|109.8|-
+CAND|GEN074|Seguros|43.83|1.05|36.91|0.857|0|2659.99|-
+CAND|GEN085|Saneamento|64.11|1.4|79.4|0.211|0|3982.03|-
+CAND|GEN094|FIIs|36.1|0.01|-34.52|0.372|0|1842.56|-
+ESP|4157.72|4.0|10.0|415.77|-
+SUG|GEN035|Saneamento|139|10.48|1456.72|0.7458|10.05|margem 83%, DY 10.1%, DSS 66%, peso atual 1%
+SUG|GEN043|FIIs|31|35.43|1098.33|0.6022|10.47|margem 66%, DY 10.5%, DSS 49%, peso atual 10%
+SUG|GEN063|Energia|23|38.57|887.11|0.4831|10.09|margem 21%, DY 10.1%, DSS 48%, peso atual 1%
+SUG|GEN014|FIIs|6|119.26|715.56|0.3923|9.09|margem 11%, DY 9.1%, DSS 64%, peso atual 16%
+EXC|GEN004|DY < 7.5% (piso do aporte)
+EXC|GEN023|acima do preco teto;veto DSS
+EXC|GEN054|acima do preco teto
+EXC|GEN074|DY < 7.5% (piso do aporte)
+EXC|GEN085|DY < 7.5% (piso do aporte)
+EXC|GEN094|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-077|3460.89|11071.91|0.4|0.5|7.5
+CAND|GEN003|Bancos|80.18|3.95|56.86|0.819|1|2432.32|-
+CAND|GEN014|Saneamento|97.45|11.41|34.29|0.891|0|1017.86|0.168
+CAND|GEN023|FIIs|70.03|10.45|-38.21|0.871|0|1720.0|-
+CAND|GEN033|FIIs|52.66|9.31|34.93|0.539|0|2586.49|0.222
+CAND|GEN044|FIIs|48.71|13.38|19.74|0.355|0|3642.04|-
+CAND|GEN054|FIIs|17.38|7.63|-14.18|0.446|0|3086.6|-
+CAND|GEN065|Seguros|57.58|8.08|-22.65|0.302|0|1060.98|-
+CAND|GEN075|Bancos|5.89|13.29|-33.88|0.619|0|110.59|-
+ESP|3046.78|414.11|11.16|340.02|-
+SUG|GEN014|Saneamento|14|97.45|1364.3|0.571|11.41|margem 34%, DY 11.4%, DSS 89%, peso atual 9%
+SUG|GEN033|FIIs|19|52.66|1000.54|0.4122|9.31|margem 35%, DY 9.3%, DSS 54%, peso atual 23%
+SUG|GEN044|FIIs|14|48.71|681.94|0.383|13.38|margem 20%, DY 13.4%, DSS 36%, peso atual 33%
+EXC|GEN003|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN023|acima do preco teto
+EXC|GEN054|acima do preco teto
+EXC|GEN065|acima do preco teto
+EXC|GEN075|acima do preco teto
+FIM
+CASO|gerado-078|206.31|14436.11|0.4|0.5|6.0
+CAND|GEN005|Energia|40.64|13.29|3.27|0.756|0|3356.68|-
+CAND|GEN014|Saneamento|94.94|8.81|53.93|0.881|1|2415.49|-
+CAND|GEN024|Bancos|43.5|9.93|82.12|0.961|0|3579.0|0.151
+ESP|124.78|81.53|12.12|15.12|-
+SUG|GEN005|Energia|2|40.64|81.28|0.5557|13.29|margem 3%, DY 13.3%, DSS 76%, peso atual 23%
+SUG|GEN024|Bancos|1|43.5|43.5|0.6932|9.93|margem 82%, DY 9.9%, DSS 96%, peso atual 25%
+EXC|GEN014|veto DSS
+FIM
+CASO|gerado-079|659.73|74.25|0.4|0.5|10.0
+CAND|GEN005|Bancos|48.12|13.71|24.74|0.784|0|679.21|-
+CAND|GEN014|Seguros|21.51|7.75|-21.77|0.692|0|3070.28|-
+CAND|GEN025|Energia|59.0|12.94|-15.88|0.202|0|1387.7|-
+CAND|GEN033|Seguros|79.75|4.49|-10.15|0.249|0|889.06|-
+CAND|GEN044|FIIs|17.15|5.42|29.08|0.559|0|517.54|-
+CAND|GEN055|Bancos|29.04|10.36|-27.37|0.665|0|1081.82|-
+ESP|240.6|419.13|13.71|32.99|-
+SUG|GEN005|Bancos|5|48.12|240.6|0.5111|13.71|margem 25%, DY 13.7%, DSS 78%, peso atual 915%
+EXC|GEN014|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN025|acima do preco teto
+EXC|GEN033|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN044|DY < 10% (piso do aporte)
+EXC|GEN055|acima do preco teto
+FIM
+CASO|gerado-080|207.93|28197.67|0.4|0.5|7.5
+CAND|GEN005|Bancos|17.09|12.59|71.35|0.767|0|3102.02|-
+CAND|GEN014|Bancos|105.81|3.81|36.29|0.614|0|1261.54|-
+CAND|GEN024|FIIs|53.57|10.08|65.33|0.681|1|3405.89|-
+CAND|GEN034|FIIs|18.93|9.87|66.57|0.599|0|174.05|-
+CAND|GEN045|Bancos|82.73|10.7|69.9|0.282|0|1642.89|-
+ESP|144.08|63.85|11.16|16.08|-
+SUG|GEN034|FIIs|4|18.93|75.72|0.6972|9.87|margem 67%, DY 9.9%, DSS 60%, peso atual 1%
+SUG|GEN005|Bancos|4|17.09|68.36|0.763|12.59|margem 71%, DY 12.6%, DSS 77%, peso atual 11%
+EXC|GEN014|DY < 7.5% (piso do aporte)
+EXC|GEN024|veto DSS
+FIM
+CASO|gerado-081|2777.32|5885.61|0.4|0.5|9.0
+CAND|GEN005|FIIs|91.99|11.4|-25.59|0.311|0|1489.19|-
+CAND|GEN014|Seguros|53.37|3.06|0.47|0.267|0|1684.31|-
+CAND|GEN024|Saneamento|73.76|0.16|82.72|0.905|0|2807.06|-
+CAND|GEN034|Saneamento|80.26|13.24|57.74|0.538|0|356.55|-
+CAND|GEN043|Seguros|27.35|4.7|76.04|0.457|0|62.02|-
+ESP|1043.38|1733.94|13.24|138.14|-
+SUG|GEN034|Saneamento|13|80.26|1043.38|0.7073|13.24|margem 58%, DY 13.2%, DSS 54%, peso atual 6%
+EXC|GEN005|acima do preco teto
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN024|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-082|567.46|15177.01|0.4|0.5|9.0
+CAND|GEN003|Seguros|56.49|9.24|-36.21|0.227|0|1428.6|-
+CAND|GEN015|FIIs|47.53|3.88|10.26|0.278|0|2660.79|-
+CAND|GEN024|Seguros|108.86|10.21|12.38|0.339|0|2852.04|-
+CAND|GEN035|Seguros|113.53|13.52|73.09|0.455|0|1578.7|-
+CAND|GEN045|Energia|63.06|10.04|6.08|0.688|0|840.72|-
+CAND|GEN053|Energia|20.62|12.31|86.39|0.54|0|3145.91|-
+CAND|GEN064|Seguros|70.06|13.95|14.2|0.253|0|1289.79|0.394
+CAND|GEN073|FIIs|110.83|7.21|-38.55|0.584|0|858.39|0.227
+CAND|GEN085|Saneamento|98.33|13.64|-7.51|0.973|0|1075.87|0.379
+CAND|GEN095|FIIs|74.86|7.39|69.6|0.824|0|531.39|0.072
+CAND|GEN103|Bancos|41.68|8.43|-36.29|0.427|0|1028.6|-
+CAND|GEN113|Saneamento|35.88|9.33|-36.27|0.645|0|2154.28|0.297
+ESP|522.91|44.55|12.74|66.62|-
+SUG|GEN053|Energia|10|20.62|206.2|0.6425|12.31|margem 86%, DY 12.3%, DSS 54%, peso atual 21%
+SUG|GEN064|Seguros|2|70.06|140.12|0.4955|13.95|margem 14%, DY 13.9%, DSS 25%, peso atual 8%
+SUG|GEN035|Seguros|1|113.53|113.53|0.6429|13.52|margem 73%, DY 13.5%, DSS 46%, peso atual 10%
+SUG|GEN045|Energia|1|63.06|63.06|0.4329|10.04|margem 6%, DY 10.0%, DSS 69%, peso atual 6%
+EXC|GEN003|acima do preco teto
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN073|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN085|acima do preco teto
+EXC|GEN095|DY < 9% (piso do aporte)
+EXC|GEN103|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN113|acima do preco teto
+FIM
+CASO|gerado-083|2218.74|13284.69|0.4|0.5|9.0
+CAND|GEN004|FIIs|107.99|3.84|60.33|0.415|0|1604.41|-
+CAND|GEN013|Saneamento|3.83|8.65|3.54|0.767|0|1003.65|-
+CAND|GEN025|Seguros|11.14|6.8|85.54|0.223|0|3430.95|-
+CAND|GEN035|Energia|49.17|9.57|32.8|0.497|0|3500.78|-
+CAND|GEN044|Seguros|118.29|13.52|-11.93|0.858|0|2366.13|-
+CAND|GEN055|FIIs|71.63|7.37|21.3|0.354|0|2498.01|-
+CAND|GEN063|Bancos|54.18|4.84|-3.13|0.562|0|712.67|0.076
+CAND|GEN073|Saneamento|39.08|0.44|-0.56|0.653|0|2108.42|-
+CAND|GEN083|FIIs|3.18|2.96|44.51|0.658|0|3349.34|-
+ESP|885.06|1333.68|9.57|84.7|-
+SUG|GEN035|Energia|18|49.17|885.06|0.5485|9.57|margem 33%, DY 9.6%, DSS 50%, peso atual 26%
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN044|acima do preco teto
+EXC|GEN055|DY < 9% (piso do aporte)
+EXC|GEN063|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN073|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN083|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-084|1537.79|27927.56|0.4|0.5|7.5
+CAND|GEN003|FIIs|101.52|13.44|13.59|0.842|0|355.68|-
+CAND|GEN015|FIIs|66.73|8.69|49.97|0.862|0|3229.1|-
+CAND|GEN023|Energia|20.82|13.44|-31.25|0.501|0|3343.1|-
+CAND|GEN033|Seguros|34.69|7.06|89.88|0.267|1|880.95|-
+CAND|GEN044|Bancos|60.05|1.45|30.89|0.905|0|1833.64|-
+ESP|702.09|835.7|9.38|65.86|-
+SUG|GEN015|FIIs|9|66.73|600.57|0.6852|8.69|margem 50%, DY 8.7%, DSS 86%, peso atual 12%
+SUG|GEN003|FIIs|1|101.52|101.52|0.6321|13.44|margem 14%, DY 13.4%, DSS 84%, peso atual 1%
+EXC|GEN023|acima do preco teto
+EXC|GEN033|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN044|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-085|4910.3|16735.09|0.4|0.5|6.0
+CAND|GEN005|Saneamento|73.96|10.47|-23.21|0.413|0|2241.17|-
+CAND|GEN013|Bancos|45.87|1.33|-24.42|0.58|0|3580.56|-
+CAND|GEN024|Saneamento|68.16|2.41|-11.44|0.69|0|2884.35|-
+CAND|GEN035|Saneamento|16.65|4.23|48.87|0.478|0|2987.99|-
+CAND|GEN045|Saneamento|99.94|10.17|-26.8|0.573|0|1523.51|-
+CAND|GEN055|FIIs|69.92|0.13|-10.78|0.225|0|2087.64|-
+CAND|GEN063|FIIs|80.47|13.3|52.97|0.595|0|0.98|-
+CAND|GEN075|FIIs|72.86|3.75|3.35|0.402|0|2872.54|-
+CAND|GEN084|Energia|90.03|9.77|48.34|0.897|0|3207.04|-
+CAND|GEN095|FIIs|80.42|8.54|-6.51|0.634|0|1737.39|0.378
+CAND|GEN103|FIIs|39.36|1.68|-22.1|0.51|0|2306.73|-
+CAND|GEN114|Saneamento|51.34|0.77|43.73|0.383|0|3746.99|-
+ESP|3821.91|1088.39|11.55|441.43|-
+SUG|GEN063|FIIs|24|80.47|1931.28|0.7058|13.3|margem 53%, DY 13.3%, DSS 60%, peso atual 0%
+SUG|GEN084|Energia|21|90.03|1890.63|0.7063|9.77|margem 48%, DY 9.8%, DSS 90%, peso atual 19%
+EXC|GEN005|acima do preco teto
+EXC|GEN013|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN035|DY < 6% (piso do aporte)
+EXC|GEN045|acima do preco teto
+EXC|GEN055|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN075|DY < 6% (piso do aporte)
+EXC|GEN095|acima do preco teto
+EXC|GEN103|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN114|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-086|693.75|6775.45|0.25|0.5|10.0
+CAND|GEN004|Energia|101.62|5.09|79.27|0.851|0|1339.9|-
+CAND|GEN013|Saneamento|27.52|1.15|83.08|0.328|0|2385.42|-
+CAND|GEN025|Energia|85.07|8.07|-29.02|0.941|1|3911.16|-
+CAND|GEN034|FIIs|88.96|9.53|37.65|0.677|0|1533.33|-
+CAND|GEN043|Saneamento|22.65|8.49|74.7|0.575|0|2637.09|0.298
+CAND|GEN053|Bancos|92.54|7.25|87.63|0.339|0|3573.28|-
+CAND|GEN065|Seguros|106.98|0.6|-28.88|0.989|0|1968.08|-
+CAND|GEN073|FIIs|76.44|13.72|-1.26|0.959|0|3205.9|-
+ESP|0.0|693.75|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 10% (piso do aporte)
+EXC|GEN013|DY < 10% (piso do aporte)
+EXC|GEN025|DY < 10% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN034|DY < 10% (piso do aporte)
+EXC|GEN043|DY < 10% (piso do aporte)
+EXC|GEN053|DY < 10% (piso do aporte)
+EXC|GEN065|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN073|acima do preco teto
+FIM
+CASO|gerado-087|5774.55|27248.04|0.4|0.5|9.0
+CAND|GEN004|Bancos|29.77|9.92|53.25|0.612|0|870.57|-
+CAND|GEN013|Seguros|95.2|3.14|84.97|0.56|0|2454.37|-
+CAND|GEN024|Bancos|94.88|11.91|7.71|0.483|0|3824.96|0.179
+CAND|GEN033|Bancos|118.63|10.11|-19.06|0.908|0|1512.8|-
+CAND|GEN044|Seguros|44.4|4.14|47.12|0.282|0|324.46|-
+CAND|GEN055|Saneamento|79.67|13.81|0.01|0.451|0|2813.67|0.305
+CAND|GEN064|Energia|68.35|12.22|-6.53|0.245|0|3396.42|0.286
+CAND|GEN073|Saneamento|86.47|1.02|-13.26|0.397|0|3599.5|-
+CAND|GEN083|FIIs|95.05|2.65|31.5|0.413|1|2744.43|-
+CAND|GEN094|Energia|55.89|13.08|-27.86|0.503|0|592.66|0.109
+CAND|GEN103|Saneamento|74.24|12.12|-29.74|0.961|0|1038.81|-
+CAND|GEN115|Seguros|12.37|10.98|22.27|0.96|1|1665.64|0.191
+ESP|5092.33|682.22|11.85|603.44|-
+SUG|GEN004|Bancos|77|29.77|2292.29|0.6547|9.92|margem 53%, DY 9.9%, DSS 61%, peso atual 3%
+SUG|GEN055|Saneamento|28|79.67|2230.76|0.4438|13.81|margem 0%, DY 13.8%, DSS 45%, peso atual 10%
+SUG|GEN024|Bancos|6|94.88|569.28|0.3655|11.91|margem 8%, DY 11.9%, DSS 48%, peso atual 14%
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN033|acima do preco teto
+EXC|GEN044|DY < 9% (piso do aporte)
+EXC|GEN064|acima do preco teto
+EXC|GEN073|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN083|DY < 9% (piso do aporte);veto DSS
+EXC|GEN094|acima do preco teto
+EXC|GEN103|acima do preco teto
+EXC|GEN115|veto DSS
+FIM
+CASO|gerado-088|1407.28|10311.43|0.4|0.5|6.0
+CAND|GEN003|FIIs|94.74|1.21|80.64|0.272|0|3032.99|-
+CAND|GEN013|FIIs|99.87|3.08|35.07|0.397|0|452.83|-
+CAND|GEN025|Saneamento|112.09|3.97|-11.16|0.851|0|2664.5|-
+CAND|GEN035|Energia|83.48|3.48|4.38|0.225|1|3143.03|-
+CAND|GEN043|Seguros|113.11|11.51|16.96|0.826|0|932.9|-
+CAND|GEN054|Saneamento|37.28|5.55|61.54|0.575|0|2128.44|-
+ESP|452.44|954.84|11.51|52.08|-
+SUG|GEN043|Seguros|4|113.11|452.44|0.6077|11.51|margem 17%, DY 11.5%, DSS 83%, peso atual 9%
+EXC|GEN003|DY < 6% (piso do aporte)
+EXC|GEN013|DY < 6% (piso do aporte)
+EXC|GEN025|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN035|DY < 6% (piso do aporte);veto DSS
+EXC|GEN054|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-089|5184.25|11453.55|0.4|0.5|7.5
+CAND|GEN005|Saneamento|37.53|9.25|58.41|0.843|0|3833.38|-
+CAND|GEN014|Energia|30.84|1.08|-19.91|0.648|0|3263.15|-
+CAND|GEN024|Saneamento|78.58|1.0|64.98|0.252|0|1564.2|-
+CAND|GEN034|Energia|51.57|4.5|27.31|0.839|0|381.95|-
+ESP|2064.15|3120.1|9.25|190.93|-
+SUG|GEN005|Saneamento|55|37.53|2064.15|0.7194|9.25|margem 58%, DY 9.2%, DSS 84%, peso atual 33%
+EXC|GEN014|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 7.5% (piso do aporte)
+EXC|GEN034|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-090|3311.06|18381.28|0.4|0.5|7.5
+CAND|GEN005|Bancos|38.74|9.71|35.7|0.461|0|3996.31|-
+ESP|1317.16|1993.9|9.71|127.9|-
+SUG|GEN005|Bancos|34|38.74|1317.16|0.552|9.71|margem 36%, DY 9.7%, DSS 46%, peso atual 22%
+FIM
+CASO|gerado-091|1788.31|29078.52|0.4|0.5|9.0
+CAND|GEN003|Seguros|78.12|3.31|71.99|0.343|0|2908.32|0.324
+CAND|GEN014|Bancos|100.05|2.95|80.26|0.509|0|665.63|-
+CAND|GEN024|Saneamento|37.82|7.07|-29.8|0.208|0|1091.99|-
+CAND|GEN033|FIIs|19.35|1.67|86.68|0.689|0|1784.46|-
+CAND|GEN045|FIIs|74.41|2.48|32.2|0.828|0|3823.29|-
+CAND|GEN054|Bancos|118.21|9.2|-0.45|0.908|0|788.14|-
+CAND|GEN065|Energia|86.16|12.11|15.63|0.923|0|2972.74|-
+CAND|GEN073|Saneamento|81.07|13.07|32.29|0.601|0|0.99|-
+CAND|GEN083|Saneamento|52.07|13.11|5.81|0.924|0|2644.18|-
+CAND|GEN095|Saneamento|83.37|9.93|-19.55|0.95|0|1599.32|-
+CAND|GEN105|Energia|68.34|3.85|-38.05|0.348|0|3050.73|-
+ESP|1569.19|219.12|12.66|198.66|-
+SUG|GEN065|Energia|8|86.16|689.28|0.6028|12.11|margem 16%, DY 12.1%, DSS 92%, peso atual 10%
+SUG|GEN073|Saneamento|7|81.07|567.49|0.6311|13.07|margem 32%, DY 13.1%, DSS 60%, peso atual 0%
+SUG|GEN083|Saneamento|6|52.07|312.42|0.591|13.11|margem 6%, DY 13.1%, DSS 92%, peso atual 9%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN024|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN033|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN054|acima do preco teto
+EXC|GEN095|acima do preco teto
+EXC|GEN105|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-092|2291.32|20062.82|0.25|0.5|10.0
+CAND|GEN005|Energia|111.84|9.92|66.44|0.367|0|1825.72|0.185
+CAND|GEN013|FIIs|111.79|10.05|19.13|0.606|1|289.13|-
+CAND|GEN024|Bancos|76.7|0.38|12.33|0.417|0|1608.56|-
+CAND|GEN035|FIIs|106.06|13.14|-36.41|0.775|0|3177.45|-
+CAND|GEN044|Seguros|57.11|0.9|89.21|0.87|0|3951.5|0.311
+CAND|GEN053|Seguros|118.74|8.83|-25.92|0.316|0|44.56|-
+CAND|GEN064|FIIs|56.37|9.35|-15.3|0.345|0|372.0|0.185
+CAND|GEN075|FIIs|80.91|4.9|54.84|0.76|0|1729.94|-
+CAND|GEN085|Seguros|41.73|1.86|-18.17|0.7|1|1639.45|-
+ESP|0.0|2291.32|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 10% (piso do aporte)
+EXC|GEN013|veto DSS
+EXC|GEN024|DY < 10% (piso do aporte)
+EXC|GEN035|acima do preco teto
+EXC|GEN044|DY < 10% (piso do aporte)
+EXC|GEN053|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN064|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN075|DY < 10% (piso do aporte)
+EXC|GEN085|DY < 10% (piso do aporte);acima do preco teto;veto DSS
+FIM
+CASO|gerado-093|3894.21|26632.05|0.4|0.4|9.0
+CAND|GEN005|Bancos|79.65|6.88|-34.54|0.452|0|1212.46|-
+CAND|GEN015|FIIs|114.49|1.61|3.9|0.414|0|1159.75|0.397
+ESP|0.0|3894.21|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN015|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-094|5959.96|637.7|0.4|0.5|9.0
+CAND|GEN005|FIIs|33.38|8.48|84.1|0.935|0|1383.07|-
+CAND|GEN014|Seguros|33.89|13.27|45.65|0.838|0|2359.17|-
+CAND|GEN024|Saneamento|35.91|13.69|25.97|0.86|0|1831.27|-
+CAND|GEN035|Seguros|115.27|6.41|52.67|0.73|0|2678.13|-
+CAND|GEN044|Saneamento|109.19|2.2|82.86|0.624|0|2957.34|0.062
+CAND|GEN054|Energia|35.75|11.65|43.93|0.551|0|3206.33|-
+CAND|GEN063|Energia|11.72|7.24|23.7|0.99|0|930.11|-
+CAND|GEN074|Saneamento|17.75|3.85|33.24|0.371|1|1047.76|-
+CAND|GEN084|Bancos|27.86|1.89|13.47|0.373|0|2890.33|-
+CAND|GEN093|Saneamento|7.69|8.26|77.74|0.597|0|3188.33|0.15
+ESP|5931.51|28.45|12.92|766.35|-
+SUG|GEN014|Seguros|64|33.89|2168.96|0.5904|13.27|margem 46%, DY 13.3%, DSS 84%, peso atual 370%
+SUG|GEN024|Saneamento|55|35.91|1975.05|0.5341|13.69|margem 26%, DY 13.7%, DSS 86%, peso atual 287%
+SUG|GEN054|Energia|50|35.75|1787.5|0.4857|11.65|margem 44%, DY 11.7%, DSS 55%, peso atual 503%
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN044|DY < 9% (piso do aporte)
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN074|DY < 9% (piso do aporte);veto DSS
+EXC|GEN084|DY < 9% (piso do aporte)
+EXC|GEN093|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-095|2110.82|18159.89|0.6|0.8|9.0
+CAND|GEN005|Seguros|79.15|10.91|79.91|0.97|0|2267.9|-
+CAND|GEN014|Seguros|81.75|5.29|-7.69|0.244|0|3162.7|-
+CAND|GEN025|Seguros|79.51|11.68|59.38|0.411|0|3591.94|-
+CAND|GEN033|Energia|62.33|10.67|15.66|0.992|1|3965.42|-
+CAND|GEN043|Seguros|68.82|11.07|84.6|0.521|0|9.06|-
+CAND|GEN053|Saneamento|113.44|8.7|9.27|0.958|0|1096.61|-
+CAND|GEN064|Bancos|76.32|13.63|79.21|0.556|0|52.07|-
+CAND|GEN074|Seguros|57.93|13.14|9.11|0.871|0|663.74|-
+CAND|GEN085|Seguros|44.73|11.87|15.38|0.58|0|1021.02|-
+CAND|GEN093|Seguros|56.18|1.01|62.25|0.259|0|846.42|0.063
+ESP|2102.24|8.58|12.22|256.89|-
+SUG|GEN064|Bancos|8|76.32|610.56|0.7253|13.63|margem 79%, DY 13.6%, DSS 56%, peso atual 0%
+SUG|GEN005|Seguros|5|79.15|395.75|0.7249|10.91|margem 80%, DY 10.9%, DSS 97%, peso atual 12%
+SUG|GEN043|Seguros|5|68.82|344.1|0.6939|11.07|margem 85%, DY 11.1%, DSS 52%, peso atual 0%
+SUG|GEN074|Seguros|5|57.93|289.65|0.5337|13.14|margem 9%, DY 13.1%, DSS 87%, peso atual 4%
+SUG|GEN025|Seguros|3|79.51|238.53|0.5052|11.68|margem 59%, DY 11.7%, DSS 41%, peso atual 20%
+SUG|GEN085|Seguros|5|44.73|223.65|0.4519|11.87|margem 15%, DY 11.9%, DSS 58%, peso atual 6%
+EXC|GEN014|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN033|veto DSS
+EXC|GEN053|DY < 9% (piso do aporte)
+EXC|GEN093|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-096|3984.11|3882.2|0.25|0.5|9.0
+CAND|GEN004|Bancos|42.39|12.46|38.49|0.947|1|39.15|-
+CAND|GEN013|Bancos|107.32|1.96|17.33|0.721|0|2759.79|-
+CAND|GEN023|FIIs|106.15|10.61|32.49|0.957|0|3167.38|-
+CAND|GEN034|Bancos|109.07|8.16|-32.18|0.291|0|1353.95|-
+CAND|GEN043|Seguros|72.19|5.17|62.88|0.783|1|3565.15|0.06
+CAND|GEN053|FIIs|107.47|7.75|56.39|0.635|0|3341.44|-
+CAND|GEN064|Bancos|116.96|7.84|59.77|0.31|0|161.78|-
+CAND|GEN074|FIIs|11.65|11.77|78.65|0.937|0|790.63|-
+CAND|GEN083|Energia|90.15|10.01|2.65|0.69|0|2027.17|-
+ESP|2937.25|1046.86|10.8|317.22|-
+SUG|GEN083|Energia|11|90.15|991.65|0.3486|10.01|margem 3%, DY 10.0%, DSS 69%, peso atual 52%
+SUG|GEN074|FIIs|85|11.65|990.25|0.7705|11.77|margem 79%, DY 11.8%, DSS 94%, peso atual 20%
+SUG|GEN023|FIIs|9|106.15|955.35|0.5298|10.61|margem 32%, DY 10.6%, DSS 96%, peso atual 82%
+EXC|GEN004|veto DSS
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN034|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN043|DY < 9% (piso do aporte);veto DSS
+EXC|GEN053|DY < 9% (piso do aporte)
+EXC|GEN064|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-097|4806.32|13158.86|0.4|0.5|9.0
+CAND|GEN004|Seguros|26.02|10.25|11.68|0.655|0|2577.22|-
+CAND|GEN015|FIIs|80.57|3.14|58.51|0.888|0|744.81|0.382
+CAND|GEN025|Bancos|20.22|3.01|59.77|0.403|1|527.79|-
+ESP|1899.46|2906.86|10.25|194.69|-
+SUG|GEN004|Seguros|73|26.02|1899.46|0.5255|10.25|margem 12%, DY 10.2%, DSS 66%, peso atual 20%
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN025|DY < 9% (piso do aporte);veto DSS
+FIM
+CASO|gerado-098|3275.09|12027.7|0.4|0.5|9.0
+CAND|GEN005|Energia|54.82|8.84|-7.74|0.246|0|3014.23|0.093
+ESP|0.0|3275.09|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-099|2489.82|29777.34|0.4|0.5|7.5
+CAND|GEN003|Saneamento|90.86|2.43|82.77|0.225|0|3445.9|-
+CAND|GEN013|Energia|9.55|3.15|15.23|0.751|1|612.58|0.054
+CAND|GEN023|Seguros|58.12|10.25|80.86|0.237|0|677.34|0.235
+CAND|GEN035|FIIs|103.53|1.16|-3.27|0.632|1|638.56|0.325
+CAND|GEN045|Energia|64.99|4.55|-9.74|0.53|0|3852.39|-
+CAND|GEN054|FIIs|80.05|12.31|38.36|0.586|0|3700.01|-
+CAND|GEN063|Saneamento|61.99|7.49|69.26|0.365|0|289.3|-
+CAND|GEN075|Saneamento|51.11|8.02|-27.15|0.243|0|1887.62|-
+ESP|1948.64|541.18|11.27|219.61|-
+SUG|GEN023|Seguros|17|58.12|988.04|0.6192|10.25|margem 81%, DY 10.2%, DSS 24%, peso atual 2%
+SUG|GEN054|FIIs|12|80.05|960.6|0.6359|12.31|margem 38%, DY 12.3%, DSS 59%, peso atual 12%
+EXC|GEN003|DY < 7.5% (piso do aporte)
+EXC|GEN013|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN035|DY < 7.5% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN045|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 7.5% (piso do aporte)
+EXC|GEN075|acima do preco teto
+FIM
+CASO|gerado-100|5485.11|16477.34|0.4|0.5|6.0
+CAND|GEN005|Saneamento|27.43|9.56|-16.34|0.924|0|80.39|-
+CAND|GEN013|Energia|53.5|5.03|40.8|0.756|0|1439.99|-
+CAND|GEN023|Energia|81.81|7.75|2.6|0.919|0|3995.05|-
+CAND|GEN034|FIIs|57.0|13.24|31.15|0.843|0|3086.84|-
+CAND|GEN045|FIIs|34.39|9.74|-27.24|0.437|0|2333.86|-
+CAND|GEN055|Energia|102.9|3.76|6.68|0.617|0|337.93|0.099
+CAND|GEN064|Saneamento|95.97|4.57|-18.31|0.603|0|1069.93|-
+CAND|GEN074|FIIs|119.05|13.62|24.76|0.525|0|2724.22|-
+CAND|GEN083|Saneamento|52.03|2.4|70.2|0.467|0|397.31|-
+CAND|GEN094|FIIs|84.09|6.39|-34.03|0.558|0|1285.35|-
+CAND|GEN104|Bancos|60.71|7.53|-38.45|0.7|0|3660.92|-
+ESP|4831.31|653.8|10.87|525.16|-
+SUG|GEN023|Energia|26|81.81|2127.06|0.4135|7.75|margem 3%, DY 7.8%, DSS 92%, peso atual 24%
+SUG|GEN034|FIIs|37|57.0|2109.0|0.6134|13.24|margem 31%, DY 13.2%, DSS 84%, peso atual 19%
+SUG|GEN074|FIIs|5|119.05|595.25|0.5289|13.62|margem 25%, DY 13.6%, DSS 52%, peso atual 17%
+EXC|GEN005|acima do preco teto
+EXC|GEN013|DY < 6% (piso do aporte)
+EXC|GEN045|acima do preco teto
+EXC|GEN055|DY < 6% (piso do aporte)
+EXC|GEN064|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN083|DY < 6% (piso do aporte)
+EXC|GEN094|acima do preco teto
+EXC|GEN104|acima do preco teto
+FIM
+CASO|gerado-101|5427.66|8085.99|0.4|0.5|7.5
+CAND|GEN004|Seguros|47.85|3.22|75.39|0.352|0|199.53|-
+CAND|GEN013|Energia|66.04|3.7|3.49|0.686|0|1175.61|-
+CAND|GEN024|Bancos|104.63|13.89|73.74|0.82|0|1557.17|-
+CAND|GEN035|Saneamento|38.25|1.77|61.98|0.941|0|571.8|-
+CAND|GEN043|Energia|46.08|13.46|6.27|0.266|0|3454.91|-
+CAND|GEN053|FIIs|76.48|12.98|49.24|0.408|0|2759.66|-
+CAND|GEN064|Saneamento|112.0|1.68|32.3|0.359|1|1707.72|-
+CAND|GEN074|Energia|10.54|11.25|10.1|0.925|0|2556.68|-
+CAND|GEN083|FIIs|9.01|6.98|-17.95|0.606|0|2887.68|-
+CAND|GEN094|FIIs|64.17|7.8|2.65|0.275|0|3728.41|0.051
+ESP|5419.82|7.84|12.47|675.85|-
+SUG|GEN024|Bancos|16|104.63|1674.08|0.6983|13.89|margem 74%, DY 13.9%, DSS 82%, peso atual 19%
+SUG|GEN053|FIIs|17|76.48|1300.16|0.4907|12.98|margem 49%, DY 13.0%, DSS 41%, peso atual 34%
+SUG|GEN074|Energia|109|10.54|1148.86|0.4541|11.25|margem 10%, DY 11.2%, DSS 92%, peso atual 32%
+SUG|GEN043|Energia|17|46.08|783.36|0.3128|13.46|margem 6%, DY 13.5%, DSS 27%, peso atual 43%
+SUG|GEN094|FIIs|8|64.17|513.36|0.208|7.8|margem 3%, DY 7.8%, DSS 28%, peso atual 46%
+EXC|GEN004|DY < 7.5% (piso do aporte)
+EXC|GEN013|DY < 7.5% (piso do aporte)
+EXC|GEN035|DY < 7.5% (piso do aporte)
+EXC|GEN064|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN083|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-102|4291.17|15524.55|0.4|0.5|9.0
+CAND|GEN003|FIIs|20.46|7.12|-1.06|0.887|0|3976.57|-
+CAND|GEN013|Seguros|50.24|0.47|-12.9|0.509|1|586.07|0.269
+CAND|GEN025|FIIs|105.48|7.3|23.98|0.421|0|2046.36|-
+CAND|GEN034|Seguros|30.07|13.23|70.79|0.463|0|3480.11|-
+CAND|GEN044|FIIs|71.92|10.2|-18.92|0.823|0|2223.05|-
+CAND|GEN055|Energia|39.91|0.39|16.39|0.582|0|1471.67|-
+CAND|GEN063|Energia|51.08|9.3|-30.28|0.702|1|713.78|0.26
+CAND|GEN074|Seguros|86.78|7.35|66.07|0.413|0|813.81|-
+CAND|GEN085|Energia|23.82|9.95|84.04|0.578|0|1900.13|-
+ESP|3429.03|862.14|11.59|397.42|-
+SUG|GEN085|Energia|72|23.82|1715.04|0.7545|9.95|margem 84%, DY 9.9%, DSS 58%, peso atual 12%
+SUG|GEN034|Seguros|57|30.07|1713.99|0.7219|13.23|margem 71%, DY 13.2%, DSS 46%, peso atual 22%
+EXC|GEN003|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN044|acima do preco teto
+EXC|GEN055|DY < 9% (piso do aporte)
+EXC|GEN063|acima do preco teto;veto DSS
+EXC|GEN074|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-103|5978.14|24551.13|0.4|0.5|10.0
+CAND|GEN005|FIIs|54.05|13.77|10.35|0.865|0|548.0|-
+CAND|GEN014|Saneamento|98.93|11.25|78.85|0.274|0|1875.96|-
+CAND|GEN023|Bancos|20.06|8.89|14.69|0.527|0|2627.54|-
+CAND|GEN033|Energia|50.78|7.09|67.13|0.504|0|2027.69|-
+CAND|GEN045|Bancos|103.26|2.43|51.44|0.895|0|1389.49|-
+CAND|GEN055|Seguros|7.85|9.07|66.73|0.464|0|3702.01|0.206
+CAND|GEN065|FIIs|40.72|7.26|-19.92|0.423|0|3013.36|-
+CAND|GEN075|Energia|39.03|9.82|17.7|0.701|0|3720.37|0.131
+CAND|GEN084|Bancos|43.05|3.22|-7.98|0.242|0|1036.65|-
+CAND|GEN093|Energia|108.94|1.76|77.17|0.297|0|709.26|-
+CAND|GEN103|Bancos|47.52|3.66|43.91|0.599|0|569.69|-
+ESP|4752.52|1225.62|12.51|594.54|-
+SUG|GEN005|FIIs|44|54.05|2378.2|0.632|13.77|margem 10%, DY 13.8%, DSS 86%, peso atual 2%
+SUG|GEN014|Saneamento|24|98.93|2374.32|0.682|11.25|margem 79%, DY 11.2%, DSS 27%, peso atual 8%
+EXC|GEN023|DY < 10% (piso do aporte)
+EXC|GEN033|DY < 10% (piso do aporte)
+EXC|GEN045|DY < 10% (piso do aporte)
+EXC|GEN055|DY < 10% (piso do aporte)
+EXC|GEN065|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN075|DY < 10% (piso do aporte)
+EXC|GEN084|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN093|DY < 10% (piso do aporte)
+EXC|GEN103|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-104|282.1|7971.08|0.4|0.5|9.0
+CAND|GEN003|Seguros|84.61|13.6|10.03|0.908|0|533.95|-
+CAND|GEN013|FIIs|31.77|7.31|28.08|0.61|0|242.84|-
+CAND|GEN025|FIIs|57.51|12.0|9.92|0.557|0|142.45|-
+CAND|GEN034|Energia|10.86|3.66|32.56|0.307|0|2241.7|-
+CAND|GEN044|Saneamento|4.46|0.62|87.06|0.739|0|3956.87|-
+CAND|GEN053|Bancos|111.42|7.7|74.12|0.514|0|3663.31|0.238
+CAND|GEN064|Seguros|91.88|1.66|15.2|0.452|0|1484.78|-
+CAND|GEN073|FIIs|72.22|4.71|53.49|0.507|0|3465.19|-
+ESP|142.12|139.98|12.95|18.4|-
+SUG|GEN003|Seguros|1|84.61|84.61|0.6388|13.6|margem 10%, DY 13.6%, DSS 91%, peso atual 7%
+SUG|GEN025|FIIs|1|57.51|57.51|0.524|12.0|margem 10%, DY 12.0%, DSS 56%, peso atual 2%
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN034|DY < 9% (piso do aporte)
+EXC|GEN044|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte)
+EXC|GEN064|DY < 9% (piso do aporte)
+EXC|GEN073|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-105|3277.02|11748.28|0.6|0.4|7.5
+CAND|GEN004|Energia|75.7|7.14|89.39|0.361|0|3638.82|-
+CAND|GEN015|FIIs|82.82|1.76|10.32|0.673|0|1422.56|-
+CAND|GEN025|Energia|67.23|11.73|62.75|0.704|0|2584.86|0.216
+CAND|GEN035|FIIs|59.97|3.75|-38.33|0.571|0|1378.11|-
+CAND|GEN044|FIIs|23.94|10.23|65.26|0.285|0|2765.19|-
+CAND|GEN054|FIIs|11.26|13.76|77.59|0.758|0|1003.36|-
+ESP|2583.53|693.49|12.76|329.66|-
+SUG|GEN054|FIIs|116|11.26|1306.16|0.8144|13.76|margem 78%, DY 13.8%, DSS 76%, peso atual 9%
+SUG|GEN025|Energia|19|67.23|1277.37|0.5911|11.73|margem 63%, DY 11.7%, DSS 70%, peso atual 22%
+EXC|GEN004|DY < 7.5% (piso do aporte)
+EXC|GEN015|DY < 7.5% (piso do aporte)
+EXC|GEN035|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-106|3282.0|1527.55|0.4|0.5|10.0
+CAND|GEN004|Bancos|46.61|3.73|15.46|0.579|0|818.22|0.369
+CAND|GEN014|FIIs|112.7|1.94|33.93|0.835|0|1608.68|-
+CAND|GEN023|Saneamento|39.8|5.9|54.35|0.548|0|844.58|-
+CAND|GEN033|Energia|59.01|8.27|71.79|0.609|0|2916.18|-
+CAND|GEN044|FIIs|79.35|5.53|-39.04|0.466|0|458.96|0.377
+CAND|GEN054|FIIs|49.42|12.36|79.48|0.869|0|320.62|-
+ESP|1284.92|1997.08|12.36|158.82|-
+SUG|GEN054|FIIs|26|49.42|1284.92|0.8514|12.36|margem 79%, DY 12.4%, DSS 87%, peso atual 21%
+EXC|GEN004|DY < 10% (piso do aporte)
+EXC|GEN014|DY < 10% (piso do aporte)
+EXC|GEN023|DY < 10% (piso do aporte)
+EXC|GEN033|DY < 10% (piso do aporte)
+EXC|GEN044|DY < 10% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-107|1865.64|12597.15|0.4|0.5|9.0
+CAND|GEN004|Energia|79.76|13.46|69.46|0.66|0|93.47|-
+CAND|GEN015|Saneamento|99.24|6.62|16.5|0.996|0|205.1|-
+CAND|GEN025|Energia|31.08|12.45|-17.93|0.641|0|471.49|0.293
+ESP|717.84|1147.8|13.46|96.62|-
+SUG|GEN004|Energia|9|79.76|717.84|0.7824|13.46|margem 69%, DY 13.5%, DSS 66%, peso atual 1%
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN025|acima do preco teto
+FIM
+CASO|gerado-108|4688.25|13836.5|0.4|0.4|9.0
+CAND|GEN004|Seguros|83.17|12.72|42.86|0.992|0|2989.98|-
+CAND|GEN013|FIIs|118.2|5.66|-24.05|0.571|0|332.16|-
+CAND|GEN025|Saneamento|101.82|8.05|53.57|0.799|0|2942.76|-
+CAND|GEN033|Seguros|115.28|10.64|57.48|0.302|0|791.09|-
+CAND|GEN045|FIIs|63.3|5.89|23.99|0.814|0|656.7|-
+CAND|GEN053|Saneamento|99.87|6.42|17.93|0.901|1|1371.93|-
+ESP|1829.74|2858.51|12.72|232.74|-
+SUG|GEN004|Seguros|22|83.17|1829.74|0.752|12.72|margem 43%, DY 12.7%, DSS 99%, peso atual 22%
+EXC|GEN013|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte);veto DSS
+FIM
+CASO|gerado-109|3061.27|12637.0|0.4|0.5|6.0
+CAND|GEN003|Seguros|82.37|6.55|43.3|0.583|0|814.77|0.152
+CAND|GEN013|Seguros|117.75|9.65|-6.06|0.389|0|3658.22|-
+CAND|GEN023|Seguros|51.86|5.75|16.29|0.55|0|3580.15|-
+CAND|GEN035|Saneamento|119.5|9.7|16.64|0.266|0|1448.55|-
+CAND|GEN044|Seguros|41.6|0.37|56.28|0.598|0|562.44|-
+CAND|GEN055|Energia|81.62|12.6|43.76|0.229|0|1704.35|-
+CAND|GEN064|FIIs|89.34|3.52|-25.92|0.955|0|2782.78|-
+CAND|GEN075|FIIs|13.28|11.94|-1.08|0.214|1|386.68|-
+CAND|GEN084|Energia|72.35|2.46|55.82|0.355|0|1013.51|-
+ESP|3049.24|12.03|9.84|300.05|-
+SUG|GEN055|Energia|15|81.62|1224.3|0.5196|12.6|margem 44%, DY 12.6%, DSS 23%, peso atual 13%
+SUG|GEN003|Seguros|12|82.37|988.44|0.4502|6.55|margem 43%, DY 6.5%, DSS 58%, peso atual 6%
+SUG|GEN035|Saneamento|7|119.5|836.5|0.3958|9.7|margem 17%, DY 9.7%, DSS 27%, peso atual 11%
+EXC|GEN013|acima do preco teto
+EXC|GEN023|DY < 6% (piso do aporte)
+EXC|GEN044|DY < 6% (piso do aporte)
+EXC|GEN064|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN075|acima do preco teto;veto DSS
+EXC|GEN084|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-110|4198.28|23243.73|0.4|0.5|9.0
+CAND|GEN003|Energia|62.62|10.44|16.8|0.91|0|1562.19|-
+CAND|GEN013|FIIs|108.03|10.34|33.98|0.526|1|962.18|-
+CAND|GEN023|Saneamento|114.22|10.19|63.09|0.849|0|3968.07|0.207
+ESP|3227.2|971.08|10.32|333.05|-
+SUG|GEN003|Energia|26|62.62|1628.12|0.6103|10.44|margem 17%, DY 10.4%, DSS 91%, peso atual 7%
+SUG|GEN023|Saneamento|14|114.22|1599.08|0.621|10.19|margem 63%, DY 10.2%, DSS 85%, peso atual 17%
+EXC|GEN013|veto DSS
+FIM
+CASO|gerado-111|1607.22|13829.37|0.4|0.5|9.0
+CAND|GEN003|FIIs|13.05|5.25|30.5|0.768|0|2705.47|-
+CAND|GEN014|FIIs|86.89|11.43|5.82|0.432|0|1201.85|-
+CAND|GEN024|FIIs|56.67|4.49|35.98|0.42|0|1149.32|-
+CAND|GEN035|Seguros|102.58|12.32|-19.53|0.959|0|3015.91|0.322
+CAND|GEN044|Seguros|20.55|5.71|39.69|0.748|0|2375.59|-
+CAND|GEN053|Bancos|82.62|4.49|64.02|0.321|0|3437.47|-
+ESP|608.23|998.99|11.43|69.52|-
+SUG|GEN014|FIIs|7|86.89|608.23|0.4689|11.43|margem 6%, DY 11.4%, DSS 43%, peso atual 9%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN024|DY < 9% (piso do aporte)
+EXC|GEN035|acima do preco teto
+EXC|GEN044|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-112|1931.68|1920.15|0.4|0.5|9.0
+CAND|GEN005|FIIs|104.99|5.55|-20.63|0.973|0|2103.36|-
+CAND|GEN014|Seguros|41.65|0.34|69.15|0.894|0|3064.39|-
+CAND|GEN023|Bancos|102.79|11.49|45.31|0.321|0|966.88|-
+ESP|719.53|1212.15|11.49|82.67|-
+SUG|GEN023|Bancos|7|102.79|719.53|0.5803|11.49|margem 45%, DY 11.5%, DSS 32%, peso atual 50%
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN014|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-113|900.0|3527.33|0.4|0.5|10.0
+CAND|GEN004|Saneamento|93.37|5.03|-19.28|0.949|0|1626.02|-
+CAND|GEN015|Energia|16.06|1.72|12.73|0.908|0|2381.57|-
+CAND|GEN023|Seguros|99.36|9.95|68.02|0.732|1|1147.21|-
+CAND|GEN035|Seguros|101.35|3.44|68.03|0.562|0|187.79|-
+CAND|GEN044|Energia|31.34|13.04|-11.74|0.819|1|2341.15|-
+CAND|GEN053|Seguros|107.9|7.19|-22.94|0.552|0|2815.81|-
+CAND|GEN063|Seguros|79.27|12.75|-35.79|0.819|0|2360.37|-
+CAND|GEN073|Energia|48.41|5.96|25.69|0.987|0|2519.34|0.26
+CAND|GEN084|FIIs|53.67|1.42|28.62|0.654|0|345.23|-
+CAND|GEN095|Saneamento|15.83|0.44|31.17|0.416|0|64.33|-
+ESP|0.0|900.0|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN015|DY < 10% (piso do aporte)
+EXC|GEN023|DY < 10% (piso do aporte);veto DSS
+EXC|GEN035|DY < 10% (piso do aporte)
+EXC|GEN044|acima do preco teto;veto DSS
+EXC|GEN053|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN063|acima do preco teto
+EXC|GEN073|DY < 10% (piso do aporte)
+EXC|GEN084|DY < 10% (piso do aporte)
+EXC|GEN095|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-114|5372.84|16360.11|0.4|0.5|10.0
+CAND|GEN005|Bancos|103.43|7.73|4.09|0.521|0|3252.66|-
+CAND|GEN013|Bancos|30.04|7.11|13.55|0.488|0|2133.01|-
+CAND|GEN023|Energia|69.55|1.53|-24.29|0.777|0|743.04|0.214
+CAND|GEN034|FIIs|69.5|5.26|-31.09|0.934|1|600.54|-
+CAND|GEN044|Seguros|80.74|1.9|52.37|0.682|0|191.85|-
+CAND|GEN055|FIIs|9.32|3.51|-31.0|0.25|1|731.53|-
+CAND|GEN064|Saneamento|114.52|13.98|2.2|0.376|0|1721.61|-
+CAND|GEN075|Bancos|8.24|4.49|2.91|0.373|0|3345.45|0.257
+ESP|2061.36|3311.48|13.98|288.18|-
+SUG|GEN064|Saneamento|18|114.52|2061.36|0.4847|13.98|margem 2%, DY 14.0%, DSS 38%, peso atual 11%
+EXC|GEN005|DY < 10% (piso do aporte)
+EXC|GEN013|DY < 10% (piso do aporte)
+EXC|GEN023|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN034|DY < 10% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN044|DY < 10% (piso do aporte)
+EXC|GEN055|DY < 10% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN075|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-115|2390.97|19275.71|0.25|0.5|9.0
+CAND|GEN004|Bancos|6.61|1.2|63.22|0.831|1|3331.63|-
+CAND|GEN014|Energia|66.33|6.83|61.77|0.409|0|2157.7|0.143
+ESP|0.0|2390.97|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 9% (piso do aporte);veto DSS
+EXC|GEN014|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-116|1591.88|28246.44|0.4|0.5|9.0
+CAND|GEN004|Saneamento|119.77|6.83|42.39|0.231|0|1746.78|-
+CAND|GEN013|Seguros|99.73|7.81|-0.12|0.249|0|1622.51|-
+CAND|GEN023|Saneamento|83.14|5.79|-2.59|0.659|0|3136.79|-
+ESP|0.0|1591.88|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN013|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN023|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-117|4042.81|28804.44|0.25|0.4|7.5
+CAND|GEN004|Bancos|12.51|13.88|-13.64|0.48|0|83.55|-
+CAND|GEN014|Saneamento|61.66|1.95|87.14|0.49|0|881.39|0.306
+ESP|0.0|4042.81|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|acima do preco teto
+EXC|GEN014|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-118|3158.92|3797.12|0.4|0.5|6.0
+CAND|GEN004|Seguros|37.79|2.37|-10.56|0.57|0|805.0|-
+CAND|GEN015|Seguros|118.25|3.09|-36.1|0.44|0|731.46|-
+CAND|GEN023|Saneamento|76.97|0.66|90.0|0.903|0|514.85|0.229
+CAND|GEN034|Bancos|47.5|8.52|82.6|0.921|1|3282.96|-
+ESP|0.0|3158.92|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN015|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN023|DY < 6% (piso do aporte)
+EXC|GEN034|veto DSS
+FIM
+CASO|gerado-119|4398.15|26176.0|0.4|0.5|10.0
+CAND|GEN005|Bancos|65.6|4.54|17.46|0.341|0|1796.56|0.243
+CAND|GEN013|Seguros|49.32|6.86|40.4|0.429|0|2610.92|-
+CAND|GEN025|FIIs|57.3|7.98|59.62|0.936|0|2459.12|-
+CAND|GEN033|Energia|12.25|4.72|84.77|0.706|0|401.13|-
+CAND|GEN045|Seguros|110.62|1.79|-9.69|0.3|0|1594.1|-
+CAND|GEN054|Seguros|17.5|0.47|27.4|0.893|0|2399.47|-
+CAND|GEN065|Seguros|10.17|6.19|-5.11|0.794|0|1079.34|0.064
+CAND|GEN074|FIIs|91.19|3.44|64.99|0.389|1|1458.06|-
+CAND|GEN084|Bancos|102.98|8.48|22.86|0.233|0|3492.61|0.137
+CAND|GEN094|FIIs|23.97|1.55|84.25|0.501|0|1376.21|-
+ESP|0.0|4398.15|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 10% (piso do aporte)
+EXC|GEN013|DY < 10% (piso do aporte)
+EXC|GEN025|DY < 10% (piso do aporte)
+EXC|GEN033|DY < 10% (piso do aporte)
+EXC|GEN045|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN054|DY < 10% (piso do aporte)
+EXC|GEN065|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN074|DY < 10% (piso do aporte);veto DSS
+EXC|GEN084|DY < 10% (piso do aporte)
+EXC|GEN094|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-120|1109.49|18483.22|0.4|0.5|6.0
+CAND|GEN005|Seguros|99.35|12.84|-18.35|0.544|0|2444.31|0.214
+CAND|GEN014|Seguros|34.94|1.89|-23.98|0.708|0|3787.34|-
+CAND|GEN023|FIIs|87.34|11.47|0.75|0.95|0|2983.86|-
+CAND|GEN035|Saneamento|13.84|11.4|27.79|0.909|0|634.18|-
+CAND|GEN043|Saneamento|78.95|11.75|3.66|0.773|0|3410.13|-
+ESP|958.53|150.96|11.46|109.85|-
+SUG|GEN035|Saneamento|32|13.84|442.88|0.664|11.4|margem 28%, DY 11.4%, DSS 91%, peso atual 3%
+SUG|GEN023|FIIs|5|87.34|436.7|0.5172|11.47|margem 1%, DY 11.5%, DSS 95%, peso atual 16%
+SUG|GEN043|Saneamento|1|78.95|78.95|0.4763|11.75|margem 4%, DY 11.8%, DSS 77%, peso atual 18%
+EXC|GEN005|acima do preco teto
+EXC|GEN014|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-121|2036.44|24988.14|0.4|0.5|9.0
+CAND|GEN003|Saneamento|107.69|4.31|32.35|0.251|0|3030.11|-
+ESP|0.0|2036.44|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-122|198.23|2391.36|0.4|0.5|9.0
+CAND|GEN003|Bancos|17.81|3.38|16.21|0.251|0|1174.58|-
+CAND|GEN015|FIIs|61.94|12.35|71.85|0.406|0|1504.57|-
+CAND|GEN023|Seguros|67.37|7.67|9.16|0.379|0|651.91|-
+CAND|GEN033|Seguros|54.25|10.68|4.38|0.577|0|3611.8|-
+CAND|GEN043|Bancos|21.68|1.55|-14.86|0.905|1|3676.97|-
+CAND|GEN053|Energia|65.85|5.77|-15.16|0.528|0|3978.23|-
+CAND|GEN063|Saneamento|43.16|11.97|18.04|0.873|0|3542.86|0.184
+CAND|GEN075|Energia|73.75|10.07|35.87|0.764|0|1015.64|0.263
+CAND|GEN083|Saneamento|65.72|13.41|46.11|0.467|0|2331.68|-
+ESP|181.91|16.32|12.23|22.25|-
+SUG|GEN083|Saneamento|1|65.72|65.72|0.5016|13.41|margem 46%, DY 13.4%, DSS 47%, peso atual 98%
+SUG|GEN015|FIIs|1|61.94|61.94|0.5588|12.35|margem 72%, DY 12.3%, DSS 41%, peso atual 63%
+SUG|GEN033|Seguros|1|54.25|54.25|0.3376|10.68|margem 4%, DY 10.7%, DSS 58%, peso atual 151%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN023|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN053|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-123|4222.02|372.84|0.4|0.5|10.0
+CAND|GEN005|FIIs|92.55|13.29|-22.2|0.932|1|3797.03|-
+CAND|GEN013|Seguros|35.05|13.34|-0.08|0.685|0|1416.91|-
+CAND|GEN023|Seguros|30.07|6.74|69.32|0.986|0|151.04|-
+CAND|GEN033|Energia|16.67|12.05|-12.81|0.829|0|162.79|-
+ESP|0.0|4222.02|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|acima do preco teto;veto DSS
+EXC|GEN013|acima do preco teto
+EXC|GEN023|DY < 10% (piso do aporte)
+EXC|GEN033|acima do preco teto
+FIM
+CASO|gerado-124|2872.64|22525.43|0.4|0.5|6.0
+CAND|GEN005|Saneamento|29.43|4.59|-36.54|0.362|0|2992.82|-
+CAND|GEN013|FIIs|7.1|13.31|-9.06|0.809|0|928.89|-
+CAND|GEN025|FIIs|53.08|13.64|-2.24|0.746|1|3889.06|-
+CAND|GEN033|Seguros|65.92|0.86|-13.73|0.973|0|2013.27|-
+CAND|GEN044|Saneamento|20.11|1.07|43.54|0.421|0|1006.65|-
+CAND|GEN054|Energia|39.83|6.01|3.72|0.786|0|870.36|-
+CAND|GEN065|FIIs|114.7|10.13|74.18|0.999|0|1282.36|-
+CAND|GEN073|Energia|32.19|5.71|-16.04|0.281|0|1274.05|-
+CAND|GEN085|FIIs|16.55|4.84|-12.81|0.409|0|1207.47|-
+ESP|2262.24|610.4|8.1|183.24|-
+SUG|GEN065|FIIs|10|114.7|1147.0|0.8282|10.13|margem 74%, DY 10.1%, DSS 100%, peso atual 6%
+SUG|GEN054|Energia|28|39.83|1115.24|0.4597|6.01|margem 4%, DY 6.0%, DSS 79%, peso atual 4%
+EXC|GEN005|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN013|acima do preco teto
+EXC|GEN025|acima do preco teto;veto DSS
+EXC|GEN033|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN044|DY < 6% (piso do aporte)
+EXC|GEN073|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN085|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-125|5888.33|19752.24|0.4|0.5|6.0
+CAND|GEN005|FIIs|67.31|5.23|3.37|0.997|1|608.96|-
+CAND|GEN014|Seguros|57.37|6.52|78.35|0.795|0|2260.73|-
+CAND|GEN023|FIIs|114.1|0.15|58.68|0.384|0|952.6|-
+ESP|2352.17|3536.16|6.52|153.36|-
+SUG|GEN014|Seguros|41|57.37|2352.17|0.7316|6.52|margem 78%, DY 6.5%, DSS 80%, peso atual 11%
+EXC|GEN005|DY < 6% (piso do aporte);veto DSS
+EXC|GEN023|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-126|4288.49|8524.86|0.4|0.5|7.5
+CAND|GEN003|Saneamento|5.14|0.59|62.45|0.247|0|3711.25|0.118
+CAND|GEN014|Bancos|37.44|6.04|33.45|0.315|0|810.48|-
+CAND|GEN024|Bancos|65.06|9.38|-23.15|0.367|0|3599.76|-
+CAND|GEN034|Bancos|80.28|1.75|71.02|0.735|0|3983.72|-
+CAND|GEN043|FIIs|38.31|7.24|69.97|0.375|0|3829.34|-
+CAND|GEN053|Saneamento|21.73|11.55|78.11|0.245|0|3803.3|-
+CAND|GEN064|Bancos|69.78|7.15|46.84|0.993|0|47.48|-
+ESP|1694.94|2593.55|11.55|195.77|-
+SUG|GEN053|Saneamento|78|21.73|1694.94|0.6771|11.55|margem 78%, DY 11.6%, DSS 24%, peso atual 45%
+EXC|GEN003|DY < 7.5% (piso do aporte)
+EXC|GEN014|DY < 7.5% (piso do aporte)
+EXC|GEN024|acima do preco teto
+EXC|GEN034|DY < 7.5% (piso do aporte)
+EXC|GEN043|DY < 7.5% (piso do aporte)
+EXC|GEN064|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-127|2781.73|6605.25|0.4|0.5|7.5
+CAND|GEN004|Bancos|43.31|1.98|20.44|0.866|0|1264.31|0.323
+CAND|GEN015|Energia|11.69|10.84|-34.82|0.786|0|2909.47|-
+CAND|GEN025|Seguros|13.24|11.95|-23.71|0.411|0|1353.64|0.225
+CAND|GEN035|Energia|28.49|5.0|-1.5|0.671|0|2204.35|-
+CAND|GEN044|Bancos|5.36|1.16|13.23|0.624|0|1485.85|-
+CAND|GEN053|Bancos|50.63|13.53|81.35|0.87|0|2254.66|0.139
+ESP|1063.23|1718.5|13.53|143.86|-
+SUG|GEN053|Bancos|21|50.63|1063.23|0.7277|13.53|margem 81%, DY 13.5%, DSS 87%, peso atual 34%
+EXC|GEN004|DY < 7.5% (piso do aporte)
+EXC|GEN015|acima do preco teto
+EXC|GEN025|acima do preco teto
+EXC|GEN035|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN044|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-128|568.92|4024.32|0.4|0.5|9.0
+CAND|GEN005|Energia|19.89|2.73|-30.75|0.306|0|3030.82|0.244
+CAND|GEN013|Seguros|42.0|7.56|10.21|0.234|0|3927.04|-
+CAND|GEN023|Saneamento|59.18|1.25|59.28|0.384|0|252.15|-
+CAND|GEN035|Energia|90.58|0.02|54.35|0.755|0|2264.74|-
+CAND|GEN044|Energia|18.37|12.69|89.82|0.571|0|2098.84|-
+CAND|GEN055|Bancos|12.21|9.59|85.18|0.836|0|2269.88|-
+CAND|GEN063|Seguros|14.76|6.73|-32.64|0.367|0|2155.43|0.346
+ESP|440.22|128.7|11.14|49.04|-
+SUG|GEN044|Energia|12|18.37|220.44|0.6686|12.69|margem 90%, DY 12.7%, DSS 57%, peso atual 52%
+SUG|GEN055|Bancos|18|12.21|219.78|0.667|9.59|margem 85%, DY 9.6%, DSS 84%, peso atual 56%
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN023|DY < 9% (piso do aporte)
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN063|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-129|3671.53|8083.61|0.4|0.5|9.0
+CAND|GEN005|Bancos|16.62|11.15|22.41|0.572|0|1966.75|-
+CAND|GEN014|Seguros|10.32|6.19|16.9|0.284|1|2742.41|0.052
+CAND|GEN023|Energia|83.49|11.07|-5.36|0.996|0|2014.03|-
+CAND|GEN035|Bancos|117.14|2.84|32.97|0.489|0|1009.69|-
+CAND|GEN043|FIIs|26.52|4.67|-15.78|0.909|0|1638.58|-
+CAND|GEN054|Seguros|61.64|0.68|-2.16|0.568|0|51.65|0.26
+CAND|GEN063|Seguros|79.71|2.54|64.91|0.958|0|1506.42|-
+CAND|GEN074|Bancos|14.81|5.33|87.83|0.809|0|821.95|-
+CAND|GEN084|FIIs|82.14|4.36|70.37|0.968|0|3523.14|-
+CAND|GEN095|Bancos|74.75|10.32|71.23|0.552|1|634.06|-
+ESP|1462.56|2208.97|11.15|163.08|-
+SUG|GEN005|Bancos|88|16.62|1462.56|0.5573|11.15|margem 22%, DY 11.2%, DSS 57%, peso atual 24%
+EXC|GEN014|DY < 9% (piso do aporte);veto DSS
+EXC|GEN023|acima do preco teto
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN054|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN074|DY < 9% (piso do aporte)
+EXC|GEN084|DY < 9% (piso do aporte)
+EXC|GEN095|veto DSS
+FIM
+CASO|gerado-130|5993.04|28853.05|0.4|0.5|7.5
+CAND|GEN003|Seguros|92.64|3.98|32.29|0.507|0|3186.61|-
+CAND|GEN014|Seguros|17.73|1.89|38.1|0.921|0|1801.59|-
+CAND|GEN024|Energia|54.98|13.08|4.72|0.63|0|2811.99|-
+CAND|GEN035|Saneamento|87.64|1.75|-38.28|0.908|0|257.39|-
+ESP|2364.14|3628.9|13.08|309.23|-
+SUG|GEN024|Energia|43|54.98|2364.14|0.542|13.08|margem 5%, DY 13.1%, DSS 63%, peso atual 10%
+EXC|GEN003|DY < 7.5% (piso do aporte)
+EXC|GEN014|DY < 7.5% (piso do aporte)
+EXC|GEN035|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-131|1045.52|23656.73|0.4|0.5|9.0
+CAND|GEN003|FIIs|104.93|8.59|-34.38|0.653|0|3009.15|-
+CAND|GEN013|FIIs|31.75|8.86|25.82|0.241|0|619.91|-
+CAND|GEN024|Bancos|5.09|2.58|-19.95|0.347|0|172.26|0.373
+CAND|GEN033|Energia|69.85|10.83|-2.96|0.259|0|720.67|-
+CAND|GEN045|FIIs|24.7|0.27|-29.62|0.894|1|5.89|-
+CAND|GEN053|Energia|7.81|5.16|-28.16|0.444|0|742.88|0.257
+ESP|0.0|1045.52|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN024|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN033|acima do preco teto
+EXC|GEN045|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN053|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-132|1532.82|17303.35|0.4|0.5|6.0
+CAND|GEN005|FIIs|110.01|1.46|48.56|0.828|0|2282.96|-
+ESP|0.0|1532.82|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-133|864.3|13956.98|0.4|0.8|6.0
+CAND|GEN003|FIIs|89.67|7.54|41.18|0.741|0|2316.19|-
+CAND|GEN014|Energia|70.3|2.07|59.31|0.645|0|480.88|-
+CAND|GEN025|Seguros|119.9|2.61|80.69|0.367|0|85.72|0.377
+CAND|GEN035|Saneamento|18.99|3.69|75.7|0.269|0|3868.83|-
+CAND|GEN044|Energia|23.19|11.5|62.19|0.598|0|3054.25|-
+CAND|GEN054|Saneamento|27.93|1.57|44.59|0.242|0|1835.05|-
+ESP|593.67|270.63|9.71|57.65|-
+SUG|GEN044|Energia|14|23.19|324.66|0.6994|11.5|margem 62%, DY 11.5%, DSS 60%, peso atual 22%
+SUG|GEN003|FIIs|3|89.67|269.01|0.605|7.54|margem 41%, DY 7.5%, DSS 74%, peso atual 17%
+EXC|GEN014|DY < 6% (piso do aporte)
+EXC|GEN025|DY < 6% (piso do aporte)
+EXC|GEN035|DY < 6% (piso do aporte)
+EXC|GEN054|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-134|5160.89|23218.37|0.4|0.5|6.0
+CAND|GEN004|Bancos|33.82|11.95|35.29|0.548|0|3592.44|-
+CAND|GEN013|FIIs|48.82|10.15|1.55|0.902|0|2043.55|-
+CAND|GEN023|FIIs|94.68|9.86|22.67|0.875|0|2807.39|-
+CAND|GEN033|Seguros|85.34|11.1|83.26|0.573|0|3793.79|-
+CAND|GEN045|Bancos|106.36|3.39|28.43|0.451|0|149.32|-
+CAND|GEN054|FIIs|66.72|9.33|-22.77|0.466|0|3759.74|-
+CAND|GEN063|Bancos|84.48|11.61|39.6|0.474|0|2232.05|-
+ESP|5152.58|8.31|10.96|564.72|-
+SUG|GEN033|Seguros|17|85.34|1450.78|0.638|11.1|margem 83%, DY 11.1%, DSS 57%, peso atual 16%
+SUG|GEN004|Bancos|28|33.82|946.96|0.4823|11.95|margem 35%, DY 11.9%, DSS 55%, peso atual 15%
+SUG|GEN023|FIIs|10|94.68|946.8|0.502|9.86|margem 23%, DY 9.9%, DSS 88%, peso atual 12%
+SUG|GEN063|Bancos|11|84.48|929.28|0.5025|11.61|margem 40%, DY 11.6%, DSS 47%, peso atual 10%
+SUG|GEN013|FIIs|18|48.82|878.76|0.4561|10.15|margem 2%, DY 10.2%, DSS 90%, peso atual 9%
+EXC|GEN045|DY < 6% (piso do aporte)
+EXC|GEN054|acima do preco teto
+FIM
+CASO|gerado-135|715.42|9373.04|0.6|0.5|9.0
+CAND|GEN005|Energia|96.2|4.2|-23.59|0.411|0|3434.08|0.221
+CAND|GEN014|FIIs|114.76|5.09|5.99|0.988|0|2371.25|-
+CAND|GEN023|Saneamento|99.06|11.87|-20.25|0.37|0|3918.3|-
+CAND|GEN035|Saneamento|40.07|9.71|25.94|0.452|0|2620.58|0.347
+CAND|GEN043|Energia|18.55|8.62|26.86|0.954|1|1972.2|-
+CAND|GEN054|Seguros|21.07|7.35|-30.96|0.82|1|986.52|-
+ESP|320.56|394.86|9.71|31.13|-
+SUG|GEN035|Saneamento|8|40.07|320.56|0.3993|9.71|margem 26%, DY 9.7%, DSS 45%, peso atual 28%
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN023|acima do preco teto
+EXC|GEN043|DY < 9% (piso do aporte);veto DSS
+EXC|GEN054|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+FIM
+CASO|gerado-136|4343.41|24912.11|0.4|0.5|6.0
+CAND|GEN005|FIIs|116.12|1.45|19.96|0.768|0|367.96|-
+CAND|GEN013|FIIs|116.97|5.62|37.53|0.356|0|2711.63|-
+CAND|GEN024|Seguros|50.17|3.02|-34.95|0.678|0|3212.98|-
+CAND|GEN034|Saneamento|101.02|8.72|-34.9|0.638|0|2817.98|-
+CAND|GEN045|Seguros|27.55|3.66|-24.71|0.497|0|3225.82|-
+CAND|GEN054|Seguros|6.36|13.32|20.94|0.915|1|3832.32|-
+CAND|GEN063|Saneamento|19.74|13.42|82.0|0.71|0|103.65|-
+CAND|GEN073|Bancos|119.26|8.84|-18.01|0.721|0|3045.02|-
+CAND|GEN083|Seguros|58.76|5.41|-29.73|0.766|0|2476.15|-
+CAND|GEN093|FIIs|9.24|7.89|9.69|0.855|1|2308.91|-
+CAND|GEN105|Saneamento|52.3|6.77|43.67|0.917|0|3442.02|-
+CAND|GEN114|Saneamento|43.95|10.51|46.68|0.989|0|3874.99|-
+ESP|2156.88|2186.53|12.83|276.73|-
+SUG|GEN063|Saneamento|87|19.74|1717.38|0.8382|13.42|margem 82%, DY 13.4%, DSS 71%, peso atual 0%
+SUG|GEN114|Saneamento|10|43.95|439.5|0.6747|10.51|margem 47%, DY 10.5%, DSS 99%, peso atual 16%
+EXC|GEN005|DY < 6% (piso do aporte)
+EXC|GEN013|DY < 6% (piso do aporte)
+EXC|GEN024|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN034|acima do preco teto
+EXC|GEN045|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN054|veto DSS
+EXC|GEN073|acima do preco teto
+EXC|GEN083|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN093|veto DSS
+FIM
+CASO|gerado-137|3927.4|5819.85|0.4|0.5|7.5
+CAND|GEN004|Seguros|44.57|9.4|-7.91|0.816|0|2384.89|-
+CAND|GEN013|Saneamento|115.86|7.65|67.23|0.467|0|2038.55|0.199
+CAND|GEN025|Saneamento|90.65|1.1|4.18|0.467|1|2026.77|0.098
+CAND|GEN033|Seguros|32.22|6.03|9.44|0.721|0|2532.97|-
+CAND|GEN044|Energia|64.7|2.54|55.85|0.933|0|1796.55|-
+CAND|GEN053|Bancos|38.28|6.23|-21.84|0.842|0|420.91|-
+CAND|GEN065|Energia|46.96|8.73|6.52|0.441|0|2066.96|-
+CAND|GEN074|Bancos|80.96|5.47|80.97|0.395|0|2892.37|-
+CAND|GEN085|Energia|100.07|5.37|-9.29|0.429|0|1093.55|-
+CAND|GEN094|Bancos|4.41|11.39|-21.88|0.418|0|322.13|0.308
+CAND|GEN105|FIIs|82.66|11.59|0.34|0.682|1|472.57|-
+ESP|3055.86|871.54|8.2|250.58|-
+SUG|GEN065|Energia|33|46.96|1549.68|0.351|8.73|margem 7%, DY 8.7%, DSS 44%, peso atual 36%
+SUG|GEN013|Saneamento|13|115.86|1506.18|0.4796|7.65|margem 67%, DY 7.7%, DSS 47%, peso atual 35%
+EXC|GEN004|acima do preco teto
+EXC|GEN025|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN033|DY < 7.5% (piso do aporte)
+EXC|GEN044|DY < 7.5% (piso do aporte)
+EXC|GEN053|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN074|DY < 7.5% (piso do aporte)
+EXC|GEN085|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN094|acima do preco teto
+EXC|GEN105|veto DSS
+FIM
+CASO|gerado-138|2000.51|23689.03|0.25|0.8|10.0
+CAND|GEN005|Seguros|93.13|4.92|65.85|0.98|0|1925.92|-
+CAND|GEN014|Energia|46.71|10.8|66.49|0.782|0|1768.66|-
+CAND|GEN025|Energia|84.59|6.46|11.03|0.916|0|1168.4|-
+CAND|GEN034|Seguros|26.03|6.99|-8.32|0.351|0|3941.76|-
+CAND|GEN044|Bancos|34.75|10.4|-24.64|0.866|0|1690.38|-
+CAND|GEN054|FIIs|64.15|4.81|88.6|0.568|0|2906.96|0.137
+CAND|GEN064|Energia|11.27|0.51|-28.58|0.593|0|143.8|-
+ESP|467.1|1533.41|10.8|50.45|-
+SUG|GEN014|Energia|10|46.71|467.1|0.7582|10.8|margem 66%, DY 10.8%, DSS 78%, peso atual 7%
+EXC|GEN005|DY < 10% (piso do aporte)
+EXC|GEN025|DY < 10% (piso do aporte)
+EXC|GEN034|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN044|acima do preco teto
+EXC|GEN054|DY < 10% (piso do aporte)
+EXC|GEN064|DY < 10% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-139|5881.29|9460.34|0.4|0.5|9.0
+CAND|GEN004|Saneamento|5.81|4.28|-20.44|0.839|0|2369.57|-
+CAND|GEN013|Saneamento|12.86|4.86|81.94|0.42|0|2844.9|-
+CAND|GEN023|Seguros|13.42|2.55|34.03|0.658|0|2272.87|-
+CAND|GEN034|Bancos|71.15|3.57|-0.56|0.222|0|1351.58|0.391
+CAND|GEN043|Bancos|84.26|4.79|-18.39|0.877|0|725.49|-
+ESP|0.0|5881.29|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 9% (piso do aporte)
+EXC|GEN023|DY < 9% (piso do aporte)
+EXC|GEN034|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN043|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-140|5837.65|21734.05|0.25|0.5|9.0
+CAND|GEN005|FIIs|65.4|6.45|-16.03|0.201|0|2918.02|-
+CAND|GEN014|Bancos|110.79|11.63|17.38|0.916|0|1822.34|-
+ESP|1440.27|4397.38|11.63|167.5|-
+SUG|GEN014|Bancos|13|110.79|1440.27|0.6337|11.63|margem 17%, DY 11.6%, DSS 92%, peso atual 8%
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-141|3324.38|17258.1|0.25|0.8|10.0
+CAND|GEN005|Energia|108.38|2.12|79.05|0.258|0|3318.3|-
+CAND|GEN014|FIIs|76.51|5.22|-7.31|0.336|0|3816.68|-
+ESP|0.0|3324.38|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 10% (piso do aporte)
+EXC|GEN014|DY < 10% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-142|5774.3|14732.82|0.4|0.5|9.0
+CAND|GEN004|Seguros|46.31|8.4|-18.2|0.575|0|3755.69|-
+CAND|GEN015|Bancos|103.96|7.53|-36.73|0.572|0|2831.45|-
+CAND|GEN024|Saneamento|92.13|11.66|3.95|0.677|0|452.33|-
+CAND|GEN034|Saneamento|22.2|3.59|64.74|0.436|0|136.57|-
+CAND|GEN045|FIIs|17.88|10.85|-29.3|0.476|0|3083.56|-
+CAND|GEN054|Seguros|49.11|6.64|-34.2|0.463|0|224.31|-
+CAND|GEN063|Bancos|107.86|12.39|-0.46|0.855|0|1004.11|-
+CAND|GEN074|Seguros|53.44|11.84|39.02|0.964|0|2353.06|-
+ESP|4601.17|1173.13|11.75|540.64|-
+SUG|GEN024|Saneamento|25|92.13|2303.25|0.5274|11.66|margem 4%, DY 11.7%, DSS 68%, peso atual 3%
+SUG|GEN074|Seguros|43|53.44|2297.92|0.7249|11.84|margem 39%, DY 11.8%, DSS 96%, peso atual 16%
+EXC|GEN004|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN015|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN034|DY < 9% (piso do aporte)
+EXC|GEN045|acima do preco teto
+EXC|GEN054|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN063|acima do preco teto
+FIM
+CASO|gerado-143|2601.03|27442.15|0.4|0.5|9.0
+CAND|GEN005|Energia|40.81|0.48|67.07|0.934|0|1632.25|0.379
+CAND|GEN013|Saneamento|32.25|13.49|53.59|0.691|0|2262.4|-
+ESP|1032.0|1569.03|13.49|139.22|-
+SUG|GEN013|Saneamento|32|32.25|1032.0|0.7351|13.49|margem 54%, DY 13.5%, DSS 69%, peso atual 8%
+EXC|GEN005|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-144|3950.87|5840.73|0.4|0.5|9.0
+CAND|GEN004|FIIs|76.92|5.01|60.78|0.293|0|3457.82|-
+CAND|GEN014|Bancos|46.36|11.06|29.44|0.668|0|3829.17|-
+CAND|GEN024|Seguros|13.11|11.4|6.35|0.294|0|3557.05|-
+CAND|GEN035|FIIs|100.23|11.93|-39.71|0.684|0|3612.31|-
+ESP|3149.44|801.43|11.23|353.68|-
+SUG|GEN014|Bancos|34|46.36|1576.24|0.4544|11.06|margem 29%, DY 11.1%, DSS 67%, peso atual 66%
+SUG|GEN024|Seguros|120|13.11|1573.2|0.2857|11.4|margem 6%, DY 11.4%, DSS 29%, peso atual 61%
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN035|acima do preco teto
+FIM
+CASO|gerado-145|953.13|27084.52|0.4|0.5|10.0
+CAND|GEN004|Bancos|16.35|11.59|-1.04|0.351|0|2613.43|-
+CAND|GEN014|FIIs|67.58|3.98|58.73|0.32|0|2242.97|-
+CAND|GEN024|Bancos|4.28|4.62|-17.66|0.771|0|153.74|-
+CAND|GEN035|Saneamento|4.39|7.63|16.88|0.653|0|815.52|-
+CAND|GEN044|FIIs|104.84|5.98|78.45|0.505|0|1265.46|-
+ESP|0.0|953.13|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|acima do preco teto
+EXC|GEN014|DY < 10% (piso do aporte)
+EXC|GEN024|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN035|DY < 10% (piso do aporte)
+EXC|GEN044|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-146|971.65|20014.18|0.4|0.5|7.5
+CAND|GEN004|Saneamento|9.19|11.78|-29.21|0.581|0|2392.12|0.245
+CAND|GEN013|FIIs|104.29|4.07|28.38|0.548|1|1869.7|-
+CAND|GEN025|FIIs|102.04|11.03|54.0|0.382|1|2457.67|-
+CAND|GEN034|FIIs|85.21|11.61|45.88|0.598|0|694.26|-
+CAND|GEN044|Saneamento|95.04|12.54|-39.1|0.352|0|1313.23|-
+CAND|GEN053|FIIs|118.17|3.21|-33.65|0.884|0|162.4|-
+CAND|GEN064|FIIs|39.75|9.74|55.98|0.909|1|1327.55|-
+CAND|GEN074|Bancos|84.05|13.99|50.91|0.457|0|998.23|-
+CAND|GEN084|Seguros|86.99|10.23|18.39|0.573|0|578.76|-
+CAND|GEN093|FIIs|116.48|6.57|-9.19|0.243|1|2113.51|0.321
+CAND|GEN104|FIIs|113.49|0.67|-1.46|0.619|0|1308.99|0.159
+ESP|938.01|33.64|12.08|113.31|-
+SUG|GEN034|FIIs|4|85.21|340.84|0.6529|11.61|margem 46%, DY 11.6%, DSS 60%, peso atual 3%
+SUG|GEN074|Bancos|4|84.05|336.2|0.6673|13.99|margem 51%, DY 14.0%, DSS 46%, peso atual 5%
+SUG|GEN084|Seguros|3|86.99|260.97|0.5281|10.23|margem 18%, DY 10.2%, DSS 57%, peso atual 3%
+EXC|GEN004|acima do preco teto
+EXC|GEN013|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN025|veto DSS
+EXC|GEN044|acima do preco teto
+EXC|GEN053|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN064|veto DSS
+EXC|GEN093|DY < 7.5% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN104|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-147|3802.19|18956.29|0.4|0.5|9.0
+CAND|GEN004|Bancos|91.41|1.67|-7.98|0.709|0|2956.32|-
+CAND|GEN013|Saneamento|101.95|11.76|63.55|0.743|0|2971.97|-
+CAND|GEN025|Seguros|56.54|13.61|12.16|0.978|0|1733.7|-
+CAND|GEN035|Bancos|41.46|13.24|-28.48|0.47|0|48.81|-
+CAND|GEN045|Energia|117.67|9.99|-6.85|0.499|0|2301.15|-
+CAND|GEN055|Seguros|3.11|12.84|82.19|0.504|0|1690.24|0.232
+CAND|GEN063|Saneamento|69.34|1.05|59.08|0.63|0|3465.93|-
+CAND|GEN074|Seguros|57.41|6.99|79.78|0.318|0|2051.93|-
+CAND|GEN085|Saneamento|25.64|10.01|42.86|0.737|0|1577.19|-
+ESP|3790.54|11.65|12.07|457.52|-
+SUG|GEN055|Seguros|338|3.11|1051.18|0.6991|12.84|margem 82%, DY 12.8%, DSS 50%, peso atual 9%
+SUG|GEN013|Saneamento|10|101.95|1019.5|0.6508|11.76|margem 64%, DY 11.8%, DSS 74%, peso atual 16%
+SUG|GEN085|Saneamento|34|25.64|871.76|0.5845|10.01|margem 43%, DY 10.0%, DSS 74%, peso atual 8%
+SUG|GEN025|Seguros|15|56.54|848.1|0.5932|13.61|margem 12%, DY 13.6%, DSS 98%, peso atual 9%
+EXC|GEN004|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN035|acima do preco teto
+EXC|GEN045|acima do preco teto
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN074|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-148|3508.06|2684.16|0.4|0.5|6.0
+CAND|GEN003|Energia|93.2|2.9|63.97|0.974|0|1520.47|0.36
+CAND|GEN013|Bancos|118.46|7.04|71.35|0.454|0|3065.52|-
+CAND|GEN025|Energia|60.81|11.29|55.91|0.981|0|1433.13|0.281
+CAND|GEN035|Saneamento|92.03|7.42|14.03|0.247|0|1547.85|0.235
+CAND|GEN044|Energia|104.25|7.6|50.8|0.429|0|2545.08|0.252
+CAND|GEN054|Saneamento|11.75|12.67|85.68|0.328|0|258.68|-
+CAND|GEN064|Energia|76.0|5.65|-23.88|0.554|0|2279.18|-
+CAND|GEN074|FIIs|51.58|10.62|79.06|0.912|1|1260.39|-
+CAND|GEN085|Bancos|31.18|11.88|45.88|0.35|0|1335.98|0.137
+CAND|GEN094|FIIs|16.93|2.13|13.93|0.439|0|1035.74|0.319
+CAND|GEN103|Energia|84.49|11.9|59.29|0.613|1|55.43|0.202
+ESP|3503.1|4.96|10.22|358.02|-
+SUG|GEN025|Energia|15|60.81|912.15|0.6291|11.29|margem 56%, DY 11.3%, DSS 98%, peso atual 53%
+SUG|GEN054|Saneamento|66|11.75|775.5|0.6282|12.67|margem 86%, DY 12.7%, DSS 33%, peso atual 10%
+SUG|GEN013|Bancos|5|118.46|592.3|0.4806|7.04|margem 71%, DY 7.0%, DSS 45%, peso atual 114%
+SUG|GEN085|Bancos|17|31.18|530.06|0.4461|11.88|margem 46%, DY 11.9%, DSS 35%, peso atual 50%
+SUG|GEN044|Energia|4|104.25|417.0|0.4117|7.6|margem 51%, DY 7.6%, DSS 43%, peso atual 95%
+SUG|GEN035|Saneamento|3|92.03|276.09|0.2345|7.42|margem 14%, DY 7.4%, DSS 25%, peso atual 58%
+EXC|GEN003|DY < 6% (piso do aporte)
+EXC|GEN064|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN074|veto DSS
+EXC|GEN094|DY < 6% (piso do aporte)
+EXC|GEN103|veto DSS
+FIM
+CASO|gerado-149|2547.46|3324.48|0.4|0.5|7.5
+CAND|GEN003|Seguros|15.9|5.39|-28.04|0.683|0|1074.98|-
+CAND|GEN013|Seguros|5.82|10.02|-3.43|0.875|0|3119.02|-
+CAND|GEN024|Seguros|94.85|13.06|-18.68|0.923|0|3665.86|-
+CAND|GEN034|FIIs|11.92|10.77|-37.34|0.543|0|3681.06|-
+CAND|GEN045|Saneamento|50.74|9.62|51.02|0.426|0|2376.05|-
+CAND|GEN054|FIIs|27.74|13.41|33.23|0.236|1|2702.25|-
+CAND|GEN065|Energia|43.0|9.59|-10.27|0.481|0|113.82|0.359
+CAND|GEN074|FIIs|63.44|6.06|46.26|0.647|0|491.33|-
+ESP|1014.8|1532.66|9.62|97.62|-
+SUG|GEN045|Saneamento|20|50.74|1014.8|0.588|9.62|margem 51%, DY 9.6%, DSS 43%, peso atual 71%
+EXC|GEN003|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN013|acima do preco teto
+EXC|GEN024|acima do preco teto
+EXC|GEN034|acima do preco teto
+EXC|GEN054|veto DSS
+EXC|GEN065|acima do preco teto
+EXC|GEN074|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-150|4244.03|27331.68|0.4|0.5|10.0
+CAND|GEN004|Saneamento|67.0|7.25|-11.02|0.3|0|3684.75|-
+CAND|GEN013|Saneamento|26.33|8.0|5.81|0.262|0|1795.85|-
+CAND|GEN024|Energia|79.64|3.46|88.66|0.459|0|450.53|-
+CAND|GEN033|Saneamento|117.55|4.65|29.09|0.376|1|2461.51|0.11
+CAND|GEN043|Saneamento|45.67|8.52|31.41|0.594|0|2097.14|-
+CAND|GEN053|Saneamento|47.92|5.56|78.58|0.815|0|164.11|-
+CAND|GEN064|Energia|56.02|2.94|-19.46|0.836|0|1463.31|0.365
+CAND|GEN075|Bancos|40.96|13.83|27.53|0.544|0|2976.96|-
+CAND|GEN084|Saneamento|23.97|6.99|-3.22|0.618|0|1250.76|-
+ESP|1679.36|2564.67|13.83|232.26|-
+SUG|GEN075|Bancos|41|40.96|1679.36|0.6129|13.83|margem 28%, DY 13.8%, DSS 54%, peso atual 11%
+EXC|GEN004|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 10% (piso do aporte)
+EXC|GEN024|DY < 10% (piso do aporte)
+EXC|GEN033|DY < 10% (piso do aporte);veto DSS
+EXC|GEN043|DY < 10% (piso do aporte)
+EXC|GEN053|DY < 10% (piso do aporte)
+EXC|GEN064|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN084|DY < 10% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-151|5474.52|26935.77|0.4|0.5|7.5
+CAND|GEN005|FIIs|48.03|8.74|-31.37|0.23|0|240.86|0.159
+ESP|0.0|5474.52|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|acima do preco teto
+FIM
+CASO|gerado-152|5314.31|3235.36|0.4|0.5|9.0
+CAND|GEN003|Energia|52.95|11.09|-32.62|0.31|0|1051.59|-
+CAND|GEN013|Bancos|60.53|9.0|13.26|0.327|0|1405.53|-
+CAND|GEN024|Energia|20.94|4.91|-25.47|0.422|1|3429.22|0.129
+CAND|GEN035|FIIs|72.31|1.83|18.63|0.664|0|142.23|0.24
+CAND|GEN045|FIIs|40.43|8.49|27.98|0.46|0|1668.04|-
+CAND|GEN053|Energia|81.31|8.47|47.46|0.526|0|3597.93|-
+CAND|GEN064|FIIs|74.91|9.98|30.3|0.772|0|1189.32|0.109
+CAND|GEN075|Bancos|42.96|2.41|4.6|0.701|0|442.81|-
+CAND|GEN083|FIIs|53.85|12.85|73.92|0.456|0|539.4|-
+ESP|4743.07|571.24|10.81|512.73|-
+SUG|GEN013|Bancos|35|60.53|2118.55|0.2782|9.0|margem 13%, DY 9.0%, DSS 33%, peso atual 43%
+SUG|GEN083|FIIs|39|53.85|2100.15|0.6702|12.85|margem 74%, DY 12.8%, DSS 46%, peso atual 17%
+SUG|GEN064|FIIs|7|74.91|524.37|0.4654|9.98|margem 30%, DY 10.0%, DSS 77%, peso atual 37%
+EXC|GEN003|acima do preco teto
+EXC|GEN024|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte)
+EXC|GEN075|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-153|2965.39|23760.27|0.4|0.5|7.5
+CAND|GEN004|Saneamento|24.17|9.48|-9.9|0.856|0|737.43|-
+CAND|GEN014|Bancos|20.86|7.02|31.82|0.851|0|2618.13|-
+CAND|GEN023|Bancos|72.58|3.03|-35.07|0.989|0|820.47|-
+CAND|GEN035|Saneamento|115.94|5.62|39.56|0.667|0|1108.32|-
+CAND|GEN045|Saneamento|65.08|2.63|30.26|0.385|0|3619.46|-
+CAND|GEN054|Energia|47.66|3.07|-30.75|0.661|0|17.93|0.228
+ESP|0.0|2965.39|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|acima do preco teto
+EXC|GEN014|DY < 7.5% (piso do aporte)
+EXC|GEN023|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN035|DY < 7.5% (piso do aporte)
+EXC|GEN045|DY < 7.5% (piso do aporte)
+EXC|GEN054|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-154|3625.73|21983.21|0.4|0.5|10.0
+CAND|GEN003|Energia|39.73|0.7|38.11|0.231|0|3061.29|-
+CAND|GEN014|Saneamento|51.17|2.02|-29.42|0.383|0|2766.89|-
+CAND|GEN024|Saneamento|108.77|6.53|47.78|0.975|0|3308.62|-
+CAND|GEN035|Energia|51.85|3.16|-3.05|0.419|0|894.29|0.146
+CAND|GEN043|Energia|67.49|7.7|-12.97|0.871|0|2903.37|-
+CAND|GEN053|FIIs|45.1|10.66|73.18|0.978|0|1828.54|0.263
+CAND|GEN063|FIIs|116.04|5.56|-31.95|0.314|0|2898.68|0.345
+CAND|GEN074|Seguros|16.15|8.57|34.86|0.376|0|2876.08|-
+CAND|GEN083|Energia|12.51|8.66|23.06|0.845|1|2873.35|-
+ESP|1443.2|2182.53|10.66|153.85|-
+SUG|GEN053|FIIs|32|45.1|1443.2|0.7682|10.66|margem 73%, DY 10.7%, DSS 98%, peso atual 8%
+EXC|GEN003|DY < 10% (piso do aporte)
+EXC|GEN014|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 10% (piso do aporte)
+EXC|GEN035|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN043|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN074|DY < 10% (piso do aporte)
+EXC|GEN083|DY < 10% (piso do aporte);veto DSS
+FIM
+CASO|gerado-155|2194.49|1365.95|0.4|0.5|7.5
+CAND|GEN003|FIIs|72.65|4.33|67.26|0.49|0|3188.57|-
+CAND|GEN015|FIIs|52.37|2.14|-26.19|0.631|0|3211.56|-
+CAND|GEN025|FIIs|74.89|2.95|83.09|0.943|0|1569.92|-
+CAND|GEN033|FIIs|30.83|3.5|-19.82|0.891|0|643.01|-
+CAND|GEN044|Energia|33.61|11.58|-32.17|0.924|0|3759.05|0.134
+CAND|GEN053|Saneamento|48.51|12.16|19.06|0.488|1|2960.05|-
+ESP|0.0|2194.49|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 7.5% (piso do aporte)
+EXC|GEN015|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN025|DY < 7.5% (piso do aporte)
+EXC|GEN033|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN044|acima do preco teto
+EXC|GEN053|veto DSS
+FIM
+CASO|gerado-156|1418.88|29120.24|0.4|0.5|10.0
+CAND|GEN004|Energia|51.51|9.89|16.49|0.819|0|1842.06|-
+CAND|GEN013|Energia|69.57|0.78|-18.96|0.794|0|1723.2|-
+ESP|0.0|1418.88|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 10% (piso do aporte)
+EXC|GEN013|DY < 10% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-157|3612.13|5645.75|0.4|0.8|9.0
+CAND|GEN003|FIIs|69.75|11.78|-7.57|0.448|0|2855.8|-
+CAND|GEN014|Energia|100.22|9.96|-3.93|0.959|0|2951.31|-
+CAND|GEN025|FIIs|27.07|10.51|-27.36|0.962|0|555.8|0.112
+CAND|GEN033|Energia|83.62|1.52|-8.54|0.675|0|3800.84|-
+CAND|GEN044|Seguros|23.51|2.97|75.45|0.825|1|3460.3|-
+CAND|GEN054|Seguros|7.32|6.9|47.99|0.309|0|1028.18|0.381
+CAND|GEN064|Saneamento|99.36|6.38|-14.61|0.956|0|3527.46|0.309
+CAND|GEN073|FIIs|119.74|10.01|47.06|0.949|0|2111.23|-
+CAND|GEN084|FIIs|115.1|3.96|40.09|0.643|0|3966.23|-
+CAND|GEN094|Energia|95.29|5.5|61.25|0.749|0|946.35|-
+CAND|GEN103|Bancos|79.11|5.9|65.17|0.813|0|110.65|-
+ESP|1436.88|2175.25|10.01|143.83|-
+SUG|GEN073|FIIs|12|119.74|1436.88|0.7188|10.01|margem 47%, DY 10.0%, DSS 95%, peso atual 37%
+EXC|GEN003|acima do preco teto
+EXC|GEN014|acima do preco teto
+EXC|GEN025|acima do preco teto
+EXC|GEN033|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN044|DY < 9% (piso do aporte);veto DSS
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN064|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN084|DY < 9% (piso do aporte)
+EXC|GEN094|DY < 9% (piso do aporte)
+EXC|GEN103|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-158|3929.5|13062.24|0.25|0.4|9.0
+CAND|GEN004|Saneamento|68.44|5.06|43.85|0.918|0|443.45|0.252
+CAND|GEN013|Saneamento|71.11|12.76|58.07|0.678|0|3999.76|-
+CAND|GEN024|Saneamento|14.8|10.06|6.9|0.47|0|721.07|0.218
+CAND|GEN034|FIIs|71.03|4.18|64.13|0.438|0|1490.45|-
+CAND|GEN043|Seguros|87.99|2.3|38.81|0.892|0|2578.58|-
+CAND|GEN055|Bancos|92.16|6.24|80.05|0.319|0|2091.31|-
+CAND|GEN063|Bancos|40.39|7.81|37.14|0.494|0|3932.85|-
+CAND|GEN073|FIIs|90.99|8.36|21.69|0.419|0|3973.75|-
+CAND|GEN085|Seguros|17.36|13.05|13.79|0.473|0|598.27|0.198
+CAND|GEN093|FIIs|51.97|11.5|28.2|0.354|0|856.48|-
+CAND|GEN105|Energia|69.31|5.49|35.88|0.83|1|3926.28|-
+CAND|GEN114|Energia|54.45|6.95|27.19|0.472|0|1677.15|-
+ESP|3468.45|461.05|12.01|416.56|-
+SUG|GEN085|Seguros|56|17.36|972.16|0.4601|13.05|margem 14%, DY 13.1%, DSS 47%, peso atual 5%
+SUG|GEN093|FIIs|18|51.97|935.46|0.4711|11.5|margem 28%, DY 11.5%, DSS 35%, peso atual 7%
+SUG|GEN013|Saneamento|13|71.11|924.43|0.5854|12.76|margem 58%, DY 12.8%, DSS 68%, peso atual 31%
+SUG|GEN024|Saneamento|43|14.8|636.4|0.3907|10.06|margem 7%, DY 10.1%, DSS 47%, peso atual 6%
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN034|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte)
+EXC|GEN055|DY < 9% (piso do aporte)
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN073|DY < 9% (piso do aporte)
+EXC|GEN105|DY < 9% (piso do aporte);veto DSS
+EXC|GEN114|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-159|3266.73|24735.89|0.4|0.5|6.0
+CAND|GEN003|Bancos|51.77|3.95|57.01|0.523|0|717.83|-
+CAND|GEN014|Saneamento|22.19|8.27|51.5|0.375|0|2851.33|-
+CAND|GEN023|FIIs|102.62|7.25|27.81|0.618|0|1665.98|0.08
+CAND|GEN035|Seguros|23.0|13.52|38.83|0.257|1|2633.95|-
+CAND|GEN045|Seguros|63.07|3.65|-34.27|0.679|0|1255.77|-
+CAND|GEN055|FIIs|60.61|11.97|-6.46|0.459|0|3744.79|-
+CAND|GEN063|FIIs|67.3|3.18|69.59|0.62|0|64.47|-
+CAND|GEN074|FIIs|52.05|8.35|63.35|0.212|0|3086.38|-
+ESP|2894.65|372.08|8.16|236.2|-
+SUG|GEN014|Saneamento|58|22.19|1287.02|0.5209|8.27|margem 52%, DY 8.3%, DSS 38%, peso atual 12%
+SUG|GEN074|FIIs|23|52.05|1197.15|0.5182|8.35|margem 63%, DY 8.3%, DSS 21%, peso atual 12%
+SUG|GEN023|FIIs|4|102.62|410.48|0.379|7.25|margem 28%, DY 7.2%, DSS 62%, peso atual 7%
+EXC|GEN003|DY < 6% (piso do aporte)
+EXC|GEN035|veto DSS
+EXC|GEN045|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN055|acima do preco teto
+EXC|GEN063|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-160|2076.3|2298.93|0.4|0.5|9.0
+CAND|GEN004|Bancos|104.24|13.02|15.53|0.334|0|1151.49|-
+CAND|GEN014|Energia|83.24|5.21|75.69|0.509|0|150.79|0.277
+CAND|GEN023|Bancos|65.24|3.06|76.77|0.958|0|79.98|-
+CAND|GEN035|Seguros|24.24|12.12|73.75|0.631|0|2514.63|-
+CAND|GEN043|Bancos|95.2|7.85|44.43|0.865|0|2786.91|-
+CAND|GEN055|Energia|38.54|7.92|-25.51|0.31|0|2160.15|-
+CAND|GEN063|Seguros|69.41|0.25|76.85|0.868|0|483.18|-
+CAND|GEN073|Seguros|25.48|5.57|82.66|0.291|0|2132.93|-
+CAND|GEN084|Bancos|89.8|4.05|-1.21|0.255|0|8.78|-
+CAND|GEN093|Saneamento|5.03|5.34|47.38|0.887|0|308.12|-
+CAND|GEN105|Bancos|65.62|4.08|-37.62|0.668|0|103.09|-
+ESP|1553.84|522.46|12.54|194.85|-
+SUG|GEN035|Seguros|34|24.24|824.16|0.6179|12.12|margem 74%, DY 12.1%, DSS 63%, peso atual 109%
+SUG|GEN004|Bancos|7|104.24|729.68|0.3549|13.02|margem 16%, DY 13.0%, DSS 33%, peso atual 50%
+EXC|GEN014|DY < 9% (piso do aporte)
+EXC|GEN023|DY < 9% (piso do aporte)
+EXC|GEN043|DY < 9% (piso do aporte)
+EXC|GEN055|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 9% (piso do aporte)
+EXC|GEN073|DY < 9% (piso do aporte)
+EXC|GEN084|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN093|DY < 9% (piso do aporte)
+EXC|GEN105|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-161|5201.55|2904.6|0.4|0.5|7.5
+CAND|GEN003|FIIs|60.33|2.06|89.58|0.876|0|3420.65|-
+CAND|GEN015|Bancos|64.84|10.17|-17.4|0.588|1|856.89|-
+CAND|GEN023|Saneamento|3.23|7.34|74.39|0.718|0|2922.1|-
+CAND|GEN035|Saneamento|24.04|3.52|47.62|0.744|0|739.14|-
+CAND|GEN044|Energia|35.87|11.63|73.35|0.525|0|673.12|-
+ESP|2080.46|3121.09|11.63|241.96|-
+SUG|GEN044|Energia|58|35.87|2080.46|0.7318|11.63|margem 73%, DY 11.6%, DSS 52%, peso atual 23%
+EXC|GEN003|DY < 7.5% (piso do aporte)
+EXC|GEN015|acima do preco teto;veto DSS
+EXC|GEN023|DY < 7.5% (piso do aporte)
+EXC|GEN035|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-162|5684.32|1751.27|0.4|0.5|6.0
+CAND|GEN003|FIIs|7.74|4.45|-14.41|0.353|0|897.31|-
+CAND|GEN014|FIIs|112.44|5.92|8.41|0.468|0|189.62|0.334
+CAND|GEN024|Saneamento|68.64|6.96|44.65|0.804|1|3439.57|-
+CAND|GEN034|Seguros|31.43|8.04|35.85|0.76|1|244.58|-
+CAND|GEN043|Energia|9.72|5.01|-30.83|0.761|0|1534.27|-
+CAND|GEN053|FIIs|73.59|7.43|-22.85|0.397|0|3169.84|0.135
+CAND|GEN063|Seguros|107.4|9.3|48.14|0.815|0|1062.22|-
+CAND|GEN074|Seguros|38.71|0.21|0.23|0.688|0|2322.99|-
+ESP|2255.4|3428.92|9.3|209.75|-
+SUG|GEN063|Seguros|21|107.4|2255.4|0.6772|9.3|margem 48%, DY 9.3%, DSS 82%, peso atual 61%
+EXC|GEN003|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN014|DY < 6% (piso do aporte)
+EXC|GEN024|veto DSS
+EXC|GEN034|veto DSS
+EXC|GEN043|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN053|acima do preco teto
+EXC|GEN074|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-163|3515.5|25422.18|0.4|0.5|10.0
+CAND|GEN005|Bancos|27.9|5.46|88.77|0.22|0|2039.07|-
+CAND|GEN013|Bancos|50.62|11.75|-38.82|0.544|0|3130.63|0.15
+CAND|GEN024|FIIs|101.17|6.46|66.98|0.789|0|3594.16|-
+CAND|GEN034|Saneamento|79.86|13.21|42.37|0.297|0|3688.73|-
+CAND|GEN045|Saneamento|43.14|2.92|-26.95|0.314|0|3742.03|-
+CAND|GEN054|Bancos|18.51|12.32|35.29|0.308|0|1172.95|-
+CAND|GEN063|FIIs|86.86|9.14|57.36|0.951|0|3198.46|-
+CAND|GEN074|Bancos|76.12|8.45|76.29|0.637|0|2087.37|-
+ESP|2745.87|769.63|12.76|350.37|-
+SUG|GEN054|Bancos|75|18.51|1388.25|0.5558|12.32|margem 35%, DY 12.3%, DSS 31%, peso atual 5%
+SUG|GEN034|Saneamento|17|79.86|1357.62|0.5927|13.21|margem 42%, DY 13.2%, DSS 30%, peso atual 15%
+EXC|GEN005|DY < 10% (piso do aporte)
+EXC|GEN013|acima do preco teto
+EXC|GEN024|DY < 10% (piso do aporte)
+EXC|GEN045|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 10% (piso do aporte)
+EXC|GEN074|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-164|2045.24|15776.18|0.4|0.5|6.0
+CAND|GEN003|Seguros|24.14|9.14|21.34|0.789|0|3453.25|-
+CAND|GEN013|FIIs|51.8|11.03|59.27|0.852|0|2350.58|-
+CAND|GEN024|Bancos|27.03|10.99|29.56|0.259|0|3756.77|-
+CAND|GEN034|FIIs|65.66|4.53|72.35|0.55|0|1636.34|0.292
+CAND|GEN045|Saneamento|108.85|6.47|-27.1|0.822|1|2802.91|-
+CAND|GEN053|Bancos|104.98|9.66|-24.87|0.726|0|1091.18|-
+CAND|GEN064|Saneamento|91.12|2.26|-14.35|0.582|0|3826.19|-
+CAND|GEN075|Energia|79.09|1.87|87.95|0.315|1|524.76|-
+CAND|GEN085|Bancos|33.67|7.68|24.02|0.278|0|1766.82|-
+CAND|GEN093|Seguros|102.57|4.38|-28.65|0.71|0|3622.71|-
+CAND|GEN104|Seguros|67.19|1.99|-0.31|0.639|0|3201.19|-
+CAND|GEN113|Seguros|55.53|11.97|67.67|0.658|0|1061.05|0.344
+ESP|2030.59|14.65|10.53|213.82|-
+SUG|GEN113|Seguros|11|55.53|610.83|0.7392|11.97|margem 68%, DY 12.0%, DSS 66%, peso atual 7%
+SUG|GEN013|FIIs|10|51.8|518.0|0.6298|11.03|margem 59%, DY 11.0%, DSS 85%, peso atual 15%
+SUG|GEN003|Seguros|15|24.14|362.1|0.4243|9.14|margem 21%, DY 9.1%, DSS 79%, peso atual 22%
+SUG|GEN024|Bancos|10|27.03|270.3|0.3514|10.99|margem 30%, DY 11.0%, DSS 26%, peso atual 24%
+SUG|GEN085|Bancos|8|33.67|269.36|0.3256|7.68|margem 24%, DY 7.7%, DSS 28%, peso atual 11%
+EXC|GEN034|DY < 6% (piso do aporte)
+EXC|GEN045|acima do preco teto;veto DSS
+EXC|GEN053|acima do preco teto
+EXC|GEN064|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN075|DY < 6% (piso do aporte);veto DSS
+EXC|GEN093|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN104|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-165|4862.05|10125.63|0.4|0.8|10.0
+CAND|GEN004|FIIs|82.24|4.85|22.12|0.696|0|3852.44|-
+CAND|GEN015|FIIs|93.1|9.62|9.8|0.846|0|659.08|-
+CAND|GEN025|Seguros|109.59|4.52|81.65|0.911|0|871.08|-
+CAND|GEN035|Seguros|6.94|13.79|32.7|0.757|0|2922.86|0.297
+CAND|GEN044|Bancos|97.63|6.11|-20.23|0.776|1|692.3|0.079
+ESP|1943.2|2918.85|13.79|267.97|-
+SUG|GEN035|Seguros|280|6.94|1943.2|0.5377|13.79|margem 33%, DY 13.8%, DSS 76%, peso atual 29%
+EXC|GEN004|DY < 10% (piso do aporte)
+EXC|GEN015|DY < 10% (piso do aporte)
+EXC|GEN025|DY < 10% (piso do aporte)
+EXC|GEN044|DY < 10% (piso do aporte);acima do preco teto;veto DSS
+FIM
+CASO|gerado-166|2833.95|14751.1|0.4|0.5|9.0
+CAND|GEN004|FIIs|23.93|12.37|25.08|0.347|1|2798.73|-
+CAND|GEN015|Seguros|65.34|1.98|-14.63|0.716|1|2098.89|0.085
+CAND|GEN023|Saneamento|57.23|13.91|68.93|0.765|0|2821.56|-
+CAND|GEN034|Energia|48.41|5.45|22.58|0.672|0|2034.66|0.293
+ESP|1087.37|1746.58|13.91|151.25|-
+SUG|GEN023|Saneamento|19|57.23|1087.37|0.8143|13.91|margem 69%, DY 13.9%, DSS 76%, peso atual 19%
+EXC|GEN004|veto DSS
+EXC|GEN015|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN034|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-167|1068.67|15318.38|0.4|0.5|7.5
+CAND|GEN004|Seguros|47.9|0.24|-1.86|0.853|1|728.59|0.198
+CAND|GEN014|Energia|16.85|13.52|71.29|0.665|0|591.87|-
+CAND|GEN023|Energia|42.3|0.07|63.32|0.3|0|890.09|-
+ESP|421.25|647.42|13.52|56.95|-
+SUG|GEN014|Energia|25|16.85|421.25|0.7911|13.52|margem 71%, DY 13.5%, DSS 66%, peso atual 4%
+EXC|GEN004|DY < 7.5% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN023|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-168|3174.91|3739.05|0.4|0.5|9.0
+CAND|GEN003|FIIs|58.18|3.94|19.51|0.776|0|2938.03|-
+CAND|GEN014|Energia|65.7|13.78|49.31|0.524|0|3581.03|-
+CAND|GEN023|Bancos|8.6|2.28|66.07|0.637|0|2802.7|-
+CAND|GEN035|FIIs|17.37|5.6|-6.03|0.294|0|2336.16|-
+CAND|GEN044|Saneamento|76.04|7.69|-15.48|0.482|0|2127.17|-
+ESP|1248.3|1926.61|13.78|172.02|-
+SUG|GEN014|Energia|19|65.7|1248.3|0.5544|13.78|margem 49%, DY 13.8%, DSS 52%, peso atual 96%
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN023|DY < 9% (piso do aporte)
+EXC|GEN035|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN044|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-169|2455.07|7899.14|0.4|0.5|7.5
+CAND|GEN005|Energia|82.33|9.33|41.25|0.847|0|3856.39|-
+CAND|GEN015|Seguros|44.46|4.39|66.93|0.578|0|487.57|-
+CAND|GEN024|Seguros|11.58|10.76|0.74|0.408|0|3151.6|-
+ESP|1878.35|576.72|10.07|189.15|-
+SUG|GEN024|Seguros|84|11.58|972.72|0.3344|10.76|margem 1%, DY 10.8%, DSS 41%, peso atual 40%
+SUG|GEN005|Energia|11|82.33|905.63|0.5175|9.33|margem 41%, DY 9.3%, DSS 85%, peso atual 49%
+EXC|GEN015|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-170|3851.25|26448.76|0.4|0.5|9.0
+CAND|GEN004|Energia|67.96|5.01|37.22|0.977|0|2965.6|-
+CAND|GEN014|Saneamento|37.66|3.62|32.94|0.728|1|19.91|-
+ESP|0.0|3851.25|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte);veto DSS
+FIM
+CASO|gerado-171|5286.91|29744.87|0.4|0.5|10.0
+CAND|GEN005|Seguros|90.28|11.19|2.56|0.515|0|2788.59|-
+CAND|GEN013|Energia|43.31|11.28|67.94|0.214|1|2428.69|-
+ESP|2076.44|3210.47|11.19|232.35|-
+SUG|GEN005|Seguros|23|90.28|2076.44|0.4742|11.19|margem 3%, DY 11.2%, DSS 52%, peso atual 9%
+EXC|GEN013|veto DSS
+FIM
+CASO|gerado-172|3930.84|19156.16|0.4|0.5|9.0
+CAND|GEN005|Energia|59.66|12.32|7.55|0.759|0|987.09|0.28
+CAND|GEN013|Saneamento|56.73|4.9|-12.34|0.919|0|2984.92|-
+CAND|GEN025|Bancos|16.64|13.75|54.21|0.705|0|2401.4|0.339
+CAND|GEN033|Energia|36.52|8.99|3.99|0.52|0|1063.48|-
+CAND|GEN044|Seguros|83.53|11.09|24.76|0.979|0|257.62|-
+CAND|GEN055|Saneamento|45.63|1.04|16.65|0.853|1|1751.78|-
+CAND|GEN065|Saneamento|80.18|13.28|-25.98|0.527|1|3401.99|-
+CAND|GEN075|Energia|37.62|1.08|-38.74|0.332|0|2372.37|0.308
+CAND|GEN083|Saneamento|44.46|6.68|-18.57|0.281|0|3684.12|0.313
+CAND|GEN094|Saneamento|37.58|6.66|21.51|0.249|0|744.39|-
+CAND|GEN105|Seguros|14.65|8.16|37.75|0.401|0|647.41|-
+ESP|3924.6|6.24|12.45|488.61|-
+SUG|GEN025|Bancos|91|16.64|1514.24|0.702|13.75|margem 54%, DY 13.8%, DSS 70%, peso atual 13%
+SUG|GEN044|Seguros|16|83.53|1336.48|0.6662|11.09|margem 25%, DY 11.1%, DSS 98%, peso atual 1%
+SUG|GEN005|Energia|18|59.66|1073.88|0.5357|12.32|margem 8%, DY 12.3%, DSS 76%, peso atual 5%
+EXC|GEN013|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN033|DY < 9% (piso do aporte)
+EXC|GEN055|DY < 9% (piso do aporte);veto DSS
+EXC|GEN065|acima do preco teto;veto DSS
+EXC|GEN075|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN083|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN094|DY < 9% (piso do aporte)
+EXC|GEN105|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-173|5423.8|23003.9|0.4|0.5|10.0
+CAND|GEN005|Seguros|79.46|2.57|58.82|0.597|0|740.95|-
+CAND|GEN014|Bancos|71.62|6.45|-16.51|0.934|0|2139.74|-
+CAND|GEN023|Seguros|47.08|4.17|51.84|0.92|0|1643.64|-
+CAND|GEN035|Energia|71.68|7.24|34.15|0.482|0|1759.71|-
+CAND|GEN043|Saneamento|72.16|10.41|54.87|0.777|0|3145.37|-
+CAND|GEN053|Bancos|56.22|12.47|17.93|0.843|0|2332.01|-
+CAND|GEN065|Bancos|89.29|13.1|-16.81|0.929|0|2492.48|-
+ESP|4301.16|1122.64|11.43|491.62|-
+SUG|GEN043|Saneamento|30|72.16|2164.8|0.7098|10.41|margem 55%, DY 10.4%, DSS 78%, peso atual 14%
+SUG|GEN053|Bancos|38|56.22|2136.36|0.6313|12.47|margem 18%, DY 12.5%, DSS 84%, peso atual 10%
+EXC|GEN005|DY < 10% (piso do aporte)
+EXC|GEN014|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN023|DY < 10% (piso do aporte)
+EXC|GEN035|DY < 10% (piso do aporte)
+EXC|GEN065|acima do preco teto
+FIM
+CASO|gerado-174|4125.31|19424.59|0.4|0.5|6.0
+CAND|GEN003|FIIs|87.94|0.38|0.22|0.851|0|2589.48|-
+CAND|GEN015|Bancos|58.22|0.35|-17.53|0.547|0|2848.22|-
+CAND|GEN024|Bancos|91.57|1.78|-38.68|0.657|1|3789.87|-
+CAND|GEN035|Bancos|115.26|8.09|55.61|0.354|0|2901.19|-
+CAND|GEN045|Bancos|9.79|7.07|7.16|0.324|1|2734.02|-
+CAND|GEN053|Saneamento|76.01|2.17|32.5|0.226|0|907.04|-
+CAND|GEN063|Bancos|111.93|5.62|71.39|0.332|0|2790.48|0.221
+CAND|GEN073|Seguros|108.49|11.84|60.66|0.211|0|1561.35|0.286
+CAND|GEN085|Energia|97.02|8.42|4.81|0.415|0|2914.46|-
+ESP|4095.93|29.38|9.66|395.67|-
+SUG|GEN073|Seguros|15|108.49|1627.35|0.5652|11.84|margem 61%, DY 11.8%, DSS 21%, peso atual 8%
+SUG|GEN035|Bancos|13|115.26|1498.38|0.51|8.09|margem 56%, DY 8.1%, DSS 35%, peso atual 15%
+SUG|GEN085|Energia|10|97.02|970.2|0.3526|8.42|margem 5%, DY 8.4%, DSS 42%, peso atual 15%
+EXC|GEN003|DY < 6% (piso do aporte)
+EXC|GEN015|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 6% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN045|veto DSS
+EXC|GEN053|DY < 6% (piso do aporte)
+EXC|GEN063|DY < 6% (piso do aporte)
+FIM
+CASO|gerado-175|4511.62|11549.95|0.4|0.5|9.0
+CAND|GEN005|Saneamento|98.07|8.27|69.2|0.625|0|830.52|-
+CAND|GEN015|Bancos|52.82|1.67|40.95|0.286|0|14.67|-
+CAND|GEN023|Bancos|75.76|4.9|80.17|0.399|0|3285.88|-
+CAND|GEN033|FIIs|46.37|0.34|21.99|0.743|0|258.42|0.367
+CAND|GEN045|Bancos|46.84|6.24|15.14|0.415|0|1245.71|-
+CAND|GEN055|Energia|90.39|2.28|40.86|0.216|1|670.07|0.217
+CAND|GEN064|Seguros|8.78|13.11|-6.03|0.345|0|513.73|0.195
+CAND|GEN075|Saneamento|29.15|1.18|10.47|0.93|0|1192.84|-
+CAND|GEN083|Energia|108.86|0.02|-1.12|0.843|0|3815.44|-
+CAND|GEN094|Bancos|91.98|9.01|-35.73|0.367|0|3197.32|-
+ESP|0.0|4511.62|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN023|DY < 9% (piso do aporte)
+EXC|GEN033|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN055|DY < 9% (piso do aporte);veto DSS
+EXC|GEN064|acima do preco teto
+EXC|GEN075|DY < 9% (piso do aporte)
+EXC|GEN083|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN094|acima do preco teto
+FIM
+CASO|gerado-176|5948.03|2985.07|0.4|0.5|7.5
+CAND|GEN005|FIIs|73.43|4.94|13.36|0.38|0|3675.57|0.256
+CAND|GEN013|FIIs|36.85|10.41|-10.67|0.245|0|549.51|-
+CAND|GEN023|Saneamento|31.35|8.57|-37.1|0.694|0|863.08|-
+CAND|GEN033|FIIs|37.67|7.06|26.31|0.528|0|2080.8|-
+CAND|GEN044|Saneamento|3.34|2.92|36.51|0.244|0|3466.3|-
+CAND|GEN055|FIIs|15.49|9.14|23.55|0.298|0|1387.6|-
+ESP|2369.97|3578.06|9.14|216.62|-
+SUG|GEN055|FIIs|153|15.49|2369.97|0.4593|9.14|margem 24%, DY 9.1%, DSS 30%, peso atual 46%
+EXC|GEN005|DY < 7.5% (piso do aporte)
+EXC|GEN013|acima do preco teto
+EXC|GEN023|acima do preco teto
+EXC|GEN033|DY < 7.5% (piso do aporte)
+EXC|GEN044|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-177|5381.96|3909.86|0.4|0.5|9.0
+CAND|GEN005|Energia|50.71|2.72|7.75|0.748|0|3963.47|-
+CAND|GEN015|Bancos|63.24|1.71|77.35|0.97|0|43.53|-
+CAND|GEN023|Energia|51.25|13.04|89.62|0.335|0|3372.68|-
+CAND|GEN035|Bancos|37.83|10.24|51.11|0.332|0|3962.23|-
+CAND|GEN044|Bancos|117.65|12.29|89.91|0.759|0|2093.1|0.365
+CAND|GEN055|Bancos|86.01|0.56|89.56|0.416|0|1440.41|-
+CAND|GEN065|Saneamento|9.33|9.62|7.93|0.831|0|1257.18|-
+CAND|GEN073|Seguros|52.14|8.77|-24.73|0.569|0|291.92|-
+CAND|GEN085|Saneamento|53.64|13.24|36.78|0.555|0|3642.55|-
+CAND|GEN093|Seguros|15.79|12.91|54.68|0.848|0|2422.74|-
+ESP|5378.4|3.56|12.11|651.32|-
+SUG|GEN044|Bancos|10|117.65|1176.5|0.7093|12.29|margem 90%, DY 12.3%, DSS 76%, peso atual 54%
+SUG|GEN093|Seguros|69|15.79|1089.51|0.6185|12.91|margem 55%, DY 12.9%, DSS 85%, peso atual 62%
+SUG|GEN023|Energia|19|51.25|973.75|0.6148|13.04|margem 90%, DY 13.0%, DSS 34%, peso atual 86%
+SUG|GEN085|Saneamento|15|53.64|804.6|0.4881|13.24|margem 37%, DY 13.2%, DSS 56%, peso atual 93%
+SUG|GEN035|Bancos|18|37.83|680.94|0.4326|10.24|margem 51%, DY 10.2%, DSS 33%, peso atual 101%
+SUG|GEN065|Saneamento|70|9.33|653.1|0.3958|9.62|margem 8%, DY 9.6%, DSS 83%, peso atual 32%
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN055|DY < 9% (piso do aporte)
+EXC|GEN073|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-178|374.92|8783.61|0.25|0.4|10.0
+CAND|GEN004|Saneamento|86.29|4.98|63.69|0.52|0|202.8|-
+CAND|GEN013|Bancos|113.2|7.53|53.81|0.59|0|3113.65|-
+CAND|GEN024|Saneamento|62.23|11.43|1.09|0.222|0|586.98|-
+CAND|GEN033|Seguros|5.83|12.96|79.89|0.229|0|2759.15|-
+ESP|155.51|219.41|12.35|19.21|-
+SUG|GEN033|Seguros|16|5.83|93.28|0.6458|12.96|margem 80%, DY 13.0%, DSS 23%, peso atual 31%
+SUG|GEN024|Saneamento|1|62.23|62.23|0.3998|11.43|margem 1%, DY 11.4%, DSS 22%, peso atual 7%
+EXC|GEN004|DY < 10% (piso do aporte)
+EXC|GEN013|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-179|1705.91|9108.47|0.4|0.5|9.0
+CAND|GEN005|Seguros|89.87|8.26|-9.03|0.234|0|1556.54|0.096
+CAND|GEN013|Saneamento|86.69|4.53|-29.91|0.941|0|1308.94|-
+CAND|GEN025|Energia|20.8|8.28|70.27|0.804|0|418.23|-
+CAND|GEN035|FIIs|38.89|0.19|61.23|0.231|0|483.35|-
+CAND|GEN044|Bancos|69.2|9.38|44.26|0.245|0|2344.48|-
+CAND|GEN054|Bancos|107.33|4.28|-23.38|0.533|1|781.1|-
+ESP|622.8|1083.11|9.38|58.42|-
+SUG|GEN044|Bancos|9|69.2|622.8|0.5225|9.38|margem 44%, DY 9.4%, DSS 24%, peso atual 26%
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN035|DY < 9% (piso do aporte)
+EXC|GEN054|DY < 9% (piso do aporte);acima do preco teto;veto DSS
+FIM
+CASO|gerado-180|3368.35|11738.23|0.4|0.5|7.5
+CAND|GEN004|FIIs|28.45|13.78|59.55|0.695|0|3426.45|-
+CAND|GEN015|Bancos|74.77|8.38|31.03|0.918|0|3861.29|-
+CAND|GEN024|Bancos|30.89|3.02|64.12|0.783|0|3437.05|-
+CAND|GEN035|Energia|113.26|1.99|-14.23|0.873|0|939.82|-
+CAND|GEN045|Saneamento|78.9|6.7|-29.11|0.208|0|3817.54|-
+CAND|GEN054|Energia|106.59|10.24|11.8|0.428|0|2402.26|-
+CAND|GEN063|Saneamento|91.6|0.84|58.19|0.42|0|3934.27|-
+CAND|GEN075|Bancos|74.92|0.66|46.41|0.296|0|1927.5|-
+CAND|GEN085|Energia|9.08|8.05|-19.17|0.304|0|2300.27|-
+CAND|GEN093|Seguros|48.88|13.86|63.76|0.479|0|3790.23|-
+CAND|GEN103|Bancos|85.93|7.56|56.38|0.503|0|149.01|-
+CAND|GEN114|Saneamento|68.77|1.96|60.12|0.927|0|2163.94|0.237
+ESP|3362.77|5.58|11.23|377.64|-
+SUG|GEN004|FIIs|36|28.45|1024.2|0.6118|13.78|margem 60%, DY 13.8%, DSS 70%, peso atual 29%
+SUG|GEN093|Seguros|15|48.88|733.2|0.5739|13.86|margem 64%, DY 13.9%, DSS 48%, peso atual 32%
+SUG|GEN103|Bancos|8|85.93|687.44|0.5427|7.56|margem 56%, DY 7.6%, DSS 50%, peso atual 1%
+SUG|GEN015|Bancos|8|74.77|598.16|0.4778|8.38|margem 31%, DY 8.4%, DSS 92%, peso atual 33%
+SUG|GEN054|Energia|3|106.59|319.77|0.319|10.24|margem 12%, DY 10.2%, DSS 43%, peso atual 20%
+EXC|GEN024|DY < 7.5% (piso do aporte)
+EXC|GEN035|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN045|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN063|DY < 7.5% (piso do aporte)
+EXC|GEN075|DY < 7.5% (piso do aporte)
+EXC|GEN085|acima do preco teto
+EXC|GEN114|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-181|5631.54|6155.51|0.4|0.5|7.5
+CAND|GEN004|Energia|42.09|3.49|63.03|0.627|1|1439.52|-
+CAND|GEN014|Seguros|23.75|7.02|79.98|0.95|0|3414.92|-
+CAND|GEN025|Saneamento|70.66|4.54|14.86|0.916|0|2114.18|0.1
+CAND|GEN034|Bancos|57.03|7.05|-29.0|0.928|0|1028.23|0.059
+ESP|0.0|5631.54|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN014|DY < 7.5% (piso do aporte)
+EXC|GEN025|DY < 7.5% (piso do aporte)
+EXC|GEN034|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-182|3068.73|5103.28|0.4|0.5|7.5
+CAND|GEN003|Saneamento|13.88|2.83|-39.67|0.384|0|1389.15|-
+CAND|GEN013|Bancos|56.0|7.85|28.1|0.362|0|635.55|-
+CAND|GEN023|Saneamento|12.04|3.9|81.2|0.684|0|605.74|-
+CAND|GEN034|Energia|93.78|2.03|27.59|0.714|0|2360.94|-
+CAND|GEN045|FIIs|69.23|8.9|4.76|0.714|0|678.36|-
+CAND|GEN054|Bancos|17.51|10.7|53.37|0.632|0|1942.74|-
+CAND|GEN065|Energia|13.49|1.77|-22.76|0.624|0|427.93|0.225
+CAND|GEN074|Bancos|114.66|9.92|-13.39|0.294|0|3498.08|-
+ESP|2707.06|361.67|9.5|257.17|-
+SUG|GEN045|FIIs|17|69.23|1176.91|0.4437|8.9|margem 5%, DY 8.9%, DSS 71%, peso atual 13%
+SUG|GEN054|Bancos|65|17.51|1138.15|0.5231|10.7|margem 53%, DY 10.7%, DSS 63%, peso atual 38%
+SUG|GEN013|Bancos|7|56.0|392.0|0.4241|7.85|margem 28%, DY 7.8%, DSS 36%, peso atual 12%
+EXC|GEN003|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN023|DY < 7.5% (piso do aporte)
+EXC|GEN034|DY < 7.5% (piso do aporte)
+EXC|GEN065|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN074|acima do preco teto
+FIM
+CASO|gerado-183|1744.81|2619.05|0.4|0.5|6.0
+CAND|GEN004|Seguros|66.68|3.79|84.72|0.321|0|2493.21|-
+CAND|GEN015|Seguros|85.98|2.29|51.88|0.765|0|2024.92|-
+CAND|GEN025|Energia|118.27|4.39|82.37|0.588|0|3310.09|-
+CAND|GEN034|Seguros|108.58|1.29|23.36|0.457|0|3893.15|-
+CAND|GEN044|Energia|10.03|8.82|-11.61|0.5|1|1894.77|-
+CAND|GEN055|Bancos|40.85|12.03|-5.19|0.846|0|3356.88|-
+CAND|GEN065|FIIs|59.81|0.57|-32.01|0.713|0|2724.55|-
+CAND|GEN074|Bancos|37.73|6.41|73.54|0.555|0|3875.34|-
+ESP|679.14|1065.67|6.41|43.53|-
+SUG|GEN074|Bancos|18|37.73|679.14|0.503|6.41|margem 74%, DY 6.4%, DSS 56%, peso atual 148%
+EXC|GEN004|DY < 6% (piso do aporte)
+EXC|GEN015|DY < 6% (piso do aporte)
+EXC|GEN025|DY < 6% (piso do aporte)
+EXC|GEN034|DY < 6% (piso do aporte)
+EXC|GEN044|acima do preco teto;veto DSS
+EXC|GEN055|acima do preco teto
+EXC|GEN065|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-184|5329.87|1324.92|0.4|0.5|6.0
+CAND|GEN005|Saneamento|51.46|13.96|68.81|0.213|0|1898.67|-
+CAND|GEN014|Saneamento|36.57|0.73|1.47|0.226|0|1109.39|-
+CAND|GEN024|Bancos|103.43|9.15|75.03|0.522|0|3532.6|0.206
+CAND|GEN033|Bancos|54.77|2.96|33.95|0.279|0|1721.24|-
+CAND|GEN044|Energia|24.99|1.46|39.91|0.21|0|2351.48|-
+CAND|GEN053|FIIs|49.18|3.81|-22.56|0.946|0|787.55|-
+CAND|GEN064|Saneamento|115.3|1.21|-27.92|0.221|0|1088.6|0.367
+ESP|4178.46|1151.41|11.58|483.87|-
+SUG|GEN005|Saneamento|41|51.46|2109.86|0.5268|13.96|margem 69%, DY 14.0%, DSS 21%, peso atual 143%
+SUG|GEN024|Bancos|20|103.43|2068.6|0.5456|9.15|margem 75%, DY 9.2%, DSS 52%, peso atual 267%
+EXC|GEN014|DY < 6% (piso do aporte)
+EXC|GEN033|DY < 6% (piso do aporte)
+EXC|GEN044|DY < 6% (piso do aporte)
+EXC|GEN053|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN064|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-185|2081.2|19194.59|0.4|0.5|7.5
+CAND|GEN005|Energia|110.43|10.54|-25.95|0.414|0|2647.98|-
+CAND|GEN013|Bancos|86.58|13.86|80.11|0.378|0|1717.8|-
+CAND|GEN023|Bancos|112.34|10.57|36.97|0.828|0|3290.59|-
+CAND|GEN035|Saneamento|50.81|11.78|63.49|0.405|0|1663.43|-
+CAND|GEN045|FIIs|39.31|2.04|69.83|0.69|0|1481.97|0.368
+CAND|GEN055|Seguros|40.8|11.71|-14.25|0.967|0|3437.66|-
+CAND|GEN063|Energia|38.71|6.48|53.53|1.0|1|2260.86|-
+CAND|GEN073|Bancos|118.26|0.85|45.21|0.717|0|1584.03|-
+CAND|GEN083|Saneamento|95.41|0.01|66.14|0.261|0|848.14|0.185
+CAND|GEN095|Bancos|53.02|13.99|-29.1|0.825|0|2399.38|-
+CAND|GEN105|FIIs|20.61|9.68|51.99|0.828|0|1988.85|-
+CAND|GEN113|Saneamento|59.37|1.52|67.55|0.562|0|1817.91|-
+ESP|2074.63|6.57|11.43|237.13|-
+SUG|GEN105|FIIs|29|20.61|597.69|0.6235|9.68|margem 52%, DY 9.7%, DSS 83%, peso atual 10%
+SUG|GEN013|Bancos|6|86.58|519.48|0.6861|13.86|margem 80%, DY 13.9%, DSS 38%, peso atual 9%
+SUG|GEN035|Saneamento|10|50.81|508.1|0.6015|11.78|margem 63%, DY 11.8%, DSS 40%, peso atual 9%
+SUG|GEN023|Bancos|4|112.34|449.36|0.5518|10.57|margem 37%, DY 10.6%, DSS 83%, peso atual 17%
+EXC|GEN005|acima do preco teto
+EXC|GEN045|DY < 7.5% (piso do aporte)
+EXC|GEN055|acima do preco teto
+EXC|GEN063|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN073|DY < 7.5% (piso do aporte)
+EXC|GEN083|DY < 7.5% (piso do aporte)
+EXC|GEN095|acima do preco teto
+EXC|GEN113|DY < 7.5% (piso do aporte)
+FIM
+CASO|gerado-186|5926.98|29858.94|0.4|0.5|10.0
+CAND|GEN003|Saneamento|68.19|3.31|-21.61|0.494|0|2553.88|-
+CAND|GEN015|FIIs|101.55|5.66|-23.98|0.626|0|1252.31|-
+ESP|0.0|5926.98|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 10% (piso do aporte);acima do preco teto
+EXC|GEN015|DY < 10% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-187|5406.29|16863.72|0.4|0.5|9.0
+CAND|GEN003|Saneamento|30.34|13.06|-9.87|0.63|0|1757.43|0.07
+CAND|GEN015|FIIs|109.22|2.57|44.62|0.371|1|1780.54|-
+CAND|GEN025|FIIs|117.42|7.28|28.09|0.566|0|1123.93|-
+CAND|GEN033|Bancos|58.86|3.0|36.86|0.294|0|2185.1|-
+CAND|GEN044|Saneamento|36.06|11.68|70.8|0.623|0|1344.55|-
+CAND|GEN053|Bancos|82.87|4.89|-17.21|0.394|0|3985.09|-
+CAND|GEN064|Bancos|11.78|4.47|-8.28|0.956|0|2609.92|-
+CAND|GEN074|FIIs|105.84|5.31|4.56|0.835|0|3263.31|0.209
+CAND|GEN084|FIIs|39.27|11.53|-4.84|0.545|0|2133.79|-
+CAND|GEN094|FIIs|92.73|1.18|51.86|0.488|0|71.28|-
+CAND|GEN103|Saneamento|70.34|11.35|75.49|0.69|1|3907.51|-
+CAND|GEN113|Saneamento|58.39|2.17|43.1|0.995|0|3043.16|-
+ESP|2127.54|3278.75|11.68|248.5|-
+SUG|GEN044|Saneamento|59|36.06|2127.54|0.7482|11.68|margem 71%, DY 11.7%, DSS 62%, peso atual 8%
+EXC|GEN003|acima do preco teto
+EXC|GEN015|DY < 9% (piso do aporte);veto DSS
+EXC|GEN025|DY < 9% (piso do aporte)
+EXC|GEN033|DY < 9% (piso do aporte)
+EXC|GEN053|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN064|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN074|DY < 9% (piso do aporte)
+EXC|GEN084|acima do preco teto
+EXC|GEN094|DY < 9% (piso do aporte)
+EXC|GEN103|veto DSS
+EXC|GEN113|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-188|1406.9|10956.37|0.4|0.5|6.0
+CAND|GEN005|Energia|32.91|9.27|41.6|0.477|0|242.87|-
+CAND|GEN015|Saneamento|73.16|5.36|-25.25|0.433|0|2011.9|-
+CAND|GEN023|Saneamento|96.99|8.92|79.48|0.57|0|1601.9|-
+ESP|1044.42|362.48|9.11|95.15|-
+SUG|GEN005|Energia|17|32.91|559.47|0.5694|9.27|margem 42%, DY 9.3%, DSS 48%, peso atual 2%
+SUG|GEN023|Saneamento|5|96.99|484.95|0.7193|8.92|margem 79%, DY 8.9%, DSS 57%, peso atual 15%
+EXC|GEN015|DY < 6% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-189|5475.48|17239.31|0.4|0.5|6.0
+CAND|GEN004|Energia|32.7|6.54|-10.59|0.244|1|1321.99|0.157
+CAND|GEN014|Saneamento|92.71|12.23|52.1|0.992|0|234.62|-
+ESP|2132.33|3343.15|12.23|260.78|-
+SUG|GEN014|Saneamento|23|92.71|2132.33|0.7842|12.23|margem 52%, DY 12.2%, DSS 99%, peso atual 1%
+EXC|GEN004|acima do preco teto;veto DSS
+FIM
+CASO|gerado-190|2896.91|9474.9|0.4|0.5|10.0
+CAND|GEN003|Bancos|72.59|12.42|-28.53|0.621|0|560.44|0.29
+CAND|GEN015|FIIs|33.45|2.21|89.65|0.977|0|2250.66|-
+ESP|0.0|2896.91|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|acima do preco teto
+EXC|GEN015|DY < 10% (piso do aporte)
+FIM
+CASO|gerado-191|1447.77|28063.62|0.4|0.5|6.0
+CAND|GEN003|Seguros|111.01|2.66|-35.25|0.361|0|3065.21|-
+CAND|GEN013|Bancos|94.48|2.98|58.48|0.212|0|3632.29|-
+CAND|GEN025|Bancos|46.56|4.89|87.22|0.704|0|3496.73|0.198
+CAND|GEN034|FIIs|117.43|3.4|35.49|0.31|0|1692.27|-
+CAND|GEN043|Seguros|70.31|5.28|-14.39|0.98|1|3114.35|0.388
+CAND|GEN054|FIIs|8.23|12.76|-24.72|0.501|0|1522.38|0.211
+CAND|GEN064|Seguros|91.35|9.48|-35.07|0.888|0|2644.4|-
+CAND|GEN073|Seguros|22.69|2.39|-18.02|0.634|0|2087.48|-
+CAND|GEN085|Bancos|87.47|9.0|-36.68|0.237|0|3758.9|0.197
+ESP|0.0|1447.77|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN013|DY < 6% (piso do aporte)
+EXC|GEN025|DY < 6% (piso do aporte)
+EXC|GEN034|DY < 6% (piso do aporte)
+EXC|GEN043|DY < 6% (piso do aporte);acima do preco teto;veto DSS
+EXC|GEN054|acima do preco teto
+EXC|GEN064|acima do preco teto
+EXC|GEN073|DY < 6% (piso do aporte);acima do preco teto
+EXC|GEN085|acima do preco teto
+FIM
+CASO|gerado-192|5573.67|15715.47|0.4|0.5|7.5
+CAND|GEN003|Saneamento|84.36|10.54|-17.37|0.956|1|426.48|-
+CAND|GEN014|Seguros|117.08|5.92|23.59|0.486|0|2211.97|-
+CAND|GEN023|Bancos|36.61|13.3|62.36|0.729|0|818.34|-
+CAND|GEN033|Bancos|73.91|13.19|32.29|0.537|0|1144.03|0.183
+CAND|GEN043|Bancos|25.9|5.96|14.31|0.771|1|3012.19|-
+CAND|GEN055|FIIs|47.23|9.37|-3.42|0.448|0|2656.48|0.197
+CAND|GEN064|Energia|106.01|1.27|-29.43|0.706|0|39.03|-
+CAND|GEN075|FIIs|93.28|1.71|29.61|0.216|0|2797.94|-
+CAND|GEN084|FIIs|90.33|0.46|59.08|0.374|0|499.97|-
+CAND|GEN095|Saneamento|32.64|4.78|35.9|0.465|0|3078.59|-
+CAND|GEN104|Saneamento|18.18|2.14|-4.35|0.444|0|3352.63|-
+CAND|GEN115|Seguros|110.35|10.7|70.98|0.448|0|1241.27|-
+ESP|4958.27|615.4|12.13|601.44|-
+SUG|GEN115|Seguros|20|110.35|2207.0|0.6659|10.7|margem 71%, DY 10.7%, DSS 45%, peso atual 8%
+SUG|GEN023|Bancos|59|36.61|2159.99|0.7628|13.3|margem 62%, DY 13.3%, DSS 73%, peso atual 5%
+SUG|GEN033|Bancos|8|73.91|591.28|0.5222|13.19|margem 32%, DY 13.2%, DSS 54%, peso atual 7%
+EXC|GEN003|acima do preco teto;veto DSS
+EXC|GEN014|DY < 7.5% (piso do aporte)
+EXC|GEN043|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN055|acima do preco teto
+EXC|GEN064|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN075|DY < 7.5% (piso do aporte)
+EXC|GEN084|DY < 7.5% (piso do aporte)
+EXC|GEN095|DY < 7.5% (piso do aporte)
+EXC|GEN104|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-193|3615.72|22193.01|0.6|0.5|9.0
+CAND|GEN005|Seguros|61.27|7.48|-17.82|0.422|0|3779.79|0.371
+ESP|0.0|3615.72|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN005|DY < 9% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-194|5522.53|21861.83|0.4|0.5|9.0
+CAND|GEN005|Energia|83.02|5.54|28.83|0.605|0|2756.22|-
+CAND|GEN015|Saneamento|111.96|0.01|56.1|0.484|1|1989.35|-
+CAND|GEN024|Saneamento|65.61|13.63|84.82|0.452|0|2677.49|0.324
+CAND|GEN034|Seguros|39.63|12.78|64.87|0.899|0|2435.55|-
+CAND|GEN044|Saneamento|85.69|13.49|5.99|0.489|0|2683.73|0.213
+CAND|GEN054|FIIs|31.92|0.32|24.55|0.244|0|2126.94|-
+CAND|GEN064|Energia|23.31|13.43|59.14|0.975|1|2868.64|-
+ESP|4879.0|643.53|13.23|645.49|-
+SUG|GEN034|Seguros|55|39.63|2179.65|0.7758|12.78|margem 65%, DY 12.8%, DSS 90%, peso atual 11%
+SUG|GEN024|Saneamento|32|65.61|2099.52|0.7378|13.63|margem 85%, DY 13.6%, DSS 45%, peso atual 12%
+SUG|GEN044|Saneamento|7|85.69|599.83|0.4132|13.49|margem 6%, DY 13.5%, DSS 49%, peso atual 12%
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN015|DY < 9% (piso do aporte);veto DSS
+EXC|GEN054|DY < 9% (piso do aporte)
+EXC|GEN064|veto DSS
+FIM
+CASO|gerado-195|5527.23|13190.64|0.4|0.5|9.0
+CAND|GEN003|Saneamento|45.6|12.91|-19.35|0.385|0|2713.68|0.075
+CAND|GEN013|Energia|14.13|5.4|-10.58|0.507|0|3463.26|-
+CAND|GEN024|Seguros|8.78|11.4|57.51|0.248|0|3728.87|-
+CAND|GEN033|FIIs|10.19|4.81|8.5|0.711|0|3040.56|-
+CAND|GEN044|Seguros|22.89|10.94|10.9|0.584|0|712.06|0.377
+ESP|2753.14|2774.09|11.31|311.38|-
+SUG|GEN024|Seguros|251|8.78|2203.78|0.5619|11.4|margem 58%, DY 11.4%, DSS 25%, peso atual 28%
+SUG|GEN044|Seguros|24|22.89|549.36|0.5165|10.94|margem 11%, DY 10.9%, DSS 58%, peso atual 5%
+EXC|GEN003|acima do preco teto
+EXC|GEN013|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN033|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-196|238.12|7819.3|0.4|0.5|9.0
+CAND|GEN003|Seguros|59.95|7.77|56.19|0.913|0|1512.03|-
+CAND|GEN014|FIIs|75.57|2.81|-35.13|0.929|0|582.58|-
+CAND|GEN024|Bancos|109.97|8.65|77.76|0.549|0|3268.95|0.051
+CAND|GEN034|FIIs|91.7|5.09|67.58|0.778|0|2515.31|-
+CAND|GEN045|Bancos|7.61|7.17|63.63|0.815|0|2795.92|-
+CAND|GEN054|Seguros|65.25|9.09|-1.91|0.337|0|22.13|-
+CAND|GEN064|FIIs|39.54|0.18|-34.32|0.77|0|764.49|0.323
+CAND|GEN073|Energia|102.77|0.28|41.88|0.369|0|595.92|0.232
+CAND|GEN084|Bancos|15.58|7.29|4.6|0.755|0|1942.32|-
+CAND|GEN095|Bancos|55.35|0.47|58.83|0.864|0|1447.97|0.094
+ESP|0.0|238.12|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN003|DY < 9% (piso do aporte)
+EXC|GEN014|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 9% (piso do aporte)
+EXC|GEN034|DY < 9% (piso do aporte)
+EXC|GEN045|DY < 9% (piso do aporte)
+EXC|GEN054|acima do preco teto
+EXC|GEN064|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN073|DY < 9% (piso do aporte)
+EXC|GEN084|DY < 9% (piso do aporte)
+EXC|GEN095|DY < 9% (piso do aporte)
+FIM
+CASO|gerado-197|2561.4|29485.95|0.25|0.4|7.5
+CAND|GEN003|Seguros|68.58|3.74|79.68|0.818|0|2812.49|-
+CAND|GEN015|Saneamento|101.53|10.41|75.24|0.727|0|290.23|-
+CAND|GEN024|Bancos|35.43|11.51|-9.64|0.752|0|1113.36|-
+CAND|GEN034|FIIs|98.97|1.87|63.37|0.306|0|379.9|-
+CAND|GEN044|Saneamento|96.09|2.5|16.25|0.52|1|893.6|-
+CAND|GEN055|Seguros|55.43|12.67|55.99|0.223|0|3140.75|-
+CAND|GEN063|Saneamento|28.7|9.48|-32.43|0.912|0|3087.1|-
+CAND|GEN073|Saneamento|45.3|6.43|-39.69|0.666|0|98.06|-
+CAND|GEN083|Bancos|51.34|6.19|-31.08|0.501|0|2756.14|0.054
+ESP|1218.91|1342.49|11.54|140.66|-
+SUG|GEN055|Seguros|11|55.43|609.73|0.6129|12.67|margem 56%, DY 12.7%, DSS 22%, peso atual 11%
+SUG|GEN015|Saneamento|6|101.53|609.18|0.7686|10.41|margem 75%, DY 10.4%, DSS 73%, peso atual 1%
+EXC|GEN003|DY < 7.5% (piso do aporte)
+EXC|GEN024|acima do preco teto
+EXC|GEN034|DY < 7.5% (piso do aporte)
+EXC|GEN044|DY < 7.5% (piso do aporte);veto DSS
+EXC|GEN063|acima do preco teto
+EXC|GEN073|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN083|DY < 7.5% (piso do aporte);acima do preco teto
+FIM
+CASO|gerado-198|2932.32|25722.57|0.4|0.5|9.0
+CAND|GEN005|Seguros|61.96|0.64|77.61|0.409|0|2852.86|-
+CAND|GEN015|FIIs|86.09|5.62|50.74|0.874|0|1608.14|-
+CAND|GEN024|Seguros|84.71|10.17|63.66|0.741|0|3867.04|-
+CAND|GEN033|Bancos|58.92|2.92|-24.67|0.909|0|1684.64|0.397
+CAND|GEN044|Seguros|112.93|5.92|84.65|0.245|1|3907.5|-
+CAND|GEN054|Seguros|37.22|11.66|-8.66|0.905|0|3524.84|-
+CAND|GEN065|Saneamento|27.6|13.86|82.09|0.903|0|504.69|-
+ESP|2260.43|671.89|12.06|272.61|-
+SUG|GEN065|Saneamento|42|27.6|1159.2|0.8941|13.86|margem 82%, DY 13.9%, DSS 90%, peso atual 2%
+SUG|GEN024|Seguros|13|84.71|1101.23|0.7276|10.17|margem 64%, DY 10.2%, DSS 74%, peso atual 15%
+EXC|GEN005|DY < 9% (piso do aporte)
+EXC|GEN015|DY < 9% (piso do aporte)
+EXC|GEN033|DY < 9% (piso do aporte);acima do preco teto
+EXC|GEN044|DY < 9% (piso do aporte);veto DSS
+EXC|GEN054|acima do preco teto
+FIM
+CASO|gerado-199|646.86|18431.48|0.4|0.5|7.5
+CAND|GEN004|Energia|29.63|6.92|-31.07|0.879|0|2160.15|-
+CAND|GEN014|Saneamento|77.04|0.72|-29.74|0.714|0|3202.01|-
+CAND|GEN024|Saneamento|8.3|2.73|-36.37|0.642|0|2309.05|-
+CAND|GEN035|Seguros|105.81|4.96|18.39|0.201|0|1909.66|0.324
+CAND|GEN045|Seguros|73.36|6.11|86.66|0.311|0|3609.76|-
+CAND|GEN053|Bancos|45.78|3.46|79.63|0.407|0|2634.31|-
+ESP|0.0|646.86|0.0|0.0|nenhum candidato passa nas regras Barsi/DSS
+EXC|GEN004|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN014|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN024|DY < 7.5% (piso do aporte);acima do preco teto
+EXC|GEN035|DY < 7.5% (piso do aporte)
+EXC|GEN045|DY < 7.5% (piso do aporte)
+EXC|GEN053|DY < 7.5% (piso do aporte)
+FIM
