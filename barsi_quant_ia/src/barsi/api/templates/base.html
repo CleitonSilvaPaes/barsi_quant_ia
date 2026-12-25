@@ -40,6 +40,7 @@
   <!-- Biblioteca Comum e Helpers Globais -->
   <script src="/static/js/common.js"></script>
   <script src="/static/js/live.js" defer></script>
+  <script src="/static/js/offline.js" defer></script>
 </head>
 
 <body>
@@ -96,7 +97,7 @@
         <button id="theme-toggle-btn" class="btn-theme-toggle" onclick="toggleTheme()" title="Alternar Modo Claro / Escuro" aria-label="Alternar Tema">
           <span id="theme-icon">🌙</span>
         </button>
-        <span class="badge-status">● ONLINE</span>
+        <span class="badge-status" id="sync-status">● ONLINE</span>
         <div class="telemetry-pill">{{FREE_MB}} MB livre | RSS {{RSS_MB}} MB</div>
         <div class="user-pill">
           <span>👤 {{USER_NAME}}</span>
@@ -107,6 +108,24 @@
         </div>
       </div>
     </header>
+
+    <!-- PWA offline-first: selo de idade, resumo do snapshot e fila de lancamentos -->
+    <div id="offline-banner" style="display: none; margin: 0.75rem 1rem 0; padding: 0.6rem 0.9rem; border-radius: 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); font-size: 0.85rem;"></div>
+    <details style="margin: 0.5rem 1rem 0; font-size: 0.85rem;">
+      <summary style="cursor: pointer;">📴 Offline / lançamento rápido</summary>
+      <div id="offline-resumo" style="margin-top: 0.4rem; color: var(--text-muted);">Snapshot ainda não sincronizado neste aparelho.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; align-items: center;">
+        <select id="offline-tipo" class="tbl-input">
+          <option value="provento_recebido">Provento recebido</option>
+          <option value="aporte_registrado">Aporte</option>
+        </select>
+        <input id="offline-ticker" class="tbl-input" placeholder="Ticker (ex.: PETR4)" size="14" maxlength="12">
+        <input id="offline-valor" class="tbl-input" type="number" min="0" step="0.01" placeholder="Valor R$" size="10">
+        <input id="offline-data" class="tbl-input" type="date">
+        <button id="offline-registrar" class="btn btn-primary" type="button">Registrar</button>
+      </div>
+      <div style="margin-top: 0.35rem; color: var(--text-muted);">Sem servidor, o lançamento fica na fila do aparelho e sincroniza sozinho quando a TV Box voltar (reenviar não duplica).</div>
+    </details>
 
     <main class="content">
       {{PAGE_CONTENT}}

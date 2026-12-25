@@ -1,0 +1,230 @@
+/**
+ * Barsi Quant IA - PWA offline-first (etapa 1)
+ *
+ * A TV Box e o primario; o celular e replica de leitura com fila de
+ * escrita. Este script:
+ *  - baixa GET /api/sync/snapshot a cada acesso e guarda no IndexedDB;
+ *  - sem servidor, mostra o selo "atualizado em HH:MM - servidor offline"
+ *    e o resumo do ultimo snapshot;
+ *  - lancamento (provento/aporte) entra na fila com UUID e sobe via
+ *    POST /api/sync/eventos quando o primario volta (idempotente).
+ */
+(function () {
+  var IDB_NAME = 'barsi-offline-db';
+  var IDB_VERSION = 2;
+  var STORE_CACHE = 'api_cache';
+  var STORE_FILA = 'fila_eventos';
+  var CHAVE_SNAPSHOT = '/api/sync/snapshot';
+
+  function abrirDB() {
+    return new Promise(function (resolve, reject) {
+      var req = indexedDB.open(IDB_NAME, IDB_VERSION);
+      req.onupgradeneeded = function () {
+        var db = req.result;
+        if (!db.objectStoreNames.contains(STORE_CACHE)) {
+          db.createObjectStore(STORE_CACHE);
+        }
+        if (!db.objectStoreNames.contains(STORE_FILA)) {
+          db.createObjectStore(STORE_FILA, { keyPath: 'uuid' });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    });
+  }
+
+  function idb(store, modo, fn) {
+    return abrirDB().then(function (db) {
+      return new Promise(function (resolve, reject) {
+        var tx = db.transaction(store, modo);
+        var req = fn(tx.objectStore(store));
+        tx.oncomplete = function () { resolve(req ? req.result : undefined); };
+        tx.onerror = function () { reject(tx.error); };
+      });
+    });
+  }
+
+  function guardarSnapshot(snapshot) {
+    return idb(STORE_CACHE, 'readwrite', function (s) {
+      return s.put(JSON.stringify(snapshot), CHAVE_SNAPSHOT);
+    }).catch(function () {});
+  }
+
+  function lerSnapshot() {
+    return idb(STORE_CACHE, 'readonly', function (s) {
+      return s.get(CHAVE_SNAPSHOT);
+    }).then(function (texto) {
+      try { return texto ? JSON.parse(texto) : null; } catch (e) { return null; }
+    }).catch(function () { return null; });
+  }
+
+  function filaListar() {
+    return idb(STORE_FILA, 'readonly', function (s) { return s.getAll(); })
+      .then(function (itens) {
+        return (itens || []).sort(function (a, b) {
+          return String(a.criado_em).localeCompare(String(b.criado_em));
+        });
+      }).catch(function () { return []; });
+  }
+
+  function filaAdicionar(evento) {
+    return idb(STORE_FILA, 'readwrite', function (s) { return s.put(evento); });
+  }
+
+  function filaRemover(uuid) {
+    return idb(STORE_FILA, 'readwrite', function (s) { return s.delete(uuid); })
+      .catch(function () {});
+  }
+
+  function horaDe(iso) {
+    if (!iso) return '--:--';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '--:--';
+    return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function brl(v) {
+    return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  }
+
+  function atualizarSelo(estado, snapshot, pendentes) {
+    var selo = document.getElementById('sync-status');
+    var banner = document.getElementById('offline-banner');
+    var resumo = document.getElementById('offline-resumo');
+    var gerado = snapshot ? snapshot.gerado_em : null;
+    if (selo) {
+      if (estado === 'online') {
+        selo.textContent = '● ONLINE · snapshot ' + horaDe(gerado);
+      } else if (estado === 'sessao') {
+        selo.textContent = '● sessão expirada — faça login';
+      } else {
+        selo.textContent = '● OFFLINE · atualizado em ' + horaDe(gerado) +
+          ' — servidor offline';
+      }
+      if (pendentes > 0) {
+        selo.textContent += ' · ' + pendentes + ' lançamento(s) pendente(s)';
+      }
+    }
+    if (banner) {
+      if (estado === 'offline') {
+        banner.style.display = 'block';
+        banner.textContent = 'Servidor offline — mostrando o snapshot de ' +
+          horaDe(gerado) + '. Lançamentos novos entram na fila e sincronizam ' +
+          'quando a TV Box voltar.' +
+          (pendentes > 0 ? ' Pendentes na fila: ' + pendentes + '.' : '');
+      } else if (pendentes > 0) {
+        banner.style.display = 'block';
+        banner.textContent = pendentes + ' lançamento(s) na fila aguardando ' +
+          'sincronização com o servidor.';
+      } else {
+        banner.style.display = 'none';
+      }
+    }
+    if (resumo && snapshot && snapshot.resumo) {
+      var r = snapshot.resumo;
+      var sug = (snapshot.alocacao_sugerida || {}).sugestoes || [];
+      var texto = 'Snapshot de ' + horaDe(gerado) + ': patrimônio (bolsa) ' +
+        brl(r.patrimonio_bolsa) + ' · DY médio ' + (r.dy_medio_pct || 0) +
+        '% · renda estimada ' + brl(r.renda_estimada_mes) + '/mês · ' +
+        (snapshot.alertas_ativos || []).length + ' alerta(s) ativo(s)';
+      if (sug.length) {
+        texto += ' · aporte sugerido: ' + sug.map(function (s) {
+          return s.quantidade + 'x ' + s.ticker;
+        }).join(', ');
+      }
+      resumo.textContent = texto;
+    }
+  }
+
+  function sincronizar() {
+    return filaListar().then(function (fila) {
+      var subir = fila.length
+        ? fetch('/api/sync/eventos', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ eventos: fila }),
+          })
+        : fetch(CHAVE_SNAPSHOT);
+      return subir.then(function (resp) {
+        if (resp.status === 401 || resp.status === 403) {
+          return lerSnapshot().then(function (snap) {
+            atualizarSelo('sessao', snap, fila.length);
+          });
+        }
+        if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        return resp.json().then(function (dados) {
+          var snapshot = fila.length ? dados.snapshot : dados;
+          var remocoes = [];
+          if (fila.length) {
+            (dados.resultados || []).forEach(function (r) {
+              if (r.status === 'aplicado' || r.status === 'duplicado' ||
+                  r.status === 'duplicado_natural') {
+                remocoes.push(filaRemover(r.uuid));
+              }
+            });
+          }
+          return Promise.all(remocoes)
+            .then(function () { return guardarSnapshot(snapshot); })
+            .then(filaListar)
+            .then(function (restantes) {
+              atualizarSelo('online', snapshot, restantes.length);
+            });
+        });
+      }).catch(function () {
+        return lerSnapshot().then(function (snap) {
+          atualizarSelo('offline', snap, fila.length);
+        });
+      });
+    });
+  }
+
+  function novoUuid() {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
+      var r = (Math.random() * 16) | 0;
+      var v = c === 'x' ? r : (r & 0x3) | 0x8;
+      return v.toString(16);
+    });
+  }
+
+  function registrarLancamento() {
+    var tipo = document.getElementById('offline-tipo').value;
+    var ticker = document.getElementById('offline-ticker').value.trim().toUpperCase();
+    var valor = parseFloat(document.getElementById('offline-valor').value);
+    var data = document.getElementById('offline-data').value;
+    if (!valor || valor <= 0 || !data || (tipo === 'provento_recebido' && !ticker)) {
+      if (window.showToast) showToast('Preencha ticker, valor e data do lançamento.', 'error');
+      return;
+    }
+    var payload = tipo === 'provento_recebido'
+      ? { ticker: ticker, valor_total: valor, data_pagamento: data }
+      : { ticker: ticker || null, valor: valor, data: data };
+    var evento = {
+      uuid: novoUuid(),
+      tipo: tipo,
+      payload: payload,
+      criado_em: new Date().toISOString(),
+    };
+    filaAdicionar(evento).then(sincronizar).then(function () {
+      if (window.showToast) {
+        showToast('Lançamento registrado — sincroniza com o servidor quando ele estiver online.');
+      }
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var btn = document.getElementById('offline-registrar');
+    if (btn) btn.addEventListener('click', registrarLancamento);
+    var campoData = document.getElementById('offline-data');
+    if (campoData && !campoData.value) {
+      campoData.value = new Date().toISOString().slice(0, 10);
+    }
+    sincronizar();
+  });
+  window.addEventListener('online', sincronizar);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) sincronizar();
+  });
+
+  window.BarsiOffline = { sincronizar: sincronizar, filaListar: filaListar };
+})();

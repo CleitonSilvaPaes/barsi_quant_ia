@@ -3,18 +3,22 @@
  * Versão do Cache: barsi-pwa-v1.0
  */
 
-const CACHE_NAME = 'barsi-pwa-v1.1';
+const CACHE_NAME = 'barsi-pwa-v1.2';
 const IDB_NAME = 'barsi-offline-db';
+const IDB_VERSION = 2;
 const IDB_STORE = 'api_cache';
-const OFFLINE_API_PATHS = ['/api/carteira', '/api/home/summary'];
+const OFFLINE_API_PATHS = ['/api/carteira', '/api/home/summary', '/api/sync/snapshot'];
 
 function openOfflineDB() {
   return new Promise((resolve, reject) => {
-    const req = indexedDB.open(IDB_NAME, 1);
+    const req = indexedDB.open(IDB_NAME, IDB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
       if (!db.objectStoreNames.contains(IDB_STORE)) {
         db.createObjectStore(IDB_STORE);
+      }
+      if (!db.objectStoreNames.contains('fila_eventos')) {
+        db.createObjectStore('fila_eventos', { keyPath: 'uuid' });
       }
     };
     req.onsuccess = () => resolve(req.result);
@@ -51,7 +55,11 @@ const PRECACHE_ASSETS = [
   '/static/icons/icon-512.png',
   '/static/icons/icon-192.svg',
   '/static/icons/icon-512.svg',
-  '/static/js/common.js'
+  '/static/js/common.js',
+  '/static/js/offline.js',
+  '/static/css/theme.css',
+  '/static/css/barsi.css',
+  '/static/css/analytics.css'
 ];
 
 // Instalação: Pré-cache dos ativos estáticos fundamentais

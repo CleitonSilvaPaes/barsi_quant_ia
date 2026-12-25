@@ -11,6 +11,7 @@ from barsi.api.routers.insights import router as insights_router
 from barsi.api.routers.telegram import router as telegram_router, send_telegram_message
 from barsi.api.routers.wrapped import router as wrapped_router
 from barsi.api.routers.ws import router as ws_router
+from barsi.api.routers.sync import router as sync_router
 
 __all__ = [
     "pages_router",
@@ -25,6 +26,7 @@ __all__ = [
     "telegram_router",
     "wrapped_router",
     "ws_router",
+    "sync_router",
     "send_telegram_message",
 ]
 

@@ -98,6 +98,7 @@ from barsi.api.routers import (
     telegram_router,
     wrapped_router,
     ws_router,
+    sync_router,
     send_telegram_message,
 )
 
@@ -302,3 +303,4 @@ app.include_router(insights_router)
 app.include_router(telegram_router)
 app.include_router(wrapped_router)
 app.include_router(ws_router)
+app.include_router(sync_router)
