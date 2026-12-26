@@ -532,9 +532,26 @@ tr:hover td {
   }
 
   .topbar {
+    /* Altura automatica: com flex-wrap e height fixa de 60px a segunda
+       linha estourava e sobrepunha o painel offline abaixo. */
+    height: auto;
+    min-height: 60px;
     padding: 0.75rem 1rem;
     flex-wrap: wrap;
     gap: 0.5rem;
+  }
+
+  .topbar-left, .topbar-right {
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+
+  .page-title {
+    font-size: 1rem;
+  }
+
+  .badge-status {
+    white-space: normal;
   }
 
   .telemetry-pill {

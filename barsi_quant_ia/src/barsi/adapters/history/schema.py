@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 4
+SCHEMA_VERSION: int = 5
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -57,6 +57,22 @@ INIT_BUDGET_SCHEMA_SQL = """
         UNIQUE(fitid, tipo, valor)
     );
     CREATE INDEX IF NOT EXISTS idx_transacoes_mes ON transacoes(mes_ano, categoria);
+
+    -- Saldo de caixa/RDB registrado pelo investidor (ancora auditavel).
+    -- O OFX da conta so mostra aplicacoes/resgates: sem o saldo inicial e
+    -- sem o rendimento interno do RDB, o liquido OFX nao fecha o saldo.
+    -- O saldo canonico = ultimo registro + movimentos RDB posteriores.
+    CREATE TABLE IF NOT EXISTS saldo_caixa_registros (
+        id         INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id    INTEGER NOT NULL DEFAULT 1,
+        data       TEXT NOT NULL,        -- 'YYYY-MM-DD' do saldo
+        valor      REAL NOT NULL CHECK (valor >= 0),
+        fonte      TEXT NOT NULL DEFAULT 'manual',
+        nota       TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_saldo_caixa_user_data
+        ON saldo_caixa_registros(user_id, data DESC, id DESC);
 
     -- 4. Snapshot mensal de budget (auditoria + consulta rápida)
     CREATE TABLE IF NOT EXISTS budget_entries (

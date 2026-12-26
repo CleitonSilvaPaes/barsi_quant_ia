@@ -120,12 +120,14 @@ class MainActivity : Activity() {
         // os dados do app. Fica sobre a pagina, sem barra nativa.
         val botaoConfig = Button(this).apply {
             text = "⚙"
-            alpha = 0.35f
+            alpha = 0.45f
+            // Pequeno e com margem: nao cobre o conteudo da pagina.
+            val lado = (40 * resources.displayMetrics.density).toInt()
+            val margem = (10 * resources.displayMetrics.density).toInt()
             layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM or Gravity.END
-            )
+                lado, lado, Gravity.BOTTOM or Gravity.END
+            ).apply { setMargins(margem, margem, margem, margem) }
+            setPadding(0, 0, 0, 0)
             setOnClickListener { mostrarConfig(null) }
         }
 

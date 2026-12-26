@@ -1568,6 +1568,95 @@ class BudgetRepository:
             return round(float(val), 2)
 
     # ------------------------------------------------------------------ #
+    # Caixa / RDB canonico: registro manual auditavel + movimentos OFX
+    # ------------------------------------------------------------------ #
+    def registrar_saldo_caixa(self, data: str, valor: float,
+                              fonte: str = "manual",
+                              nota: Optional[str] = None) -> Dict[str, Any]:
+        """Registra o saldo de caixa/RDB numa data (ancora auditavel).
+
+        O OFX da conta corrente so traz aplicacoes e resgates; o saldo
+        inicial e o rendimento interno do RDB nao aparecem nele, entao o
+        liquido OFX sozinho nao fecha o saldo. O registro manual e a
+        ancora; movimentos RDB posteriores a ela ajustam o saldo.
+        """
+        if float(valor) < 0:
+            raise ValueError("saldo de caixa nao pode ser negativo")
+        with self._conn() as c:
+            cur = c.execute(
+                "INSERT INTO saldo_caixa_registros"
+                " (user_id, data, valor, fonte, nota) VALUES (?,?,?,?,?)",
+                (self.user_id, data, round(float(valor), 2),
+                 (fonte or "manual")[:40], (nota or None)))
+            row = c.execute(
+                "SELECT * FROM saldo_caixa_registros WHERE id=?",
+                (cur.lastrowid,)).fetchone()
+            return dict(row)
+
+    def saldo_caixa(self) -> Dict[str, Any]:
+        """Saldo canonico de caixa/RDB com origem declarada.
+
+        Com ancora manual: saldo = ancora + movimentos RDB do OFX
+        posteriores a data da ancora (aplicacao DEBIT soma, resgate
+        CREDIT subtrai). Sem ancora: caixa None declarado, com o
+        liquido OFX exposto para reconciliacao, nunca como saldo.
+        """
+        with self._conn() as c:
+            ancora = c.execute(
+                "SELECT * FROM saldo_caixa_registros WHERE user_id=?"
+                " ORDER BY data DESC, id DESC LIMIT 1",
+                (self.user_id,)).fetchone()
+            mov = c.execute(
+                f"SELECT COUNT(*) AS n, COALESCE(SUM(-valor),0) AS liquido,"
+                f" MIN(data) AS de, MAX(data) AS ate FROM transacoes"
+                f" WHERE {self._TX_TENANT_SQL} AND categoria='Reserva / RDB'",
+                (self.user_id, self.user_id)).fetchone()
+            resultado: Dict[str, Any] = {
+                "caixa": None,
+                "origem": None,
+                "data_base": None,
+                "movimentos_apos_base": 0,
+                "ajuste_apos_base": 0.0,
+                "liquido_ofx_rdb": round(float(mov["liquido"] or 0.0), 2),
+                "movimentos_ofx_rdb": int(mov["n"] or 0),
+                "ofx_de": mov["de"],
+                "ofx_ate": mov["ate"],
+                "reconciliacao_diferenca": None,
+            }
+            if ancora is None:
+                resultado["nota"] = (
+                    "sem registro de saldo de caixa; liquido OFX de "
+                    "aplicacoes/resgates nao fecha o saldo (falta saldo "
+                    "inicial e rendimento do RDB) - registre o saldo")
+                return resultado
+            apos = c.execute(
+                f"SELECT COUNT(*) AS n, COALESCE(SUM(-valor),0) AS ajuste"
+                f" FROM transacoes WHERE {self._TX_TENANT_SQL}"
+                f" AND categoria='Reserva / RDB' AND data > ?",
+                (self.user_id, self.user_id, ancora["data"])).fetchone()
+            ate_base = c.execute(
+                f"SELECT COALESCE(SUM(-valor),0) AS liquido FROM transacoes"
+                f" WHERE {self._TX_TENANT_SQL}"
+                f" AND categoria='Reserva / RDB' AND data <= ?",
+                (self.user_id, self.user_id, ancora["data"])).fetchone()
+            ajuste = round(float(apos["ajuste"] or 0.0), 2)
+            resultado.update({
+                "caixa": round(float(ancora["valor"]) + ajuste, 2),
+                "origem": f"registro {ancora['fonte']} de {ancora['data']}"
+                          " + movimentos RDB do OFX posteriores",
+                "data_base": ancora["data"],
+                "valor_base": round(float(ancora["valor"]), 2),
+                "movimentos_apos_base": int(apos["n"] or 0),
+                "ajuste_apos_base": ajuste,
+                # Quanto a ancora excede o liquido OFX ate a data dela:
+                # saldo inicial + rendimento interno nao vistos no OFX.
+                "reconciliacao_diferenca": round(
+                    float(ancora["valor"]) - float(ate_base["liquido"] or 0.0), 2),
+                "nota": ancora["nota"],
+            })
+            return resultado
+
+    # ------------------------------------------------------------------ #
     # Orçamento & Transações Conciliadas (Onda 2)
     # ------------------------------------------------------------------ #
     def list_transacoes(

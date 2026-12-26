@@ -41,8 +41,9 @@ def _dy(preco: float, div_proj: float) -> float:
 def montar_snapshot(repo: BudgetRepository, orcamento: float = ORCAMENTO_PADRAO,
                     dy_minimo: float = DY_MINIMO_PADRAO) -> Dict[str, Any]:
     """Snapshot completo para a replica: um JSON so, sem credencial nem
-    extrato bruto. Caixa em RDB nao tem fonte canonica no servidor, entao
-    vai como null declarado em vez de estimado."""
+    extrato bruto. Caixa/RDB vem da fonte canonica do repositorio
+    (registro manual auditavel + movimentos OFX posteriores); sem
+    registro, vai null declarado em vez de estimado."""
     posicoes = repo.load_positions()
     patrimonio_bolsa = sum((p.qtd_antes or 0) * (p.preco_atual or 0.0)
                            for p in posicoes)
@@ -91,15 +92,22 @@ def montar_snapshot(repo: BudgetRepository, orcamento: float = ORCAMENTO_PADRAO,
     alocacao["dy_minimo"] = float(dy_minimo)
 
     overview = repo.get_budget_overview()
+    caixa = repo.saldo_caixa()
+    patrimonio_total = (round(patrimonio_bolsa + caixa["caixa"], 2)
+                        if caixa["caixa"] is not None else None)
     return {
         "versao": SNAPSHOT_VERSAO,
         "gerado_em": datetime.now(timezone.utc).isoformat(),
         "resumo": {
             "patrimonio_bolsa": round(patrimonio_bolsa, 2),
-            # Sem fonte canonica de caixa/RDB no servidor: null declarado,
-            # nunca estimado. saldo_livre_mes e o fluxo do mes (orcamento).
-            "caixa": None,
-            "caixa_nota": "caixa/RDB sem fonte canonica no servidor; nao estimado",
+            # Caixa canonica (ancora manual + OFX posterior) ou null
+            # declarado sem registro. saldo_livre_mes e fluxo do mes.
+            "caixa": caixa["caixa"],
+            "caixa_origem": caixa["origem"],
+            "caixa_data_base": caixa["data_base"],
+            "caixa_nota": caixa["nota"],
+            "caixa_liquido_ofx_rdb": caixa["liquido_ofx_rdb"],
+            "patrimonio_total": patrimonio_total,
             "saldo_livre_mes": overview.get("saldo_livre"),
             "mes_ano": overview.get("mes_ano"),
             "dy_medio_pct": (round(renda_ano / patrimonio_bolsa * 100, 2)

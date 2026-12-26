@@ -5,6 +5,7 @@ selo de idade) e enfileira lancamentos com UUID, aplicados aqui de forma
 idempotente quando o primario volta. Ver services/sync_offline.py.
 """
 import json
+from datetime import date
 
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
@@ -71,5 +72,38 @@ async def post_eventos(request: Request):
     resultados = aplicar_eventos(repo, eventos)
     return JSONResponse(content={
         "resultados": resultados,
+        "snapshot": montar_snapshot(repo),
+    })
+
+
+@router.post("/api/sync/caixa")
+async def post_caixa(request: Request):
+    """Registra o saldo de caixa/RDB do investidor numa data.
+
+    Ancora auditavel da fonte canonica de caixa: o snapshot passa a
+    trazer caixa real (ancora + movimentos RDB do OFX posteriores) e
+    patrimonio total = bolsa + caixa. Sem registro, caixa segue null.
+    """
+    repo = _repo(request)
+    corpo = await request.body()
+    if len(corpo) > 16 * 1024:
+        raise HTTPException(status_code=413, detail="Payload acima de 16 KB.")
+    try:
+        dados = json.loads(corpo or b"{}")
+        valor = float(dados["valor"])
+        data_saldo = date.fromisoformat(str(dados["data"])).isoformat()
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+        raise HTTPException(
+            status_code=422,
+            detail="Esperado {\"valor\": numero, \"data\": \"YYYY-MM-DD\"}."
+        )
+    if not (0 <= valor <= 10_000_000):
+        raise HTTPException(status_code=422, detail="Valor fora dos limites.")
+    registro = repo.registrar_saldo_caixa(
+        data_saldo, valor, fonte="manual",
+        nota=str(dados.get("nota") or "")[:200] or None)
+    return JSONResponse(content={
+        "registro": registro,
+        "caixa": repo.saldo_caixa(),
         "snapshot": montar_snapshot(repo),
     })

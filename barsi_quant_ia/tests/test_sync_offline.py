@@ -180,3 +180,68 @@ def test_service_worker_e_cliente_offline():
     assert 'id="sync-status"' in home.text
     assert 'id="offline-banner"' in home.text
     assert 'id="offline-registrar"' in home.text
+
+
+def _seed_rdb(repo):
+    # Aplicacoes (DEBIT negativo) e resgate (CREDIT) como no OFX real:
+    # liquido = 1000 + 500 - 200 = 1300, sem saldo inicial/rendimento.
+    with repo._conn() as c:
+        for fitid, data, tipo, valor in [
+                ("rdb1", "2026-11-06", "DEBIT", -1000.0),
+                ("rdb2", "2026-12-01", "DEBIT", -500.0),
+                ("rdb3", "2026-12-02", "CREDIT", 200.0),
+                ("rdb4", "2026-12-20", "DEBIT", -300.0)]:
+            c.execute(
+                "INSERT INTO transacoes (fitid,data,mes_ano,tipo,valor,"
+                "descricao,categoria,user_id) VALUES (?,?,?,?,?,?,?,?)",
+                (fitid, data, data[:7], tipo, valor, "Movimento RDB",
+                 "Reserva / RDB", repo.user_id))
+
+
+def test_caixa_canonica_ancora_mais_movimentos_ofx():
+    repo = _seed()
+    _seed_rdb(repo)
+    client = _client()
+    # sem ancora: caixa null declarado, liquido OFX exposto p/ reconciliar
+    snap = client.get("/api/sync/snapshot").json()
+    assert snap["resumo"]["caixa"] is None
+    assert snap["resumo"]["patrimonio_total"] is None
+    assert snap["resumo"]["caixa_liquido_ofx_rdb"] == 1600.0
+    # ancora manual em 2026-12-10: saldo real 2000 (inclui rendimento e
+    # saldo inicial que o OFX nao mostra); movimento de 20/12 ajusta +300
+    resp = client.post("/api/sync/caixa",
+                       json={"valor": 2000.0, "data": "2026-12-10"})
+    assert resp.status_code == 200
+    caixa = resp.json()["caixa"]
+    assert caixa["caixa"] == 2300.0
+    assert caixa["data_base"] == "2026-12-10"
+    assert caixa["movimentos_apos_base"] == 1
+    assert caixa["ajuste_apos_base"] == 300.0
+    # reconciliacao: ancora 2000 - liquido OFX ate 10/12 (1300) = 700
+    assert caixa["reconciliacao_diferenca"] == 700.0
+    snap2 = client.get("/api/sync/snapshot").json()
+    bolsa = snap2["resumo"]["patrimonio_bolsa"]
+    assert snap2["resumo"]["caixa"] == 2300.0
+    assert snap2["resumo"]["patrimonio_total"] == round(bolsa + 2300.0, 2)
+    assert "registro manual" in snap2["resumo"]["caixa_origem"]
+    # registro invalido nao grava; anonimo nao registra
+    assert client.post("/api/sync/caixa",
+                       json={"valor": -1, "data": "2026-12-10"}).status_code == 422
+    anon = TestClient(app)
+    assert anon.post("/api/sync/caixa",
+                     json={"valor": 1, "data": "2026-12-10"}).status_code in (401, 403)
+
+
+def test_layout_mobile_sem_sobreposicao_do_topo():
+    # Print do aparelho: topbar com height fixa + flex-wrap estourava
+    # sobre o painel offline. No mobile a altura e automatica e o
+    # painel fica em fluxo normal depois do cabecalho.
+    from pathlib import Path
+    base = Path(__file__).resolve().parents[1] / "src" / "barsi" / "api"
+    css = (base / "static" / "css" / "barsi.css").read_text()
+    bloco_mobile = css[css.rindex(".topbar {"):]
+    assert "height: auto" in bloco_mobile
+    assert "min-height: 60px" in bloco_mobile
+    html = (base / "templates" / "base.html").read_text()
+    assert html.index("</header>") < html.index('id="offline-banner"')
+    assert 'id="offline-caixa-registrar"' in html

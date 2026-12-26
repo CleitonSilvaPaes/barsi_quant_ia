@@ -125,6 +125,13 @@
         <button id="offline-registrar" class="btn btn-primary" type="button">Registrar</button>
       </div>
       <div style="margin-top: 0.35rem; color: var(--text-muted);">Sem servidor, o lançamento fica na fila do aparelho e sincroniza sozinho quando a TV Box voltar (reenviar não duplica).</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; align-items: center;">
+        <span>Saldo de caixa/RDB:</span>
+        <input id="offline-caixa-valor" class="tbl-input" type="number" min="0" step="0.01" placeholder="Valor R$" size="10">
+        <input id="offline-caixa-data" class="tbl-input" type="date">
+        <button id="offline-caixa-registrar" class="btn" type="button">Registrar saldo</button>
+      </div>
+      <div style="margin-top: 0.35rem; color: var(--text-muted);">O OFX só mostra aplicações/resgates do RDB; o saldo registrado é a âncora e os movimentos posteriores ajustam. Patrimônio total = bolsa + caixa.</div>
     </details>
 
     <main class="content">

@@ -123,8 +123,13 @@
     if (resumo && snapshot && snapshot.resumo) {
       var r = snapshot.resumo;
       var sug = (snapshot.alocacao_sugerida || {}).sugestoes || [];
-      var texto = 'Snapshot de ' + horaDe(gerado) + ': patrimônio (bolsa) ' +
-        brl(r.patrimonio_bolsa) + ' · DY médio ' + (r.dy_medio_pct || 0) +
+      var texto = 'Snapshot de ' + horaDe(gerado) + ': bolsa ' +
+        brl(r.patrimonio_bolsa) +
+        (r.caixa != null
+          ? ' + caixa ' + brl(r.caixa) + ' = total ' + brl(r.patrimonio_total)
+          : ' · caixa sem registro (líquido OFX RDB ' +
+            brl(r.caixa_liquido_ofx_rdb) + ' não fecha o saldo)') +
+        ' · DY médio ' + (r.dy_medio_pct || 0) +
         '% · renda estimada ' + brl(r.renda_estimada_mes) + '/mês · ' +
         (snapshot.alertas_ativos || []).length + ' alerta(s) ativo(s)';
       if (sug.length) {
@@ -187,6 +192,32 @@
     });
   }
 
+  function registrarCaixa() {
+    var valor = parseFloat(document.getElementById('offline-caixa-valor').value);
+    var data = document.getElementById('offline-caixa-data').value;
+    if (isNaN(valor) || valor < 0 || !data) {
+      if (window.showToast) showToast('Preencha valor e data do saldo de caixa.', 'error');
+      return;
+    }
+    fetch('/api/sync/caixa', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ valor: valor, data: data }),
+    }).then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.json();
+    }).then(function (dados) {
+      return guardarSnapshot(dados.snapshot).then(function () {
+        atualizarSelo('online', dados.snapshot, 0);
+        if (window.showToast) showToast('Saldo de caixa registrado.', 'success');
+      });
+    }).catch(function () {
+      if (window.showToast) {
+        showToast('Sem servidor: saldo de caixa só registra com a TV Box ligada.', 'error');
+      }
+    });
+  }
+
   function registrarLancamento() {
     var tipo = document.getElementById('offline-tipo').value;
     var ticker = document.getElementById('offline-ticker').value.trim().toUpperCase();
@@ -215,6 +246,12 @@
   document.addEventListener('DOMContentLoaded', function () {
     var btn = document.getElementById('offline-registrar');
     if (btn) btn.addEventListener('click', registrarLancamento);
+    var btnCaixa = document.getElementById('offline-caixa-registrar');
+    if (btnCaixa) btnCaixa.addEventListener('click', registrarCaixa);
+    var campoCaixaData = document.getElementById('offline-caixa-data');
+    if (campoCaixaData && !campoCaixaData.value) {
+      campoCaixaData.value = new Date().toISOString().slice(0, 10);
+    }
     var campoData = document.getElementById('offline-data');
     if (campoData && !campoData.value) {
       campoData.value = new Date().toISOString().slice(0, 10);
