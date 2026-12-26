@@ -14,10 +14,9 @@
 
 name: Android (nucleo Rust + APK)
 
-# O job de APK apaga artifacts antigos e mantem so os 2 mais recentes.
+# O job de APK publica em Releases e mantem so as 2 mais recentes.
 permissions:
-  contents: read
-  actions: write
+  contents: write
 
 on:
   push:
@@ -98,26 +97,22 @@ jobs:
             sh ./gradlew assembleDebug
           fi
 
-      - name: Publicar APK como artifact
-        if: steps.android.outputs.existe == 'true'
-        uses: actions/upload-artifact@v4
-        with:
-          name: barsi-apk-${{ github.sha }}
-          path: android-app/app/build/outputs/apk/**/*.apk
-          # Teto de tempo; a regra principal e por quantidade, no passo
-          # seguinte: ficam so os 2 APKs mais recentes.
-          retention-days: 30
-
-      - name: Manter so os 2 APKs mais recentes
+      - name: Publicar APK em Releases (so as 2 ultimas)
         if: steps.android.outputs.existe == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # Lista artifacts barsi-apk-* do mais novo para o mais velho,
-          # pula os 2 primeiros e apaga o resto.
-          gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" \
-            --jq '[.artifacts[] | select(.name | startswith("barsi-apk-"))] | sort_by(.created_at) | reverse | .[2:][] | .id' \
-          | while read -r id; do
-              echo "Apagando artifact antigo: $id"
-              gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/$id"
+          APK=$(find android-app/app/build/outputs/apk -name '*.apk' | head -1)
+          TAG="apk-$(date -u +%Y%m%d%H%M)-${GITHUB_SHA::7}"
+          gh release create "$TAG" "$APK" \
+            --repo "${{ github.repository }}" \
+            --title "Barsi app $TAG" \
+            --notes "APK compilado pelo workflow Android a partir do commit ${{ github.sha }}. Ficam so as 2 ultimas releases."
+          # Mantem so as 2 releases apk-* mais recentes; apaga as antigas
+          # junto com a tag.
+          gh api "repos/${{ github.repository }}/releases?per_page=100" \
+            --jq '[.[] | select(.tag_name | startswith("apk-"))] | sort_by(.created_at) | reverse | .[2:][] | .tag_name' \
+          | while read -r tag; do
+              echo "Apagando release antiga: $tag"
+              gh release delete "$tag" --repo "${{ github.repository }}" --yes --cleanup-tag
             done
