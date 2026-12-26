@@ -1,0 +1,13 @@
+# Build do Gradle/Android (gerado no runner do Actions)
+.gradle/
+build/
+app/build/
+local.properties
+# Nucleo Rust compilado pelo workflow (cargo-ndk), nao versionado
+app/src/main/jniLibs/
+# Keystore de assinatura nunca entra no repo
+*.jks
+*.keystore
+
+# Baixado pelo gradlew na primeira execucao (binario fora do repo)
+gradle/wrapper/gradle-wrapper.jar

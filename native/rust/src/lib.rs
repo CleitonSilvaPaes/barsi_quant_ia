@@ -3,6 +3,7 @@
 //! TinyMLP, score logistico, Monte Carlo, Fronteira Eficiente e Market Maker.
 
 pub mod alocacao;
+pub mod jni_android;
 
 use std::f64::consts::FRAC_1_SQRT_2;
 
