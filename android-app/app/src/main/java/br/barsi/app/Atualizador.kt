@@ -210,27 +210,9 @@ class Atualizador(private val atividade: Activity) {
         val pasta = File(atividade.cacheDir, "atualizacoes").apply { mkdirs() }
         val destino = File(pasta, release.tag + ".apk")
         return try {
-            var url = release.urlApk
-            var conexao: HttpURLConnection
-            var redirecionamentos = 0
             // O download da release redireciona para o CDN; segue na mao
             // conferindo que continua https.
-            while (true) {
-                conexao = URL(url).openConnection() as HttpURLConnection
-                conexao.instanceFollowRedirects = false
-                conexao.connectTimeout = 15000
-                conexao.readTimeout = 30000
-                conexao.setRequestProperty("User-Agent", "barsi-app")
-                val codigo = conexao.responseCode
-                if (codigo in 301..308) {
-                    val destinoUrl = conexao.getHeaderField("Location") ?: return null
-                    if (!destinoUrl.startsWith("https://")) return null
-                    if (++redirecionamentos > 5) return null
-                    url = destinoUrl
-                    continue
-                }
-                break
-            }
+            val conexao = abrirSeguindoRedirect(release.urlApk, 0) ?: return null
             if (conexao.responseCode != 200) return null
             var baixado = 0L
             conexao.inputStream.use { entrada ->
@@ -256,6 +238,25 @@ class Atualizador(private val atividade: Activity) {
             destino.delete()
             null
         }
+    }
+
+    private fun abrirSeguindoRedirect(
+        url: String,
+        redirecionamentos: Int
+    ): HttpURLConnection? {
+        if (redirecionamentos > 5) return null
+        val conexao = URL(url).openConnection() as HttpURLConnection
+        conexao.instanceFollowRedirects = false
+        conexao.connectTimeout = 15000
+        conexao.readTimeout = 30000
+        conexao.setRequestProperty("User-Agent", "barsi-app")
+        val codigo = conexao.responseCode
+        if (codigo in 301..308) {
+            val destino = conexao.getHeaderField("Location") ?: return null
+            if (!destino.startsWith("https://")) return null
+            return abrirSeguindoRedirect(destino, redirecionamentos + 1)
+        }
+        return conexao
     }
 
     private fun podeInstalar(): Boolean {
