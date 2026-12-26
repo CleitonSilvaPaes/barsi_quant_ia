@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Rede so para falar com o primario (TV Box via Tailscale), no
-     endereco que o investidor digita no app. Nenhum host vai no APK. -->
-    <uses-permission android:name="android.permission.INTERNET" />
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Rede so para falar com o primario (TV Box via Tailscale), no
+         endereco que o investidor digita no app. Nenhum host vai no APK. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <application
         android:label="Barsi Quant IA"
