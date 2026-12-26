@@ -20,4 +20,11 @@ object MotorRust {
 
     /** Roda o motor de alocacao Rust sobre dados de exemplo embutidos. */
     external fun alocacaoExemplo(): String
+
+    /**
+     * Roda o motor Rust sobre o snapshot real guardado no aparelho.
+     * Entrada em texto: cabecalho `orcamento;patrimonio;dy_minimo` e
+     * uma linha `ticker;setor;preco;dy;margem;valor_atual` por posicao.
+     */
+    external fun alocacaoLocal(entrada: String): String
 }

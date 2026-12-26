@@ -11,8 +11,8 @@ android {
         applicationId = "br.barsi.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
 
         // O workflow compila o nucleo Rust so para arm64-v8a
         // (cargo-ndk) e deixa o .so em src/main/jniLibs/arm64-v8a/.
