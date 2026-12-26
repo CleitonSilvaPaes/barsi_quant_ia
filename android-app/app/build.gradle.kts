@@ -11,8 +11,8 @@ android {
         applicationId = "br.barsi.app"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
 
         // O workflow compila o nucleo Rust so para arm64-v8a
         // (cargo-ndk) e deixa o .so em src/main/jniLibs/arm64-v8a/.
@@ -36,8 +36,8 @@ android {
     }
 }
 
-// Sem dependencias de terceiros nesta etapa: so o Android SDK e o
-// nucleo Rust. Tela com Views classicas, sem Compose, para o APK
-// ficar minimo e a ponte JNI ser a estrela da prova.
+// Sem dependencias de terceiros: so o Android SDK e o nucleo Rust.
+// A tela e a propria interface web do servidor num WebView em tela
+// cheia (mesma aparencia e funcionamento do navegador/PWA).
 dependencies {
 }

@@ -1,21 +1,31 @@
 # App Android (Rust + Kotlin)
 
-Réplica de leitura do primário (TV Box), etapa 3 do desenho do app em
-Rust: baixa `GET /api/sync/snapshot`, guarda o snapshot no aparelho e
-mostra posições, proventos, alertas e alocação com selo de idade
-online/offline; sem servidor, abre do snapshot guardado. Lançamentos
-entram numa fila com UUID e sobem via `POST /api/sync/eventos`
-(idempotente no primário) quando a caixa volta. O motor de alocação
-local é o Rust (`native/rust`, crate `barsi-core`) via ponte JNI manual
-(`MotorRust.kt` ↔ `native/rust/src/jni_android.rs`), calculado sobre o
-snapshot guardado.
+O app é a **mesma interface web** do servidor, em tela cheia num
+WebView: mesmas páginas, mesmo visual e mesmo funcionamento do
+navegador (login com autenticador, cockpit, aportes, quant, alertas,
+upload de OFX). Não há tela nativa paralela.
 
-Endereço do servidor, usuário, senha e código do autenticador são
-digitados pelo investidor no app e ficam só no aparelho; a sessão
-(cookie) fica cifrada com chave do Android Keystore. Nenhum host,
-senha ou token vai embutido no APK nem neste repositório. Sem
-dependências de terceiros: só Android SDK, biblioteca padrão do
-Kotlin/Java e o núcleo Rust.
+Offline igual ao PWA: o service worker do servidor
+(`/service-worker.js`) roda dentro do WebView, guarda páginas/assets
+em cache e o snapshot em IndexedDB, mostra o selo de idade
+online/offline e mantém a fila de lançamentos que sobe via
+`POST /api/sync/eventos` (idempotente no primário) quando a TV Box
+volta. A primeira abertura precisa ser com a caixa ligada, para
+guardar a cópia offline; depois o app abre do cache com ela
+desligada.
+
+O motor de alocação Rust (`native/rust`, crate `barsi-core`) continua
+no aparelho, exposto à página pela ponte JavaScript `BarsiMotor`
+(`MotorRust.kt` ↔ `native/rust/src/jni_android.rs`) para cálculo
+local sobre o snapshot. Só páginas do próprio servidor carregam
+dentro do app; link externo abre no navegador.
+
+O endereço do servidor é digitado uma vez (botão ⚙ discreto no canto
+para trocar) e fica guardado só no aparelho, na mesma chave das
+versões anteriores. Nenhum host, senha ou token vai embutido no APK
+nem neste repositório; login e sessão são os do próprio web, com
+cookies persistentes entre aberturas. Sem dependências de terceiros:
+só Android SDK, biblioteca padrão do Kotlin/Java e o núcleo Rust.
 
 ## Build
 
