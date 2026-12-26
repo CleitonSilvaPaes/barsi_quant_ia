@@ -64,6 +64,8 @@ class MainActivity : Activity() {
 
     private var callbackArquivo: ValueCallback<Array<Uri>>? = null
 
+    private val atualizador by lazy { Atualizador(this) }
+
     /** Ponte para o motor Rust no aparelho, chamavel da pagina web. */
     private inner class PonteMotor {
         @JavascriptInterface
@@ -146,6 +148,16 @@ class MainActivity : Activity() {
             mostrarWeb()
             webView.loadUrl(servidor)
         }
+
+        // Atualizador: verifica em segundo plano, sem travar a
+        // abertura; o aviso so aparece se houver build novo.
+        atualizador.verificarNaAbertura()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Voltou da tela de permissao de instalacao: continua daqui.
+        atualizador.retomarSePendente()
     }
 
     @Deprecated("Activity classica sem AndroidX: voltar navega no historico web")

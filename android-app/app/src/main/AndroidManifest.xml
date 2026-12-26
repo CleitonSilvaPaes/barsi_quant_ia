@@ -5,6 +5,11 @@
          endereco que o investidor digita no app. Nenhum host vai no APK. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Atualizador: abrir o instalador do sistema com o APK da
+         release oficial. A confirmacao final e sempre do investidor
+         na tela do Android; sem instalacao silenciosa. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
     <application
         android:label="Barsi Quant IA"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
@@ -17,6 +22,14 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Serve o APK baixado ao instalador (cache/atualizacoes),
+             sem exportar: so a intent com permissao temporaria le. -->
+        <provider
+            android:name=".ApkProvider"
+            android:authorities="br.barsi.app.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
     </application>
 
 </manifest>
