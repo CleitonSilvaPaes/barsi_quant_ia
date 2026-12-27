@@ -98,6 +98,102 @@ public sealed class BarsiTools(string dbPath)
         return new JsonObject { ["alertas_ativos"] = itens, ["total"] = itens.Count };
     }
 
+    public JsonObject CaixaEAportes()
+    {
+        using var conn = Abrir();
+        double? saldoCaixa = null;
+        string? dataCaixa = null;
+        string? fonteCaixa = null;
+        if (TabelaExiste(conn, "saldo_caixa_registros"))
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText =
+                "SELECT valor, data, fonte FROM saldo_caixa_registros " +
+                "ORDER BY data DESC, id DESC LIMIT 1";
+            using var r = cmd.ExecuteReader();
+            if (r.Read())
+            {
+                saldoCaixa = Math.Round(r.GetDouble(0), 2);
+                dataCaixa = r.IsDBNull(1) ? null : r.GetString(1);
+                fonteCaixa = r.IsDBNull(2) ? null : r.GetString(2);
+            }
+        }
+
+        var aporteMensal = Math.Round(AporteConfigurado(conn), 2);
+        var patrimonioBolsa = 0.0;
+        if (TabelaExiste(conn, "positions"))
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText =
+                "SELECT COALESCE(SUM(COALESCE(qtd_antes, 0) * COALESCE(preco_atual, 0)), 0) " +
+                "FROM positions";
+            patrimonioBolsa = Math.Round(Convert.ToDouble(cmd.ExecuteScalar() ?? 0.0), 2);
+        }
+
+        var caixaVal = saldoCaixa ?? 0.0;
+        return new JsonObject
+        {
+            ["saldo_caixa_rdb"] = saldoCaixa is null ? null : JsonValue.Create(saldoCaixa.Value),
+            ["data_caixa"] = dataCaixa,
+            ["fonte_caixa"] = fonteCaixa,
+            ["aporte_mensal_vigente"] = aporteMensal,
+            ["patrimonio_bolsa"] = patrimonioBolsa,
+            ["total_bolsa_mais_caixa"] = Math.Round(patrimonioBolsa + caixaVal, 2),
+        };
+    }
+
+    public JsonObject ResumoDssFeedback(int limite = 50)
+    {
+        limite = Math.Clamp(limite, 1, 200);
+        using var conn = Abrir();
+        var itens = TabelaExiste(conn, "dss_previsoes")
+            ? Ler(conn,
+                "SELECT data, ticker, score, decisao, modelo_versao, desfecho " +
+                "FROM dss_previsoes ORDER BY data DESC, id DESC LIMIT $limite",
+                ("$limite", limite))
+            : new JsonArray();
+
+        var conferidas = 0;
+        var sustentou = 0;
+        var cortou = 0;
+        foreach (var node in itens)
+        {
+            var desf = node?["desfecho"]?.GetValue<string?>();
+            if (string.IsNullOrEmpty(desf)) continue;
+            conferidas++;
+            if (desf == "sustentou") sustentou++;
+            else if (desf == "cortou") cortou++;
+        }
+
+        return new JsonObject
+        {
+            ["previsoes"] = itens,
+            ["total"] = itens.Count,
+            ["conferidas"] = conferidas,
+            ["aguardando"] = itens.Count - conferidas,
+            ["sustentou"] = sustentou,
+            ["cortou"] = cortou,
+        };
+    }
+
+    public JsonObject RadarFiis(int limite = 50)
+    {
+        limite = Math.Clamp(limite, 1, 200);
+        using var conn = Abrir();
+        var itens = TabelaExiste(conn, "positions")
+            ? Ler(conn,
+                "SELECT ticker, setor, preco_atual, div_proj, margem_seguranca, qtd_antes, " +
+                "CASE WHEN COALESCE(preco_atual, 0) > 0 " +
+                "     THEN ROUND((COALESCE(div_proj, 0) / preco_atual) * 100.0, 2) " +
+                "     ELSE 0.0 END AS dy_pct " +
+                "FROM positions " +
+                "WHERE LOWER(COALESCE(setor, '')) LIKE '%fii%' OR UPPER(ticker) LIKE '%11' " +
+                "ORDER BY margem_seguranca DESC LIMIT $limite",
+                ("$limite", limite))
+            : new JsonArray();
+        return new JsonObject { ["fiis"] = itens, ["total"] = itens.Count };
+    }
+
     private sealed record Candidato(
         string Ticker, string Setor, double Preco, double Dy, double Margem,
         double DssScore, bool DssVeto, double ValorAtual);

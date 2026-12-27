@@ -146,12 +146,32 @@ class MainActivity : Activity() {
             mostrarConfig(null)
         } else {
             mostrarWeb()
-            webView.loadUrl(servidor)
+            val rota = extrairRotaDeepLink(intent)
+            webView.loadUrl(if (rota != null) "$servidor$rota" else servidor)
         }
 
         // Atualizador: verifica em segundo plano, sem travar a
         // abertura; o aviso so aparece se houver build novo.
         atualizador.verificarNaAbertura()
+    }
+
+    override fun onNewIntent(intent: Intent?) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val servidor = servidorSalvo()
+        val rota = extrairRotaDeepLink(intent)
+        if (servidor.isNotEmpty() && rota != null) {
+            mostrarWeb()
+            webView.loadUrl("$servidor$rota")
+        }
+    }
+
+    /** Aceita apenas rotas internas conhecidas via esquema barsi:// (sem URL arbitraria). */
+    private fun extrairRotaDeepLink(intent: Intent?): String? {
+        val data = intent?.data ?: return null
+        if (data.scheme != "barsi") return null
+        val segmento = (data.host ?: data.path?.trimStart('/') ?: "").lowercase()
+        return if (segmento in ROTAS_DEEP_LINK) "/$segmento" else null
     }
 
     override fun onResume() {
@@ -344,5 +364,9 @@ class MainActivity : Activity() {
 
     companion object {
         private const val CODIGO_ARQUIVO = 1001
+        private val ROTAS_DEEP_LINK = setOf(
+            "carteira", "metas", "aportes", "budget",
+            "extratos", "insights", "quant", "analytics", "wrapped"
+        )
     }
 }

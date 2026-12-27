@@ -44,6 +44,21 @@ var definicoes = new JsonArray
                 ["description"] = "Piso de DY (%) do aporte novo; padrao 9.",
             },
         }),
+    Ferramenta("caixa_e_aportes",
+        "Retorna saldo canonico em caixa (RDB), aporte mensal vigente e total bolsa + caixa.",
+        new JsonObject()),
+    Ferramenta("resumo_dss_feedback",
+        "Lista previsoes recentes do DSS com contagem de desfechos reais (sustentou vs cortou).",
+        new JsonObject
+        {
+            ["limite"] = new JsonObject { ["type"] = "integer", ["description"] = "Maximo de itens (1-200)." },
+        }),
+    Ferramenta("radar_fiis",
+        "Lista FIIs monitorados com preco atual, DY projetado (%) e margem de seguranca.",
+        new JsonObject
+        {
+            ["limite"] = new JsonObject { ["type"] = "integer", ["description"] = "Maximo de itens (1-200)." },
+        }),
 };
 
 static JsonObject Ferramenta(string nome, string descricao, JsonObject propriedades) => new()
@@ -118,6 +133,9 @@ JsonObject Chamar(JsonObject? parametros)
         "sugestao_alocacao" => tools.SugestaoAlocacao(
             argsObj["orcamento"]?.GetValue<double>(),
             argsObj["dy_minimo"]?.GetValue<double>() ?? 9.0),
+        "caixa_e_aportes" => tools.CaixaEAportes(),
+        "resumo_dss_feedback" => tools.ResumoDssFeedback(Limite()),
+        "radar_fiis" => tools.RadarFiis(Limite()),
         _ => throw new InvalidOperationException($"ferramenta desconhecida: {nome}"),
     };
     return new JsonObject
