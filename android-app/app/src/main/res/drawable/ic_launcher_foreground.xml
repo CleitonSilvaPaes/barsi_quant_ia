@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Primeiro plano do icone adaptativo: linha de crescimento
+     dourada para verde, mesma identidade do icone da PWA.
+     Conteudo dentro da zona segura (18..90 de 108). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M32,72 L46,56"
+        android:strokeColor="#F59E0B"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M46,56 L58,62"
+        android:strokeColor="#84B33D"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M58,62 L74,42"
+        android:strokeColor="#10B981"
+        android:strokeWidth="5.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M74,34 L79,46 L67,44 Z"
+        android:fillColor="#10B981" />
+    <path
+        android:pathData="M32,68.8 a3.2,3.2 0 1,0 0.01,0 Z"
+        android:fillColor="#F59E0B" />
+    <path
+        android:pathData="M46,52.8 a3.2,3.2 0 1,0 0.01,0 Z"
+        android:fillColor="#C7A02A" />
+    <path
+        android:pathData="M58,58.8 a3.2,3.2 0 1,0 0.01,0 Z"
+        android:fillColor="#10B981" />
+    <!-- Base: barras de proventos crescentes -->
+    <path
+        android:pathData="M36,84 h6 v-6 h-6 Z"
+        android:fillColor="#F59E0B" />
+    <path
+        android:pathData="M47,84 h6 v-9 h-6 Z"
+        android:fillColor="#C7A02A" />
+    <path
+        android:pathData="M58,84 h6 v-12 h-6 Z"
+        android:fillColor="#10B981" />
+    <path
+        android:pathData="M69,84 h6 v-15 h-6 Z"
+        android:fillColor="#10B981" />
+</vector>
