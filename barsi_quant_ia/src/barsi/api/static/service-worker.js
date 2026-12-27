@@ -3,7 +3,7 @@
  * Versão do Cache: barsi-pwa-v1.0
  */
 
-const CACHE_NAME = 'barsi-pwa-v1.2';
+const CACHE_NAME = 'barsi-pwa-v1.3';
 const IDB_NAME = 'barsi-offline-db';
 const IDB_VERSION = 2;
 const IDB_STORE = 'api_cache';
@@ -100,18 +100,22 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. Assets estáticos (ícones, JS): Cache First com fallback de rede
+  // 1. Assets estáticos (ícones, JS): stale-while-revalidate.
+  // Cache-first puro servia JS antigo para sempre apos um deploy (HTML
+  // novo + JS velho quebrou o scroll dos extratos em 2026-12-27): aqui
+  // responde do cache na hora e atualiza em segundo plano, entao a
+  // proxima abertura ja pega a versao nova sem depender de bump manual.
   if (url.pathname.startsWith('/static/')) {
     event.respondWith(
       caches.match(req).then((cached) => {
-        if (cached) return cached;
-        return fetch(req).then((response) => {
+        const rede = fetch(req).then((response) => {
           if (response && response.status === 200) {
             const respClone = response.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(req, respClone));
           }
           return response;
-        });
+        }).catch(() => cached);
+        return cached || rede;
       })
     );
     return;

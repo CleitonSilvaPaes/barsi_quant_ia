@@ -31,7 +31,7 @@ async def get_service_worker():
     return FileResponse(
         sw_path,
         media_type="application/javascript",
-        headers={"Service-Worker-Allowed": "/"}
+        headers={"Service-Worker-Allowed": "/", "Cache-Control": "no-cache"}
     )
 
 # ----------------- ROTAS DAS PÁGINAS DEDICADAS -----------------
