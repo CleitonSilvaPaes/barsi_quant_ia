@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 5
+SCHEMA_VERSION: int = 6
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -73,6 +73,20 @@ INIT_BUDGET_SCHEMA_SQL = """
     );
     CREATE INDEX IF NOT EXISTS idx_saldo_caixa_user_data
         ON saldo_caixa_registros(user_id, data DESC, id DESC);
+
+    -- Aporte mensal configurado pelo investidor, com vigencia: vale o
+    -- registro mais recente com vigencia_inicio <= hoje; um registro
+    -- futuro programa o reajuste (ex.: novo valor a partir de janeiro).
+    CREATE TABLE IF NOT EXISTS aporte_mensal_config (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id         INTEGER NOT NULL DEFAULT 1,
+        valor           REAL NOT NULL CHECK (valor >= 0),
+        vigencia_inicio TEXT NOT NULL,  -- 'YYYY-MM-DD'
+        nota            TEXT,
+        created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE INDEX IF NOT EXISTS idx_aporte_config_user_vigencia
+        ON aporte_mensal_config(user_id, vigencia_inicio DESC, id DESC);
 
     -- 4. Snapshot mensal de budget (auditoria + consulta rápida)
     CREATE TABLE IF NOT EXISTS budget_entries (

@@ -16,7 +16,6 @@ from barsi.config import settings
 from barsi.services.sync_offline import (
     DY_MINIMO_PADRAO,
     MAX_EVENTOS_LOTE,
-    ORCAMENTO_PADRAO,
     aplicar_eventos,
     montar_snapshot,
 )
@@ -37,16 +36,19 @@ def _repo(request: Request) -> BudgetRepository:
 
 @router.get("/api/sync/snapshot")
 async def get_snapshot(request: Request,
-                       orcamento: float = ORCAMENTO_PADRAO,
+                       orcamento: float = None,
                        dy_minimo: float = DY_MINIMO_PADRAO):
     """Snapshot completo da replica (posicoes, proventos, alertas,
     alocacao sugerida, DY medio/renda, patrimonio), com gerado_em/versao."""
-    if not (0 <= orcamento <= 1_000_000) or not (0 <= dy_minimo <= 30):
+    if (orcamento is not None and not (0 <= orcamento <= 1_000_000)) \
+            or not (0 <= dy_minimo <= 30):
         raise HTTPException(status_code=422,
                             detail="Parametros fora dos limites.")
     repo = _repo(request)
     return JSONResponse(content=montar_snapshot(
-        repo, orcamento=float(orcamento), dy_minimo=float(dy_minimo)))
+        repo,
+        orcamento=float(orcamento) if orcamento is not None else None,
+        dy_minimo=float(dy_minimo)))
 
 
 @router.post("/api/sync/eventos")
@@ -105,5 +107,37 @@ async def post_caixa(request: Request):
     return JSONResponse(content={
         "registro": registro,
         "caixa": repo.saldo_caixa(),
+        "snapshot": montar_snapshot(repo),
+    })
+
+@router.post("/api/sync/aporte")
+async def post_aporte(request: Request):
+    """Define o aporte mensal do investidor, com vigencia opcional.
+
+    Sem vigencia, vale a partir de hoje; com vigencia futura, programa
+    o reajuste. Snapshot e alocacao passam a usar o valor vigente.
+    """
+    repo = _repo(request)
+    corpo = await request.body()
+    if len(corpo) > 16 * 1024:
+        raise HTTPException(status_code=413, detail="Payload acima de 16 KB.")
+    try:
+        dados = json.loads(corpo or b"{}")
+        valor = float(dados["valor"])
+        vigencia = (date.fromisoformat(str(dados["vigencia_inicio"])).isoformat()
+                    if dados.get("vigencia_inicio") else date.today().isoformat())
+    except (ValueError, KeyError, TypeError, UnicodeDecodeError):
+        raise HTTPException(
+            status_code=422,
+            detail="Esperado {\"valor\": numero, "
+                   "\"vigencia_inicio\": \"YYYY-MM-DD\" (opcional)}.")
+    if not (0 <= valor <= 1_000_000):
+        raise HTTPException(status_code=422, detail="Valor fora dos limites.")
+    registro = repo.definir_aporte_mensal(
+        valor, vigencia,
+        nota=str(dados.get("nota") or "")[:200] or None)
+    return JSONResponse(content={
+        "registro": registro,
+        "aporte_mensal": repo.aporte_mensal(),
         "snapshot": montar_snapshot(repo),
     })

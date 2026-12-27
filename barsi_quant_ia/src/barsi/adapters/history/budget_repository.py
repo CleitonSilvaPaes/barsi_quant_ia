@@ -1656,6 +1656,61 @@ class BudgetRepository:
             })
             return resultado
 
+
+    # ------------------------------------------------------------------ #
+    # Aporte mensal configuravel (com vigencia/programacao futura)
+    # ------------------------------------------------------------------ #
+    APORTE_MENSAL_PADRAO = 750.0
+
+    def definir_aporte_mensal(self, valor: float, vigencia_inicio: str,
+                              nota: Optional[str] = None) -> Dict[str, Any]:
+        """Define o aporte mensal a partir de uma data de vigencia.
+
+        Trocar o valor e um registro novo; vigencia futura programa o
+        reajuste sem afetar o valor vigente de hoje.
+        """
+        if float(valor) < 0:
+            raise ValueError("aporte mensal nao pode ser negativo")
+        with self._conn() as c:
+            cur = c.execute(
+                "INSERT INTO aporte_mensal_config"
+                " (user_id, valor, vigencia_inicio, nota) VALUES (?,?,?,?)",
+                (self.user_id, round(float(valor), 2), vigencia_inicio,
+                 (nota or None)))
+            row = c.execute(
+                "SELECT * FROM aporte_mensal_config WHERE id=?",
+                (cur.lastrowid,)).fetchone()
+            return dict(row)
+
+    def aporte_mensal(self, hoje: Optional[str] = None) -> Dict[str, Any]:
+        """Aporte vigente hoje + proximo programado, com origem.
+
+        Sem registro, vale o padrao historico do plano, declarado.
+        """
+        from datetime import date as _date
+        hoje = hoje or _date.today().isoformat()
+        with self._conn() as c:
+            vigente = c.execute(
+                "SELECT * FROM aporte_mensal_config WHERE user_id=?"
+                " AND vigencia_inicio <= ?"
+                " ORDER BY vigencia_inicio DESC, id DESC LIMIT 1",
+                (self.user_id, hoje)).fetchone()
+            futuro = c.execute(
+                "SELECT * FROM aporte_mensal_config WHERE user_id=?"
+                " AND vigencia_inicio > ?"
+                " ORDER BY vigencia_inicio ASC, id DESC LIMIT 1",
+                (self.user_id, hoje)).fetchone()
+        return {
+            "valor": (round(float(vigente["valor"]), 2) if vigente
+                      else self.APORTE_MENSAL_PADRAO),
+            "vigencia_inicio": vigente["vigencia_inicio"] if vigente else None,
+            "origem": ("configurado pelo investidor" if vigente
+                       else "padrao do plano (sem registro)"),
+            "programado": ({"valor": round(float(futuro["valor"]), 2),
+                            "vigencia_inicio": futuro["vigencia_inicio"]}
+                           if futuro else None),
+        }
+
     # ------------------------------------------------------------------ #
     # Orçamento & Transações Conciliadas (Onda 2)
     # ------------------------------------------------------------------ #

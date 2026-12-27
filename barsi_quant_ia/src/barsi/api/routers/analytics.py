@@ -123,13 +123,15 @@ async def get_simulador(request: Request):
         return JSONResponse(content=[])
 
 @router.get("/api/alocacao")
-async def get_alocacao(request: Request, orcamento: float = 800.0, dy_minimo: float = 9.0):
+async def get_alocacao(request: Request, orcamento: float = None, dy_minimo: float = 9.0):
     """Sugestao de alocacao do aporte (regras Barsi + restricoes explicaveis)."""
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     from barsi.domain.allocation import sugerir_alocacao
     repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
+    if orcamento is None:
+        orcamento = repo.aporte_mensal()["valor"]
     posicoes = repo.load_positions()
     patrimonio = sum((p.qtd_antes or 0) * (p.preco_atual or 0.0) for p in posicoes)
     candidatos = [{

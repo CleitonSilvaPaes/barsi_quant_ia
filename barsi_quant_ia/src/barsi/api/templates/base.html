@@ -132,6 +132,13 @@
         <button id="offline-caixa-registrar" class="btn" type="button">Registrar saldo</button>
       </div>
       <div style="margin-top: 0.35rem; color: var(--text-muted);">O OFX só mostra aplicações/resgates do RDB; o saldo registrado é a âncora e os movimentos posteriores ajustam. Patrimônio total = bolsa + caixa.</div>
+      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; align-items: center;">
+        <span>Aporte mensal:</span>
+        <input id="offline-aporte-valor" class="tbl-input" type="number" min="0" step="0.01" placeholder="Valor R$" size="10">
+        <input id="offline-aporte-vigencia" class="tbl-input" type="date" title="Vigência (vazio = hoje; data futura programa o reajuste)">
+        <button id="offline-aporte-definir" class="btn" type="button">Definir aporte</button>
+      </div>
+      <div style="margin-top: 0.35rem; color: var(--text-muted);">O aporte definido vale para a sugestão de alocação no servidor e no aparelho. Data futura programa o reajuste (ex.: novo valor a partir de janeiro).</div>
     </details>
 
     <main class="content">

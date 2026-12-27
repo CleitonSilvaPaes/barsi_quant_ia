@@ -38,12 +38,15 @@ def _dy(preco: float, div_proj: float) -> float:
     return round(div_proj / preco * 100, 2) if preco else 0.0
 
 
-def montar_snapshot(repo: BudgetRepository, orcamento: float = ORCAMENTO_PADRAO,
+def montar_snapshot(repo: BudgetRepository, orcamento: float = None,
                     dy_minimo: float = DY_MINIMO_PADRAO) -> Dict[str, Any]:
     """Snapshot completo para a replica: um JSON so, sem credencial nem
     extrato bruto. Caixa/RDB vem da fonte canonica do repositorio
     (registro manual auditavel + movimentos OFX posteriores); sem
     registro, vai null declarado em vez de estimado."""
+    aporte = repo.aporte_mensal()
+    if orcamento is None:
+        orcamento = aporte["valor"]
     posicoes = repo.load_positions()
     patrimonio_bolsa = sum((p.qtd_antes or 0) * (p.preco_atual or 0.0)
                            for p in posicoes)
@@ -114,6 +117,10 @@ def montar_snapshot(repo: BudgetRepository, orcamento: float = ORCAMENTO_PADRAO,
                              if patrimonio_bolsa else 0.0),
             "renda_estimada_ano": round(renda_ano, 2),
             "renda_estimada_mes": round(renda_ano / 12, 2),
+            "aporte_mensal": aporte["valor"],
+            "aporte_vigencia_inicio": aporte["vigencia_inicio"],
+            "aporte_origem": aporte["origem"],
+            "aporte_programado": aporte["programado"],
             "total_ativos": len(posicoes),
             "cotas_totais": sum(p.qtd_antes or 0 for p in posicoes),
         },

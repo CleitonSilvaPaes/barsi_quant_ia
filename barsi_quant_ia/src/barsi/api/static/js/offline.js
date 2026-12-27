@@ -129,6 +129,11 @@
           ? ' + caixa ' + brl(r.caixa) + ' = total ' + brl(r.patrimonio_total)
           : ' · caixa sem registro (líquido OFX RDB ' +
             brl(r.caixa_liquido_ofx_rdb) + ' não fecha o saldo)') +
+        ' · aporte mensal ' + brl(r.aporte_mensal) +
+        (r.aporte_programado
+          ? ' (programado ' + brl(r.aporte_programado.valor) + ' a partir de ' +
+            r.aporte_programado.vigencia_inicio + ')'
+          : '') +
         ' · DY médio ' + (r.dy_medio_pct || 0) +
         '% · renda estimada ' + brl(r.renda_estimada_mes) + '/mês · ' +
         (snapshot.alertas_ativos || []).length + ' alerta(s) ativo(s)';
@@ -138,6 +143,10 @@
         }).join(', ');
       }
       resumo.textContent = texto;
+      var campoAporte = document.getElementById('offline-aporte-valor');
+      if (campoAporte && !campoAporte.value && r.aporte_mensal != null) {
+        campoAporte.value = r.aporte_mensal;
+      }
     }
   }
 
@@ -218,6 +227,34 @@
     });
   }
 
+  function registrarAporte() {
+    var valor = parseFloat(document.getElementById('offline-aporte-valor').value);
+    var vigencia = document.getElementById('offline-aporte-vigencia').value;
+    if (isNaN(valor) || valor < 0) {
+      if (window.showToast) showToast('Preencha o valor do aporte mensal.', 'error');
+      return;
+    }
+    var corpo = { valor: valor };
+    if (vigencia) corpo.vigencia_inicio = vigencia;
+    fetch('/api/sync/aporte', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(corpo),
+    }).then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.json();
+    }).then(function (dados) {
+      return guardarSnapshot(dados.snapshot).then(function () {
+        atualizarSelo('online', dados.snapshot, 0);
+        if (window.showToast) showToast('Aporte mensal definido.', 'success');
+      });
+    }).catch(function () {
+      if (window.showToast) {
+        showToast('Sem servidor: aporte só define com a TV Box ligada.', 'error');
+      }
+    });
+  }
+
   function registrarLancamento() {
     var tipo = document.getElementById('offline-tipo').value;
     var ticker = document.getElementById('offline-ticker').value.trim().toUpperCase();
@@ -248,6 +285,8 @@
     if (btn) btn.addEventListener('click', registrarLancamento);
     var btnCaixa = document.getElementById('offline-caixa-registrar');
     if (btnCaixa) btnCaixa.addEventListener('click', registrarCaixa);
+    var btnAporte = document.getElementById('offline-aporte-definir');
+    if (btnAporte) btnAporte.addEventListener('click', registrarAporte);
     var campoCaixaData = document.getElementById('offline-caixa-data');
     if (campoCaixaData && !campoCaixaData.value) {
       campoCaixaData.value = new Date().toISOString().slice(0, 10);
