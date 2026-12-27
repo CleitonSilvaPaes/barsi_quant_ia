@@ -49,5 +49,47 @@ class MonitoramentoService:
                           "severidade": alerta.severidade,
                           "mensagem": alerta.mensagem})
             logger.info("alerta_carteira", ticker=alerta.ticker, tipo=alerta.tipo)
+        feedback = self._registrar_feedback_dss(hoje)
         return {"alertas_ativos": len(alertas), "novos": novos,
-                "data": hoje.isoformat()}
+                "data": hoje.isoformat(), "dss_feedback": feedback}
+
+    def _registrar_feedback_dss(self, hoje: date) -> Dict[str, Any]:
+        """Registra a previsao DSS do dia por posicao e confere desfechos.
+
+        Mesmo caminho de score da tela de insights (GBM em producao com
+        extras reais do historico local). Falha aqui nao derruba o scan
+        de alertas: feedback e registro, nao decisao.
+        """
+        registradas = 0
+        try:
+            from barsi.config import settings
+            from barsi.domain.dss_features import carregar_extras
+            from barsi.domain.dss_feedback import decisao_do_score
+            from barsi.domain.quant_ai import DividendSustainabilityScorer
+            scorer = DividendSustainabilityScorer.get()
+            for posicao in self.repo.load_positions():
+                if not posicao.div_proj or posicao.div_proj <= 0:
+                    continue
+                extras = carregar_extras(settings.sqlite_db_path,
+                                         posicao.ticker)
+                dss = scorer.score(posicao, extras=extras)
+                if dss.get("is_loaded") is False:
+                    continue
+                score = float(dss.get("score", 0.5))
+                entrou = self.repo.registrar_previsao_dss(
+                    data=hoje.isoformat(), ticker=posicao.ticker,
+                    score=score, decisao=decisao_do_score(score),
+                    modelo_versao=str(dss.get("model_version")
+                                      or "desconhecido"),
+                    features={"label": dss.get("label"),
+                              "features_reais": dss.get("features_reais")},
+                    base_12m_por_cota=self.repo.base_proventos_12m(
+                        posicao.ticker, hoje.isoformat()))
+                registradas += 1 if entrou else 0
+            conferidas = self.repo.conferir_desfechos_dss(
+                hoje.isoformat())
+        except Exception as exc:  # registro nao pode derrubar o scan
+            logger.warning("dss_feedback_erro", error=str(exc))
+            return {"registradas": registradas, "conferidas": 0,
+                    "erro": str(exc)}
+        return {"registradas": registradas, "conferidas": conferidas}

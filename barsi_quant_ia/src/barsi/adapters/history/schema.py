@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 6
+SCHEMA_VERSION: int = 7
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -87,6 +87,28 @@ INIT_BUDGET_SCHEMA_SQL = """
     );
     CREATE INDEX IF NOT EXISTS idx_aporte_config_user_vigencia
         ON aporte_mensal_config(user_id, vigencia_inicio DESC, id DESC);
+
+    -- Previsoes do DSS registradas em producao para feedback: cada
+    -- score vira uma linha (idempotente por dia/ticker/modelo) e o
+    -- desfecho e conferido contra os proventos reais na janela de
+    -- 12 meses, com o mesmo rotulo do treino walk-forward.
+    CREATE TABLE IF NOT EXISTS dss_previsoes (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id           INTEGER NOT NULL DEFAULT 1,
+        data              TEXT NOT NULL,  -- 'YYYY-MM-DD' da previsao
+        ticker            TEXT NOT NULL,
+        score             REAL NOT NULL,
+        decisao           TEXT NOT NULL,  -- 'veto'|'alerta'|'livre'
+        modelo_versao     TEXT NOT NULL,
+        features_json     TEXT,
+        base_12m_por_cota REAL NOT NULL DEFAULT 0,
+        desfecho          TEXT,           -- NULL|'sustentou'|'cortou'
+        conferido_em      TEXT,
+        created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(user_id, data, ticker, modelo_versao)
+    );
+    CREATE INDEX IF NOT EXISTS idx_dss_previsoes_user_data
+        ON dss_previsoes(user_id, data DESC, ticker);
 
     -- 4. Snapshot mensal de budget (auditoria + consulta rápida)
     CREATE TABLE IF NOT EXISTS budget_entries (

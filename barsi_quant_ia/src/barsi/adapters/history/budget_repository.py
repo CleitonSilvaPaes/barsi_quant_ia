@@ -1712,6 +1712,95 @@ class BudgetRepository:
         }
 
     # ------------------------------------------------------------------ #
+    # Feedback do DSS (previsao registrada x desfecho real)
+    # ------------------------------------------------------------------ #
+    def registrar_previsao_dss(self, data: str, ticker: str, score: float,
+                               decisao: str, modelo_versao: str,
+                               features: Optional[Dict[str, Any]] = None,
+                               base_12m_por_cota: float = 0.0) -> bool:
+        """Grava a previsao do dia; True se entrou, False se ja existia.
+
+        Idempotente por (usuario, dia, ticker, modelo): rodar o scan
+        duas vezes no mesmo dia nao duplica nem sobrescreve a primeira
+        previsao, que e a que vale para o feedback.
+        """
+        with self._conn() as c:
+            cur = c.execute(
+                "INSERT OR IGNORE INTO dss_previsoes"
+                " (user_id, data, ticker, score, decisao, modelo_versao,"
+                "  features_json, base_12m_por_cota)"
+                " VALUES (?,?,?,?,?,?,?,?)",
+                (self.user_id, data, ticker.upper(), round(float(score), 4),
+                 decisao, modelo_versao,
+                 json.dumps(features or {}, ensure_ascii=False),
+                 round(float(base_12m_por_cota or 0.0), 6)))
+            return cur.rowcount > 0
+
+    def base_proventos_12m(self, ticker: str, data: str) -> float:
+        """Soma dos proventos por cota nos 12 meses ate a data (base)."""
+        from datetime import date as _date, timedelta as _td
+        fim = _date.fromisoformat(data)
+        inicio = fim - _td(days=365)
+        with self._conn() as c:
+            row = c.execute(
+                "SELECT COALESCE(SUM(valor_por_cota),0) AS total"
+                " FROM dividends_received WHERE ticker=?"
+                " AND data_pagamento > ? AND data_pagamento <= ?",
+                (ticker.upper(), inicio.isoformat(), fim.isoformat())
+            ).fetchone()
+            return round(float(row["total"] or 0.0), 6)
+
+    def conferir_desfechos_dss(self, hoje: Optional[str] = None) -> int:
+        """Marca desfechos decidiveis contra os proventos reais.
+
+        Retorna quantas previsoes foram conferidas nesta passada.
+        """
+        from datetime import date as _date
+        from barsi.domain.dss_feedback import conferir_desfecho
+        hoje_d = _date.fromisoformat(hoje) if hoje else _date.today()
+        conferidas = 0
+        with self._conn() as c:
+            pendentes = c.execute(
+                "SELECT * FROM dss_previsoes WHERE user_id=?"
+                " AND desfecho IS NULL ORDER BY data, ticker",
+                (self.user_id,)).fetchall()
+            for prev in pendentes:
+                proventos = [
+                    (_date.fromisoformat(r["data_pagamento"]),
+                     float(r["valor_por_cota"] or 0.0))
+                    for r in c.execute(
+                        "SELECT data_pagamento, valor_por_cota"
+                        " FROM dividends_received WHERE ticker=?"
+                        " AND data_pagamento > ?",
+                        (prev["ticker"], prev["data"])).fetchall()]
+                desfecho = conferir_desfecho(
+                    _date.fromisoformat(prev["data"]),
+                    float(prev["base_12m_por_cota"] or 0.0),
+                    proventos, hoje_d)
+                if desfecho:
+                    c.execute(
+                        "UPDATE dss_previsoes SET desfecho=?,"
+                        " conferido_em=? WHERE id=?",
+                        (desfecho, hoje_d.isoformat(), prev["id"]))
+                    conferidas += 1
+        return conferidas
+
+    def feedback_dss(self, limite: int = 50) -> Dict[str, Any]:
+        """Metricas + previsoes recentes para a pagina Quant."""
+        from barsi.domain.dss_feedback import metricas_feedback
+        with self._conn() as c:
+            todas = [dict(r) for r in c.execute(
+                "SELECT data, ticker, score, decisao, modelo_versao,"
+                " base_12m_por_cota, desfecho, conferido_em"
+                " FROM dss_previsoes WHERE user_id=?"
+                " ORDER BY data DESC, ticker",
+                (self.user_id,)).fetchall()]
+        return {
+            "metricas": metricas_feedback(todas),
+            "previsoes": todas[:limite],
+        }
+
+    # ------------------------------------------------------------------ #
     # Orçamento & Transações Conciliadas (Onda 2)
     # ------------------------------------------------------------------ #
     def list_transacoes(

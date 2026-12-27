@@ -163,6 +163,15 @@ async def listar_alertas(request: Request):
     repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     return JSONResponse(content=repo.list_thesis_alerts(active_only=True))
 
+@router.get("/api/dss/feedback")
+async def dss_feedback(request: Request):
+    """Feedback do DSS: previsoes registradas x desfecho real."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
+    return JSONResponse(content=repo.feedback_dss())
+
 @router.get("/api/quant/risco")
 async def quant_risco(request: Request):
     """Volatilidade, Sharpe, drawdown e VaR por ativo (price_history)."""

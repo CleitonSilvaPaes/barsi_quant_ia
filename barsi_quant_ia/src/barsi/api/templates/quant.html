@@ -46,6 +46,7 @@
 <div class="card">
   <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🧠 DSS em produção e alertas</h3>
   <p style="font-size: 0.9rem; color: var(--text-muted);">O score de sustentabilidade (GBM validado walk-forward 2011–2025) e o veto aparecem em <a href="/insights">Insights IA</a>; a alocação sugerida do aporte fica em <a href="/aportes">Aportes &amp; Simulador</a>. Alertas de tese e preço-teto rodam todo dia às 9h, com aviso no Telegram quando surge algo novo.</p>
+  <div id="quant-dss-feedback" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando feedback do DSS...</div>
   <div id="quant-alertas" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando alertas ativos...</div>
 </div>
 <div class="card">
@@ -162,7 +163,40 @@
         `<span style="font-size:0.8rem;">Simulação sobre o histórico local (${f.amostras} pregões); amostra curta = leitura instável.</span>`;
     } catch (e) { el.innerText = 'Fronteira indisponível no momento.'; }
   }
-  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); });
+  async function carregarFeedbackDss() {
+    const el = document.getElementById('quant-dss-feedback');
+    try {
+      const res = await fetch('/api/dss/feedback');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const dados = await res.json();
+      const m = dados.metricas || {};
+      const pct = v => (v === null || v === undefined) ? '—' : (Number(v) * 100).toFixed(1) + '%';
+      let html = '<strong style="color: var(--text);">Feedback do DSS</strong> — '
+        + m.total + ' previsões registradas, ' + m.conferidas + ' conferidas, '
+        + m.aguardando + ' aguardando janela (12 meses).';
+      if (m.conferidas > 0) {
+        html += ' Acerto fora da amostra: <strong style="color: var(--text);">DSS ' + pct(m.acerto_dss)
+          + '</strong> vs baseline trivial ' + pct(m.acerto_baseline)
+          + ' (' + m.sustentou + ' sustentou, ' + m.cortou + ' cortou).';
+      } else {
+        html += ' Nenhum desfecho conferido ainda: acerto só aparece quando a janela fechar.';
+      }
+      const recentes = (dados.previsoes || []).slice(0, 10);
+      if (recentes.length) {
+        html += '<div style="overflow-x:auto; margin-top:0.5rem;"><table><thead><tr>'
+          + '<th>Data</th><th>Ativo</th><th style="text-align:right;">Score</th>'
+          + '<th>Decisão</th><th>Desfecho</th></tr></thead><tbody>'
+          + recentes.map(p => '<tr><td>' + p.data + '</td><td>' + p.ticker + '</td>'
+            + '<td style="text-align:right;">' + pct(p.score) + '</td><td>' + p.decisao + '</td>'
+            + '<td>' + (p.desfecho || 'aguardando janela') + '</td></tr>').join('')
+          + '</tbody></table></div>';
+      }
+      el.innerHTML = html;
+    } catch (e) {
+      el.textContent = 'Feedback do DSS indisponível agora.';
+    }
+  }
+  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); carregarFeedbackDss(); });
   async function carregarMarketMaker() {
     const el = document.getElementById('quant-mm');
     try {
