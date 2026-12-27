@@ -7,7 +7,8 @@ using BarsiMcp;
 // padrao: memory/barsi_memory.db relativo ao diretorio atual.
 var dbPath = Environment.GetEnvironmentVariable("BARSI_DB_PATH")
     ?? (args.Length > 0 ? args[0] : Path.Combine("memory", "barsi_memory.db"));
-var tools = new BarsiTools(dbPath);
+var userId = int.TryParse(Environment.GetEnvironmentVariable("BARSI_USER_ID"), out var uid) ? uid : 1;
+var tools = new BarsiTools(dbPath, userId);
 
 var definicoes = new JsonArray
 {

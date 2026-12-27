@@ -340,10 +340,14 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
     }
 
 
-@router.get("/api/proventos/reconciliacao")
-async def get_proventos_reconciliacao(request: Request):
-    """Executa e retorna a reconciliação idempotente entre proventos anunciados e créditos OFX."""
-    require_role_action(request, action_type="read")
+@router.post("/api/proventos/reconciliacao")
+async def post_proventos_reconciliacao(request: Request):
+    """Executa a reconciliacao (escreve em dividends_received): POST com CSRF.
+
+    GET aqui seria inseguro: prefetch ou pagina externa com o cookie da
+    sessao dispararia escrita sem o investidor pedir.
+    """
+    require_role_action(request, action_type="sync")
     repo = get_user_budget_repo(request)
     from barsi.services.reconciliacao_proventos import reconciliar_anunciados_com_ofx
     return reconciliar_anunciados_com_ofx(repo)

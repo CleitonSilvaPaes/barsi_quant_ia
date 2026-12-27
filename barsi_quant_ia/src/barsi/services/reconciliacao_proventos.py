@@ -86,6 +86,10 @@ def reconciliar_anunciados_com_ofx(
         }
 
     positions = {p.ticker.upper(): int(p.qtd_antes or 0) for p in repo.load_positions()}
+    # proventos_anunciados e dado de mercado compartilhado (sem user_id):
+    # o isolamento vem de so reconciliar tickers que o usuario detem e de
+    # filtrar transacoes pelo tenant, como o restante do repositorio.
+    anunciados = [a for a in anunciados if (a.get("ticker") or "").strip().upper() in positions]
     existentes = repo.list_dividends_received(limit=5000)
 
     with repo._conn() as c:
@@ -96,8 +100,10 @@ def reconciliar_anunciados_com_ofx(
                 SELECT id, fitid, data, mes_ano, tipo, valor, descricao, categoria, ticker, conciliado
                   FROM transacoes
                  WHERE tipo = 'CREDIT'
+                   AND (user_id = ? OR (user_id IS NULL AND ? = 1))
                  ORDER BY data ASC
-                """
+                """,
+                (repo.user_id, repo.user_id),
             ).fetchall()
         ]
 
@@ -118,25 +124,37 @@ def reconciliar_anunciados_com_ofx(
         janela_ini = _deslocar_pregoes(dt_pag, -3)
         janela_fim = _deslocar_pregoes(dt_pag, 3)
 
-        # Verifica se já existe lançamento compatível em dividends_received
-        ja_existe = any(
-            (e.get("ticker") or "").upper() == ticker
-            and _normalizar_tipo(e.get("tipo", "")) == tipo_norm
-            and (_parse_date(e.get("data_pagamento")) is not None)
-            and janela_ini <= _parse_date(e.get("data_pagamento")) <= janela_fim  # type: ignore[operator]
-            for e in existentes
-        )
-        if ja_existe:
-            ja_existentes += 1
-            continue
-
-        # Procura crédito OFX correspondente não conciliado
+        # Esperado pela quantidade ATUAL: nao ha historico de posicao na
+        # data-com, entao compra/venda entre data-com e pagamento desloca
+        # o esperado. Limitacao declarada no resultado e tolerancia
+        # apertada (10%) para nao conciliar credito errado em silencio.
         esperado_bruto = vpa * qtd if qtd > 0 else None
         esperado_liquido = (
             esperado_bruto * IR_JCP_LIQUIDO
             if (esperado_bruto is not None and tipo_norm == "JCP")
             else esperado_bruto
         )
+
+        def _valor_compativel(valor: float) -> bool:
+            if esperado_liquido is None or esperado_liquido <= 0:
+                return True
+            diff_liq = abs(valor - esperado_liquido) / esperado_liquido
+            diff_bru = abs(valor - esperado_bruto) / esperado_bruto if esperado_bruto else 1.0
+            return min(diff_liq, diff_bru) <= 0.10
+
+        # Ja existe exige valor compativel: duas parcelas proximas do
+        # mesmo ticker/tipo com valores distintos nao se engolem.
+        ja_existe = any(
+            (e.get("ticker") or "").upper() == ticker
+            and _normalizar_tipo(e.get("tipo", "")) == tipo_norm
+            and (_parse_date(e.get("data_pagamento")) is not None)
+            and janela_ini <= _parse_date(e.get("data_pagamento")) <= janela_fim  # type: ignore[operator]
+            and _valor_compativel(abs(float(e.get("valor_total") or 0.0)))
+            for e in existentes
+        )
+        if ja_existe:
+            ja_existentes += 1
+            continue
 
         melhor_tx: Optional[Dict[str, Any]] = None
         for tx in tx_rows:
@@ -155,12 +173,8 @@ def reconciliar_anunciados_com_ofx(
             val_tx = abs(float(tx.get("valor") or 0.0))
             if val_tx <= 0:
                 continue
-            if esperado_liquido is not None and esperado_liquido > 0:
-                # Tolera arredondamento ou diferença de IR/quantidade pequena (20%)
-                diff_liq = abs(val_tx - esperado_liquido) / esperado_liquido
-                diff_bru = abs(val_tx - esperado_bruto) / esperado_bruto if esperado_bruto else 1.0
-                if min(diff_liq, diff_bru) > 0.20:
-                    continue
+            if not _valor_compativel(val_tx):
+                continue
             melhor_tx = tx
             break
 
@@ -178,8 +192,9 @@ def reconciliar_anunciados_com_ofx(
             )
             with repo._conn() as c:
                 c.execute(
-                    "UPDATE transacoes SET conciliado = 1 WHERE id = ?",
-                    (melhor_tx["id"],),
+                    "UPDATE transacoes SET conciliado = 1 WHERE id = ?"
+                    " AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
+                    (melhor_tx["id"], repo.user_id, repo.user_id),
                 )
             melhor_tx["conciliado"] = 1
             existentes.append({
@@ -195,6 +210,7 @@ def reconciliar_anunciados_com_ofx(
                 "data_pagamento": data_efetiva,
                 "valor_total": val_tx,
                 "fitid": melhor_tx.get("fitid"),
+                "quantidade_fonte": "atual_sem_historico_data_com",
             })
         elif hoje > janela_fim:
             pendentes_sem_credito.append({
@@ -203,6 +219,7 @@ def reconciliar_anunciados_com_ofx(
                 "data_pagamento": dt_pag.isoformat(),
                 "valor_por_acao": vpa,
                 "esperado_liquido": round(esperado_liquido, 2) if esperado_liquido else None,
+                "quantidade_fonte": "atual_sem_historico_data_com",
             })
 
     if conciliados > 0:

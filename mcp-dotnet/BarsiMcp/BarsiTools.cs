@@ -9,7 +9,7 @@ namespace BarsiMcp;
 /// A conexao abre em Mode=ReadOnly: nenhuma ferramenta escreve, executa
 /// aporte ou ordem. E sugestao e consulta para o investidor decidir.
 /// </summary>
-public sealed class BarsiTools(string dbPath)
+public sealed class BarsiTools(string dbPath, int userId = 1)
 {
     private SqliteConnection Abrir()
     {
@@ -29,6 +29,16 @@ public sealed class BarsiTools(string dbPath)
         cmd.CommandText = "SELECT 1 FROM sqlite_master WHERE type='table' AND name=$n";
         cmd.Parameters.AddWithValue("$n", nome);
         return cmd.ExecuteScalar() is not null;
+    }
+
+    private static bool ColunaExiste(SqliteConnection conn, string tabela, string coluna)
+    {
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = $"PRAGMA table_info({tabela})";
+        using var r = cmd.ExecuteReader();
+        while (r.Read())
+            if (r.GetString(1) == coluna) return true;
+        return false;
     }
 
     private static JsonArray Ler(SqliteConnection conn, string sql,
@@ -100,33 +110,62 @@ public sealed class BarsiTools(string dbPath)
 
     public JsonObject CaixaEAportes()
     {
+        // Espelha o saldo_caixa() canonico: ancora manual do usuario +
+        // movimentos RDB do OFX posteriores a ancora (aplicacao soma,
+        // resgate subtrai), filtrados pelo tenant. Sem ancora, caixa
+        // nulo declarado, nunca estimado.
         using var conn = Abrir();
         double? saldoCaixa = null;
         string? dataCaixa = null;
         string? fonteCaixa = null;
+        var movimentosAposBase = 0;
+        var ajusteAposBase = 0.0;
         if (TabelaExiste(conn, "saldo_caixa_registros"))
         {
             using var cmd = conn.CreateCommand();
             cmd.CommandText =
                 "SELECT valor, data, fonte FROM saldo_caixa_registros " +
-                "ORDER BY data DESC, id DESC LIMIT 1";
+                "WHERE user_id = $u ORDER BY data DESC, id DESC LIMIT 1";
+            cmd.Parameters.AddWithValue("$u", userId);
             using var r = cmd.ExecuteReader();
             if (r.Read())
             {
-                saldoCaixa = Math.Round(r.GetDouble(0), 2);
+                saldoCaixa = r.GetDouble(0);
                 dataCaixa = r.IsDBNull(1) ? null : r.GetString(1);
                 fonteCaixa = r.IsDBNull(2) ? null : r.GetString(2);
             }
         }
+        if (saldoCaixa is not null && dataCaixa is not null && TabelaExiste(conn, "transacoes"))
+        {
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText =
+                "SELECT COUNT(*), COALESCE(SUM(-valor), 0) FROM transacoes " +
+                "WHERE (user_id = $u OR (user_id IS NULL AND $u = 1)) " +
+                "AND categoria = 'Reserva / RDB' AND data > $base";
+            cmd.Parameters.AddWithValue("$u", userId);
+            cmd.Parameters.AddWithValue("$base", dataCaixa);
+            using var r = cmd.ExecuteReader();
+            if (r.Read())
+            {
+                movimentosAposBase = (int)r.GetInt64(0);
+                ajusteAposBase = Math.Round(r.GetDouble(1), 2);
+                saldoCaixa = Math.Round(saldoCaixa.Value + ajusteAposBase, 2);
+            }
+        }
+        if (saldoCaixa is not null) saldoCaixa = Math.Round(saldoCaixa.Value, 2);
 
         var aporteMensal = Math.Round(AporteConfigurado(conn), 2);
         var patrimonioBolsa = 0.0;
         if (TabelaExiste(conn, "positions"))
         {
             using var cmd = conn.CreateCommand();
+            var filtro = ColunaExiste(conn, "positions", "user_id")
+                ? " WHERE (user_id = $u OR (user_id IS NULL AND $u = 1))"
+                : "";
             cmd.CommandText =
                 "SELECT COALESCE(SUM(COALESCE(qtd_antes, 0) * COALESCE(preco_atual, 0)), 0) " +
-                "FROM positions";
+                "FROM positions" + filtro;
+            if (filtro.Length > 0) cmd.Parameters.AddWithValue("$u", userId);
             patrimonioBolsa = Math.Round(Convert.ToDouble(cmd.ExecuteScalar() ?? 0.0), 2);
         }
 
@@ -136,6 +175,8 @@ public sealed class BarsiTools(string dbPath)
             ["saldo_caixa_rdb"] = saldoCaixa is null ? null : JsonValue.Create(saldoCaixa.Value),
             ["data_caixa"] = dataCaixa,
             ["fonte_caixa"] = fonteCaixa,
+            ["movimentos_apos_base"] = movimentosAposBase,
+            ["ajuste_apos_base"] = ajusteAposBase,
             ["aporte_mensal_vigente"] = aporteMensal,
             ["patrimonio_bolsa"] = patrimonioBolsa,
             ["total_bolsa_mais_caixa"] = Math.Round(patrimonioBolsa + caixaVal, 2),

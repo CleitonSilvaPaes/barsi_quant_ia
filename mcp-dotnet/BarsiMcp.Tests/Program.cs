@@ -40,6 +40,11 @@ try
             INSERT INTO positions VALUES ('EXEMPLO3','bancos',50,0,20.0,1.0,10.0);
             INSERT INTO aporte_mensal_config VALUES (1,1,750.0,'2026-12-26');
             INSERT INTO saldo_caixa_registros VALUES (1,1,'2026-12-26',1200.0,'manual');
+            INSERT INTO saldo_caixa_registros VALUES (2,2,'2026-12-27',9999.0,'manual');
+            CREATE TABLE transacoes (id INTEGER PRIMARY KEY, user_id INTEGER, data TEXT,
+                tipo TEXT, valor REAL, categoria TEXT);
+            INSERT INTO transacoes VALUES (1,1,'2026-12-27','DEBIT',-300.0,'Reserva / RDB');
+            INSERT INTO transacoes VALUES (2,2,'2026-12-27','DEBIT',-5000.0,'Reserva / RDB');
             INSERT INTO dss_previsoes VALUES (1,1,'2026-12-26','EXEMPLO11',0.90,'livre','teste','sustentou');
             INSERT INTO dss_previsoes VALUES (2,1,'2026-12-27','EXEMPLO3',0.85,'livre','teste',NULL);
             """;
@@ -73,9 +78,10 @@ try
     Checar(zerada["sugestoes"]!.AsArray().Count == 0, "orcamento zerado nao sugere nada");
 
     var caixa = tools.CaixaEAportes();
-    Checar(caixa["saldo_caixa_rdb"]!.GetValue<double>() == 1200.0, "caixa_e_aportes retorna saldo RDB");
-    Checar(caixa["total_bolsa_mais_caixa"]!.GetValue<double>() == 3200.0,
-        "caixa_e_aportes soma bolsa (2000) + caixa (1200)");
+    Checar(caixa["saldo_caixa_rdb"]!.GetValue<double>() == 1500.0,
+        "caixa_e_aportes espelha o canonico: ancora do usuario + RDB posterior, sem vazar outro usuario");
+    Checar(caixa["total_bolsa_mais_caixa"]!.GetValue<double>() == 3500.0,
+        "caixa_e_aportes soma bolsa (2000) + caixa canonico (1500)");
 
     var feedback = tools.ResumoDssFeedback();
     Checar(feedback["total"]!.GetValue<int>() == 2 && feedback["conferidas"]!.GetValue<int>() == 1,
