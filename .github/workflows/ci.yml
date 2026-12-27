@@ -113,19 +113,33 @@ jobs:
             --cov-report=term-missing \
             --cov-report=xml:coverage.xml
 
+  mcp-dotnet:
+    name: MCP .NET (build + testes)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build do servidor MCP
+        run: dotnet build mcp-dotnet/BarsiMcp
+      - name: Testes do MCP
+        run: dotnet run --project mcp-dotnet/BarsiMcp.Tests
+
   # ─────────────────────────────────────────────────────────────
   # Job 4: CI Success Gate (para Branch Protection)
   # ─────────────────────────────────────────────────────────────
   ci-success:
     name: ✅ CI Success
     runs-on: ubuntu-latest
-    needs: [pii-guard, lint, pytest]
+    needs: [pii-guard, lint, pytest, mcp-dotnet]
     if: always()
     steps:
       - name: Check all jobs passed
         run: |
           if [ "${{ needs.pii-guard.result }}" != "success" ] || \
              [ "${{ needs.lint.result }}" != "success" ] || \
+             [ "${{ needs.mcp-dotnet.result }}" != "success" ] || \
              [ "${{ needs.pytest.result }}" != "success" ]; then
             echo "❌ CI FAILED"
             exit 1
