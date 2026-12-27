@@ -318,15 +318,10 @@ function atualizarStatusTransacoes(mensagem) {
   }
   const statusEl = document.getElementById("transacoes-status");
   if (statusEl) statusEl.innerHTML = mensagem || "";
-  // Navegacao manual garantida, independente do scroll
-  const btnPrev = document.getElementById("btn-pag-prev");
-  if (btnPrev) btnPrev.disabled = carregandoTransacoes || offsetPaginaAtual <= 0;
-  const btnNext = document.getElementById("btn-pag-next");
-  if (btnNext) btnNext.disabled = carregandoTransacoes || fimDasTransacoes;
 }
 
 // modo "anexar": scroll infinito soma a proxima pagina a lista.
-// modo "substituir": botoes Anterior/Proxima mostram so aquela pagina.
+// modo "substituir": primeira pagina apos filtro/recarga.
 async function buscarPaginaTransacoes(geracao, offsetAlvo, modo) {
   if (carregandoTransacoes) return;
   const offset = offsetAlvo ?? proximoOffset;
@@ -383,17 +378,6 @@ async function buscarPaginaTransacoes(geracao, offsetAlvo, modo) {
 
 function tentarNovamenteTransacoes() {
   buscarPaginaTransacoes(geracaoTransacoes, proximoOffset, "anexar");
-}
-
-function proximaPaginaTransacoes() {
-  if (fimDasTransacoes || carregandoTransacoes) return;
-  buscarPaginaTransacoes(geracaoTransacoes, proximoOffset, "substituir");
-}
-
-function paginaAnteriorTransacoes() {
-  if (offsetPaginaAtual <= 0 || carregandoTransacoes) return;
-  const offset = Math.max(0, offsetPaginaAtual - limitePorPagina);
-  buscarPaginaTransacoes(geracaoTransacoes, offset, "substituir");
 }
 
 function carregarExtratos() {
