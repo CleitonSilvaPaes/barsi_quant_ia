@@ -229,15 +229,16 @@ O desenvolvimento do Barsi Quant IA é norteado por entregas de valor tangível 
   - Setup via QR Code no painel de configurações e verificação com tolerância temporal de 30 segundos.
 - [x] **Deduplicação de Alertas Telegram**: Trava diária no SQLite (`notification_log`) limitando notificações a no máximo 1 alerta por ticker/dia.
 
-### 🥈 P1 — Inteligência Preventiva & Automação Mensal
-- [ ] **Alertas Preventivos de Mudança de Tese**: Monitoramento autônomo de fatos relevantes e notícias para detectar cortes abruptos de dividendos, aumento abusivo de alavancagem ou perda de concessões nos setores B.E.S.T.
-- [ ] **Relatório Mensal Automatizado em PDF**: Fechamento automático de mês gerando documento PDF consolidado com patrimônio, proventos recebidos, economia no orçamento e plano de aportes do mês seguinte.
-- [ ] **Simulador de Bola de Neve (Snowball Backtesting)**: Projeção de longo prazo com base no histórico real de cotações (`price_history`), reinvestimento dos proventos e taxa de crescimento dos dividendos.
+### 🥈 P1 — Inteligência Preventiva & Automação Mensal (Implementado)
+- [x] **Alertas Preventivos de Mudança de Tese**: Monitoramento autônomo de fatos relevantes, `data-com`/pagamento B3/CVM e preço-teto (`domain/alertas.py`, `services/anuncios_oficiais.py`).
+- [x] **Relatório Mensal Automatizado em PDF**: Fechamento automático de mês gerando documento PDF consolidado com patrimônio, proventos recebidos, economia no orçamento e plano de aportes do mês seguinte.
+- [x] **Simulador de Bola de Neve & Risco Quant (Snowball / Monte Carlo)**: Projeção de longo prazo com base no histórico real de cotações, reinvestimento dos proventos, fronteira eficiente, Kelly e VaR (`/quant`).
 
-### 🥉 P2 — Experiência do Investidor & Expansão
-- [ ] **Barsi Wrapped Anual**: Retrospectiva visual do ano com total de proventos recebidos, novo custo médio alcançado e ativos mais rentáveis.
-- [ ] **PWA Instalável (Progressive Web App)**: Atalho de aplicativo no celular para consulta ultrarrápida com funcionamento offline.
-- [ ] **Screening Ampliado B3**: Monitoramento automático de todas as ações elegíveis aos setores B.E.S.T. na bolsa de valores.
+### 🥉 P2 — Experiência do Investidor & Ecossistema Multi-Plataforma (Implementado)
+- [x] **Barsi Wrapped Anual**: Retrospectiva visual do ano (`/wrapped`) com exportação em imagem e card para o Telegram.
+- [x] **PWA Offline-First & App Android (`android-app/`)**: Service Worker + IndexedDB com fila offline sincronizada (`/api/sync/eventos`) e app Android em Kotlin + WebView com motor Rust local via JNI (`BarsiMotor`).
+- [x] **Screening Ampliado B3/FIIs & ML-3**: Monitoramento automático de ações elegíveis aos setores B.E.S.T., FII Screener, risco de corte Cox Hazards e DSS GBM em modo sombra/veto.
+- [x] **Núcleo Nativo C/Rust (`native/`) & Servidor MCP .NET (`mcp-dotnet/`)**: Inferência e motor de alocação em Rust com paridade exata contra o Python (212 vetores) e servidor MCP somente leitura em .NET 10.
 
 ### ⛔ Filtro Negativo — O que NÃO Faremos
 Para garantir foco, performance e confiabilidade, o projeto adota decisões conscientes de engenharia:

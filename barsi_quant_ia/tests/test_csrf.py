@@ -8,7 +8,9 @@ from barsi.infra.security import (
     verify_csrf_token,
 )
 from barsi.adapters.factory import AdapterFactory
+from barsi.adapters.history.user_repository import UserRepository
 from barsi.domain.models import Position
+from barsi.infra.security import decode_session_token
 
 
 class MockSheetsAdapter:
@@ -119,15 +121,23 @@ def test_csrf_blocks_authenticated_post_when_token_is_invalid(monkeypatch):
 
 
 def test_csrf_allows_authenticated_post_with_valid_token(monkeypatch):
-    """POST com cookie de sessão e X-CSRF-Token válido DEVE ter sucesso."""
+    """POST com cookie de sessão e X-CSRF-Token persistido da sessão DEVE ter sucesso."""
     mock_sheets = MockSheetsAdapter()
     monkeypatch.setattr(AdapterFactory, "create_sheets_adapter", lambda cfg: mock_sheets)
 
     client = TestClient(app)
-    token = create_session_token(user_id=1, username="admin_test", role="admin", secret_key=settings.secret_key)
+    token = create_session_token(
+        user_id=1,
+        username="admin_test",
+        role="admin",
+        secret_key=settings.secret_key,
+        jti="csrf_valid_post_jti",
+    )
     client.cookies.set("barsi_session", token)
 
-    valid_csrf = generate_csrf_token(token, settings.secret_key)
+    repo = UserRepository(settings.sqlite_db_path)
+    decoded = decode_session_token(token, settings.secret_key)
+    valid_csrf = repo.rotate_session_csrf(decoded["jti"], user_id=decoded["uid"])
     payload = {"items": [{"ticker": "BBAS3", "row_index": 10, "div_proj": 2.30, "qtd_antes": 37}]}
     res = client.post("/api/carteira", json=payload, headers={"X-CSRF-Token": valid_csrf})
 

@@ -8,7 +8,6 @@ from barsi.adapters.history.user_repository import UserRepository
 from barsi.infra.security import (
     create_session_token,
     decode_session_token,
-    generate_csrf_token,
     generate_totp_secret,
     generate_totp_code,
     verify_totp_code,
@@ -73,12 +72,14 @@ def test_admin_change_password_and_email_api(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "csrf_enabled", True)
 
     client = TestClient(app)
-    admin_token = create_session_token(1, "admin_user", "admin", settings.secret_key)
-    admin_csrf = generate_csrf_token(admin_token, settings.secret_key)
+    admin_token = create_session_token(1, "admin_user", "admin", settings.secret_key, jti="adv_admin_jti")
+    admin_dec = decode_session_token(admin_token, settings.secret_key)
+    admin_csrf = repo.rotate_session_csrf(admin_dec["jti"], user_id=admin_dec["uid"])
 
     # Bob tenta trocar sua própria senha no endpoint de admin -> 403
-    bob_token = create_session_token(bob["id"], "bob", "investidor", settings.secret_key)
-    bob_csrf = generate_csrf_token(bob_token, settings.secret_key)
+    bob_token = create_session_token(bob["id"], "bob", "investidor", settings.secret_key, jti="adv_bob_jti")
+    bob_dec = decode_session_token(bob_token, settings.secret_key)
+    bob_csrf = repo.rotate_session_csrf(bob_dec["jti"], user_id=bob_dec["uid"])
     resp_unauth = client.post(
         f"/api/admin/users/{bob['id']}/password",
         json={"new_password": "newBobPassword123"},

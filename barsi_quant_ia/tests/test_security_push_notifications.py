@@ -7,7 +7,7 @@ from barsi.adapters.history.user_repository import UserRepository
 from barsi.adapters.history.budget_repository import BudgetRepository
 from barsi.infra.security import (
     create_session_token,
-    generate_csrf_token,
+    decode_session_token,
     generate_totp_code,
 )
 from barsi.adapters.notifications.telegram_adapter import TelegramNotifier
@@ -110,8 +110,9 @@ def test_change_password_triggers_telegram_alert(sec_setup):
     user = user_repo.get_by_username("investidor1")
 
     client = TestClient(app)
-    token = create_session_token(user["id"], user["username"], user["role"], settings.secret_key)
-    csrf = generate_csrf_token(token, settings.secret_key)
+    token = create_session_token(user["id"], user["username"], user["role"], settings.secret_key, jti="sec_pwd_jti")
+    dec = decode_session_token(token, settings.secret_key)
+    csrf = user_repo.rotate_session_csrf(dec["jti"], user_id=dec["uid"])
 
     client.cookies.set("barsi_session", token)
     client.cookies.set("barsi_csrf", csrf)
@@ -139,8 +140,9 @@ def test_enable_and_disable_2fa_triggers_telegram_alerts(sec_setup):
     user = user_repo.get_by_username("admin2fa")
 
     client = TestClient(app)
-    token = create_session_token(user["id"], user["username"], user["role"], settings.secret_key)
-    csrf = generate_csrf_token(token, settings.secret_key)
+    token = create_session_token(user["id"], user["username"], user["role"], settings.secret_key, jti="sec_pwd_jti")
+    dec = decode_session_token(token, settings.secret_key)
+    csrf = user_repo.rotate_session_csrf(dec["jti"], user_id=dec["uid"])
 
     client.cookies.set("barsi_session", token)
     client.cookies.set("barsi_csrf", csrf)
