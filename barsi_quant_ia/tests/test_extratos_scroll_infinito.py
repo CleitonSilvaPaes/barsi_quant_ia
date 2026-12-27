@@ -100,3 +100,32 @@ def test_sem_login_retorna_401():
     _seed(total=5)
     resp = TestClient(app).get("/api/extratos/transacoes?limit=10")
     assert resp.status_code == 401
+
+
+def test_pagina_tem_sentinela_botoes_e_disparo_sem_depender_so_do_observador():
+    """Regressao 2026-12-27: scroll nao disparava na tela do investidor.
+
+    A pagina precisa da sentinela, dos botoes Anterior/Proxima como
+    navegacao manual garantida e do JS com conferencia da sentinela apos
+    cada pagina e no evento de scroll (o IntersectionObserver so dispara
+    na travessia; sentinela que continua visivel nao gera novo disparo).
+    O script vai versionado para nao vir do cache antigo do aparelho.
+    """
+    _seed(total=25)
+    client = _client()
+    pagina = client.get("/extratos")
+    assert pagina.status_code == 200
+    assert 'id="transacoes-sentinela"' in pagina.text
+    assert 'id="btn-pag-prev"' in pagina.text
+    assert 'id="btn-pag-next"' in pagina.text
+    assert "paginaAnteriorTransacoes()" in pagina.text
+    assert "proximaPaginaTransacoes()" in pagina.text
+    assert "/static/js/extratos.js?v=" in pagina.text
+
+    js = client.get("/static/js/extratos.js")
+    assert js.status_code == 200
+    assert "verificarSentinelaTransacoes" in js.text
+    assert 'addEventListener("scroll", verificarSentinelaTransacoes' in js.text
+    assert "getBoundingClientRect" in js.text
+    assert "function proximaPaginaTransacoes" in js.text
+    assert "function paginaAnteriorTransacoes" in js.text

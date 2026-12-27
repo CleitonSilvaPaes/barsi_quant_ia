@@ -9,6 +9,7 @@ function limiteSalvoExtratos() {
 }
 let limitePorPagina = limiteSalvoExtratos();
 let proximoOffset = 0;
+let offsetPaginaAtual = 0;
 let carregandoTransacoes = false;
 let fimDasTransacoes = false;
 let geracaoTransacoes = 0;
@@ -317,14 +318,24 @@ function atualizarStatusTransacoes(mensagem) {
   }
   const statusEl = document.getElementById("transacoes-status");
   if (statusEl) statusEl.innerHTML = mensagem || "";
+  // Navegacao manual garantida, independente do scroll
+  const btnPrev = document.getElementById("btn-pag-prev");
+  if (btnPrev) btnPrev.disabled = carregandoTransacoes || offsetPaginaAtual <= 0;
+  const btnNext = document.getElementById("btn-pag-next");
+  if (btnNext) btnNext.disabled = carregandoTransacoes || fimDasTransacoes;
 }
 
-async function buscarPaginaTransacoes(geracao) {
-  if (carregandoTransacoes || fimDasTransacoes) return;
+// modo "anexar": scroll infinito soma a proxima pagina a lista.
+// modo "substituir": botoes Anterior/Proxima mostram so aquela pagina.
+async function buscarPaginaTransacoes(geracao, offsetAlvo, modo) {
+  if (carregandoTransacoes) return;
+  const offset = offsetAlvo ?? proximoOffset;
+  if (modo !== "substituir" && fimDasTransacoes) return;
   carregandoTransacoes = true;
   atualizarStatusTransacoes("⏳ Carregando mais transações...");
+  let carregou = false;
   try {
-    let url = `/api/extratos/transacoes?limit=${limitePorPagina}&offset=${proximoOffset}`;
+    let url = `/api/extratos/transacoes?limit=${limitePorPagina}&offset=${offset}`;
     if (buscaAtual) url += `&search=${encodeURIComponent(buscaAtual)}`;
     if (categoriaAtual) url += `&categoria=${encodeURIComponent(categoriaAtual)}`;
     const res = await fetch(url);
@@ -335,17 +346,21 @@ async function buscarPaginaTransacoes(geracao) {
     if (!tbody) return;
     const novas = data.transacoes || [];
     totalTransacoes = data.total_count ?? totalTransacoes;
-    if (proximoOffset === 0 && novas.length === 0) {
+    if (offset === 0 && novas.length === 0) {
       transacoesCarregadas = [];
       tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhuma transação encontrada com os filtros informados.</td></tr>`;
+    } else if (modo === "substituir" || offset === 0) {
+      tbody.innerHTML = novas.map(linhaTransacaoHtml).join("");
+      transacoesCarregadas = novas.slice();
     } else {
-      if (proximoOffset === 0) tbody.innerHTML = "";
       tbody.insertAdjacentHTML("beforeend", novas.map(linhaTransacaoHtml).join(""));
       transacoesCarregadas = transacoesCarregadas.concat(novas);
     }
-    proximoOffset = data.next_offset ?? (proximoOffset + novas.length);
+    offsetPaginaAtual = offset;
+    proximoOffset = data.next_offset ?? (offset + novas.length);
     fimDasTransacoes = data.has_more === false || novas.length === 0
-      || transacoesCarregadas.length >= totalTransacoes;
+      || proximoOffset >= totalTransacoes;
+    carregou = true;
     atualizarStatusTransacoes(fimDasTransacoes && totalTransacoes > 0
       ? "Fim da lista."
       : "");
@@ -355,18 +370,37 @@ async function buscarPaginaTransacoes(geracao) {
     atualizarStatusTransacoes(
       `⚠️ Falha ao carregar transações. <button class="btn btn-outline" onclick="tentarNovamenteTransacoes()" style="padding:0.15rem 0.5rem; font-size:0.78rem;">Tentar de novo</button>`);
   } finally {
-    if (geracao === geracaoTransacoes) carregandoTransacoes = false;
+    if (geracao === geracaoTransacoes) {
+      carregandoTransacoes = false;
+      atualizarStatusTransacoes(document.getElementById("transacoes-status")?.innerHTML || "");
+      // A sentinela pode continuar visivel apos anexar (pagina curta ou
+      // tela alta): o IntersectionObserver so dispara na travessia, entao
+      // sem esta conferencia a lista trava com a sentinela na tela.
+      if (carregou && modo !== "substituir") verificarSentinelaTransacoes();
+    }
   }
 }
 
 function tentarNovamenteTransacoes() {
-  buscarPaginaTransacoes(geracaoTransacoes);
+  buscarPaginaTransacoes(geracaoTransacoes, proximoOffset, "anexar");
+}
+
+function proximaPaginaTransacoes() {
+  if (fimDasTransacoes || carregandoTransacoes) return;
+  buscarPaginaTransacoes(geracaoTransacoes, proximoOffset, "substituir");
+}
+
+function paginaAnteriorTransacoes() {
+  if (offsetPaginaAtual <= 0 || carregandoTransacoes) return;
+  const offset = Math.max(0, offsetPaginaAtual - limitePorPagina);
+  buscarPaginaTransacoes(geracaoTransacoes, offset, "substituir");
 }
 
 function carregarExtratos() {
   // Reinicia a lista (filtro, limite ou recarga) e busca a primeira pagina
   geracaoTransacoes++;
   proximoOffset = 0;
+  offsetPaginaAtual = 0;
   fimDasTransacoes = false;
   carregandoTransacoes = false;
   transacoesCarregadas = [];
@@ -374,18 +408,34 @@ function carregarExtratos() {
   const tbody = document.getElementById("transacoes-body");
   if (tbody) tbody.innerHTML = "";
   atualizarStatusTransacoes("");
-  buscarPaginaTransacoes(geracaoTransacoes);
+  buscarPaginaTransacoes(geracaoTransacoes, 0, "substituir");
+}
+
+// Disparo do scroll infinito sem depender so do IntersectionObserver:
+// confere a posicao real da sentinela. Chamado apos cada pagina, no
+// evento de scroll da janela e pelo observador.
+function verificarSentinelaTransacoes() {
+  if (carregandoTransacoes || fimDasTransacoes) return;
+  const sentinela = document.getElementById("transacoes-sentinela");
+  if (!sentinela) return;
+  const rect = sentinela.getBoundingClientRect();
+  if (rect.top <= window.innerHeight + 400) {
+    buscarPaginaTransacoes(geracaoTransacoes, proximoOffset, "anexar");
+  }
 }
 
 function observarFimTransacoes() {
   const sentinela = document.getElementById("transacoes-sentinela");
-  if (!sentinela || !("IntersectionObserver" in window)) return;
-  const observador = new IntersectionObserver((entradas) => {
-    if (entradas.some(e => e.isIntersecting)) {
-      buscarPaginaTransacoes(geracaoTransacoes);
-    }
-  }, { rootMargin: "400px" });
-  observador.observe(sentinela);
+  if (sentinela && "IntersectionObserver" in window) {
+    const observador = new IntersectionObserver((entradas) => {
+      if (entradas.some(e => e.isIntersecting)) {
+        buscarPaginaTransacoes(geracaoTransacoes, proximoOffset, "anexar");
+      }
+    }, { rootMargin: "400px" });
+    observador.observe(sentinela);
+  }
+  // Fallback: rolagem da janela tambem confere a sentinela
+  window.addEventListener("scroll", verificarSentinelaTransacoes, { passive: true });
 }
 
 // ------------------- EDIÇÃO E EXCLUSÃO DE TRANSAÇÃO -------------------

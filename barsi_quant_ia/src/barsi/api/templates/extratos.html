@@ -125,6 +125,10 @@
       Mostrando 0 de 0 transações
     </div>
     <div id="transacoes-status" style="font-size: 0.82rem; color: var(--text-muted);"></div>
+    <div style="display: flex; gap: 0.4rem; align-items: center;">
+      <button class="btn btn-outline" id="btn-pag-prev" onclick="paginaAnteriorTransacoes()" style="padding: 0.25rem 0.6rem; font-size: 0.8rem;" disabled>◀ Anterior</button>
+      <button class="btn btn-outline" id="btn-pag-next" onclick="proximaPaginaTransacoes()" style="padding: 0.25rem 0.6rem; font-size: 0.8rem;" disabled>Próxima ▶</button>
+    </div>
   </div>
 </div>
 
@@ -224,4 +228,5 @@
   </div>
 </div>
 
-<script src="/static/js/extratos.js"></script>
+<!-- ?v= muda a cada correcao da tela: URL nova nao vem do cache do aparelho -->
+<script src="/static/js/extratos.js?v=3"></script>
