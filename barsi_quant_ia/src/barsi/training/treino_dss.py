@@ -103,7 +103,41 @@ def datas_corte_mensais(inicio: date, fim: date) -> List[date]:
     return datas
 
 
-def treinar_e_validar(db_bruto: str = None) -> Dict[str, Any]:
+def criterio_promocao(corrigido: Dict[str, Any],
+                      vazado: Dict[str, Any]) -> Dict[str, Any]:
+    """Criterio declarado ANTES de ver o numero do retreino corrigido.
+
+    Promove o modelo com a data corrigida somente se, no walk-forward
+    nas mesmas amostras: acuracia a no maximo 0,3 p.p. do baseline
+    trivial, a no maximo 1,0 p.p. abaixo da variante com vazamento
+    (empate honesto favorece o corrigido, porque o atual carrega
+    vazamento) e AUC >= 0,70. Fora disso, producao fica como esta.
+    """
+    acc = corrigido.get("gbm_accuracy") or 0.0
+    base = corrigido.get("baseline_accuracy") or 1.0
+    acc_vaz = vazado.get("gbm_accuracy") or 0.0
+    auc = corrigido.get("gbm_auc") or 0.0
+    checagens = {
+        "perto_do_baseline": acc >= base - 0.003,
+        "nao_pior_que_vazado": acc >= acc_vaz - 0.010,
+        "auc_minimo": auc >= 0.70,
+    }
+    return {"promover": all(checagens.values()), "checagens": checagens}
+
+
+def _variante_vazada(snapshots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Reproduz o vazamento antigo: snapshot de fim de mes datado dia 1."""
+    vazados = []
+    for f in snapshots:
+        g = dict(f)
+        d = date.fromisoformat(g["data"])
+        g["data"] = date(d.year, d.month, 1).isoformat()
+        vazados.append(g)
+    return vazados
+
+
+def treinar_e_validar(db_bruto: str = None,
+                      comparar_vazamento: bool = False) -> Dict[str, Any]:
     dividendos, fundamentos = coletar(sorted(UNIVERSO))
     eventos_bruto = None
     if db_bruto:
@@ -119,10 +153,31 @@ def treinar_e_validar(db_bruto: str = None) -> Dict[str, Any]:
                        if f["ticker"] not in com_bruto] + snaps
     from barsi.training.cvm_fundamentos import coletar_fundamentos_cvm
     fundamentos_cvm = coletar_fundamentos_cvm()
+    snapshots_preco = fundamentos
     fundamentos = fundamentos + fundamentos_cvm
     cortes = datas_corte_mensais(date(2011, 1, 1), date(2025, 12, 1))
     amostras = build_samples(dividendos, fundamentos, cortes)
     resultado = evaluate_walk_forward(amostras, n_janelas=4)
+    if comparar_vazamento:
+        # Mesmas amostras, features da variante com a data vazada
+        # (snapshot de fim de mes datado no dia 1, como era).
+        amostras_vaz = build_samples(
+            dividendos, _variante_vazada(snapshots_preco) + fundamentos_cvm,
+            cortes)
+        comuns = {(a.ticker, a.as_of, a.label) for a in amostras} & \
+                 {(a.ticker, a.as_of, a.label) for a in amostras_vaz}
+        corr = [a for a in amostras
+                if (a.ticker, a.as_of, a.label) in comuns]
+        vaz = [a for a in amostras_vaz
+               if (a.ticker, a.as_of, a.label) in comuns]
+        res_corr = evaluate_walk_forward(corr, n_janelas=4)
+        res_vaz = evaluate_walk_forward(vaz, n_janelas=4)
+        resultado["comparacao_data"] = {
+            "amostras_comuns": len(comuns),
+            "corrigido": res_corr,
+            "vazado": res_vaz,
+            "criterio": criterio_promocao(res_corr, res_vaz),
+        }
     resultado["dividendos_coletados"] = len(dividendos)
     resultado["snapshots_preco"] = len(fundamentos) - len(fundamentos_cvm)
     resultado["fundamentos_cvm"] = len(fundamentos_cvm)
@@ -180,8 +235,12 @@ def main() -> None:
     parser.add_argument("--db-bruto", default=None,
                         help="SQLite com precos_brutos_b3 (COTAHIST) para "
                              "features de preco dos tickers BR")
+    parser.add_argument("--comparar-vazamento", action="store_true",
+                        help="walk-forward da variante com data vazada "
+                             "nas mesmas amostras + criterio de promocao")
     args = parser.parse_args()
-    resultado = treinar_e_validar(db_bruto=args.db_bruto)
+    resultado = treinar_e_validar(
+        db_bruto=args.db_bruto, comparar_vazamento=args.comparar_vazamento)
     texto = json.dumps(resultado, ensure_ascii=False, indent=2)
     print(texto)
     if args.saida:
