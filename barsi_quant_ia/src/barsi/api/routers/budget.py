@@ -58,12 +58,22 @@ async def get_transacoes_endpoint(
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    limit = max(1, min(limit, 100))
+    # Tamanho de pagina configuravel pelo usuario, entre 10 e 100 (padrao 10)
+    limit = max(10, min(limit, 100))
     offset = max(0, offset)
     repo = get_user_budget_repo(request)
     rows = repo.list_transacoes(mes_ano=mes_ano, categoria=categoria, search=search, limit=limit, offset=offset)
     total = repo.count_transacoes(mes_ano=mes_ano, categoria=categoria, search=search)
-    return {"transacoes": rows, "count": len(rows), "total_count": total, "offset": offset, "limit": limit}
+    proximo_offset = offset + len(rows)
+    return {
+        "transacoes": rows,
+        "count": len(rows),
+        "total_count": total,
+        "offset": offset,
+        "limit": limit,
+        "has_more": proximo_offset < total,
+        "next_offset": proximo_offset if proximo_offset < total else None,
+    }
 
 @router.put("/api/extratos/transacoes/{transacao_id}")
 async def update_transacao_endpoint(transacao_id: int, req: UpdateTransacaoRequest, request: Request):

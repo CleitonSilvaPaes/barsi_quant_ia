@@ -2,8 +2,16 @@
  * Barsi Quant IA - Conciliação e Upload de Extratos Bancários (OFX)
  */
 
-let paginaAtual = 1;
-let limitePorPagina = 10;
+const CHAVE_LIMITE_EXTRATOS = "barsi-extratos-limite-por-pagina";
+function limiteSalvoExtratos() {
+  const salvo = parseInt(localStorage.getItem(CHAVE_LIMITE_EXTRATOS) || "", 10);
+  return Number.isFinite(salvo) ? Math.max(10, Math.min(salvo, 100)) : 10;
+}
+let limitePorPagina = limiteSalvoExtratos();
+let proximoOffset = 0;
+let carregandoTransacoes = false;
+let fimDasTransacoes = false;
+let geracaoTransacoes = 0;
 let totalTransacoes = 0;
 let buscaAtual = "";
 let categoriaAtual = "";
@@ -55,7 +63,6 @@ async function uploadExtrato(file) {
     const out = await res.json();
     log.innerText = `[${new Date().toLocaleTimeString()}] ✅ Arquivo '${out.filename}' recebido e processado com sucesso! Meses conciliados: ${out.meses.join(', ')}.`;
     showToast("Extrato importado com sucesso!");
-    paginaAtual = 1;
     carregarExtratos();
     carregarAnomalias();
   } catch (err) {
@@ -258,90 +265,36 @@ async function excluirCategoria(id, nome) {
   }
 }
 
-// ------------------- LISTAGEM E PAGINAÇÃO DE TRANSAÇÕES -------------------
+// ------------------- LISTAGEM COM SCROLL INFINITO -------------------
+// Carrega de limitePorPagina em limitePorPagina (10 a 100, preferencia
+// salva no navegador); ao chegar perto do fim da lista, busca a proxima
+// pagina e anexa. Requisicao paginada comum, leve para a TV Box.
 let debounceTimer = null;
 function onSearchInput() {
   clearTimeout(debounceTimer);
   debounceTimer = setTimeout(() => {
     buscaAtual = (document.getElementById("filtro-busca-transacoes")?.value || "").trim();
-    paginaAtual = 1;
     carregarExtratos();
   }, 250);
 }
 
 function onCategoryChange() {
   categoriaAtual = document.getElementById("filtro-cat-transacoes")?.value || "";
-  paginaAtual = 1;
   carregarExtratos();
 }
 
 function onLimitChange(val) {
-  limitePorPagina = parseInt(val) || 10;
-  paginaAtual = 1;
+  limitePorPagina = Math.max(10, Math.min(parseInt(val, 10) || 10, 100));
+  localStorage.setItem(CHAVE_LIMITE_EXTRATOS, String(limitePorPagina));
   carregarExtratos();
 }
 
-function paginaAnterior() {
-  if (paginaAtual > 1) {
-    paginaAtual--;
-    carregarExtratos();
-  }
-}
-
-function proximaPagina() {
-  const totalPaginas = Math.ceil(totalTransacoes / limitePorPagina) || 1;
-  if (paginaAtual < totalPaginas) {
-    paginaAtual++;
-    carregarExtratos();
-  }
-}
-
-async function carregarExtratos() {
-  try {
-    const offset = (paginaAtual - 1) * limitePorPagina;
-    let url = `/api/extratos/transacoes?limit=${limitePorPagina}&offset=${offset}`;
-    if (buscaAtual) url += `&search=${encodeURIComponent(buscaAtual)}`;
-    if (categoriaAtual) url += `&categoria=${encodeURIComponent(categoriaAtual)}`;
-
-    const res = await fetch(url);
-    if (!res.ok) return;
-    const data = await res.json();
-    const tbody = document.getElementById("transacoes-body");
-    if (!tbody) return;
-
-    transacoesCarregadas = data.transacoes || [];
-    totalTransacoes = data.total_count || transacoesCarregadas.length;
-
-    // Atualiza controles de paginação
-    const totalPaginas = Math.max(1, Math.ceil(totalTransacoes / limitePorPagina));
-    const infoEl = document.getElementById("paginacao-info");
-    const pagAtualEl = document.getElementById("pag-atual");
-    const pagTotalEl = document.getElementById("pag-total");
-    const btnPrev = document.getElementById("btn-pag-prev");
-    const btnNext = document.getElementById("btn-pag-next");
-
-    if (infoEl) {
-      const inicio = totalTransacoes === 0 ? 0 : offset + 1;
-      const fim = Math.min(offset + transacoesCarregadas.length, totalTransacoes);
-      infoEl.innerText = `Mostrando ${inicio} a ${fim} de ${totalTransacoes} transações`;
-    }
-    if (pagAtualEl) pagAtualEl.innerText = paginaAtual;
-    if (pagTotalEl) pagTotalEl.innerText = totalPaginas;
-    if (btnPrev) btnPrev.disabled = (paginaAtual <= 1);
-    if (btnNext) btnNext.disabled = (paginaAtual >= totalPaginas);
-
-    if (transacoesCarregadas.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhuma transação encontrada com os filtros informados.</td></tr>`;
-      return;
-    }
-
-    let rowsHtml = "";
-    transacoesCarregadas.forEach(t => {
-      const isCredit = t.tipo === "CREDIT";
-      const valColor = isCredit ? "var(--green)" : "var(--red)";
-      const sinal = isCredit ? "+" : "-";
-      const valFormatted = (t.valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-      rowsHtml += `
+function linhaTransacaoHtml(t) {
+  const isCredit = t.tipo === "CREDIT";
+  const valColor = isCredit ? "var(--green)" : "var(--red)";
+  const sinal = isCredit ? "+" : "-";
+  const valFormatted = (t.valor || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return `
         <tr>
           <td>${esc(t.data || '')}</td>
           <td><strong>${esc(t.descricao || '')}</strong></td>
@@ -355,11 +308,84 @@ async function carregarExtratos() {
           </td>
         </tr>
       `;
-    });
-    tbody.innerHTML = rowsHtml;
-  } catch (e) {
-    console.warn("Erro ao buscar transações:", e);
+}
+
+function atualizarStatusTransacoes(mensagem) {
+  const infoEl = document.getElementById("paginacao-info");
+  if (infoEl) {
+    infoEl.innerText = `Mostrando ${transacoesCarregadas.length} de ${totalTransacoes} transações`;
   }
+  const statusEl = document.getElementById("transacoes-status");
+  if (statusEl) statusEl.innerHTML = mensagem || "";
+}
+
+async function buscarPaginaTransacoes(geracao) {
+  if (carregandoTransacoes || fimDasTransacoes) return;
+  carregandoTransacoes = true;
+  atualizarStatusTransacoes("⏳ Carregando mais transações...");
+  try {
+    let url = `/api/extratos/transacoes?limit=${limitePorPagina}&offset=${proximoOffset}`;
+    if (buscaAtual) url += `&search=${encodeURIComponent(buscaAtual)}`;
+    if (categoriaAtual) url += `&categoria=${encodeURIComponent(categoriaAtual)}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
+    const data = await res.json();
+    if (geracao !== geracaoTransacoes) return; // filtro mudou no meio
+    const tbody = document.getElementById("transacoes-body");
+    if (!tbody) return;
+    const novas = data.transacoes || [];
+    totalTransacoes = data.total_count ?? totalTransacoes;
+    if (proximoOffset === 0 && novas.length === 0) {
+      transacoesCarregadas = [];
+      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhuma transação encontrada com os filtros informados.</td></tr>`;
+    } else {
+      if (proximoOffset === 0) tbody.innerHTML = "";
+      tbody.insertAdjacentHTML("beforeend", novas.map(linhaTransacaoHtml).join(""));
+      transacoesCarregadas = transacoesCarregadas.concat(novas);
+    }
+    proximoOffset = data.next_offset ?? (proximoOffset + novas.length);
+    fimDasTransacoes = data.has_more === false || novas.length === 0
+      || transacoesCarregadas.length >= totalTransacoes;
+    atualizarStatusTransacoes(fimDasTransacoes && totalTransacoes > 0
+      ? "Fim da lista."
+      : "");
+  } catch (e) {
+    if (geracao !== geracaoTransacoes) return;
+    console.warn("Erro ao buscar transações:", e);
+    atualizarStatusTransacoes(
+      `⚠️ Falha ao carregar transações. <button class="btn btn-outline" onclick="tentarNovamenteTransacoes()" style="padding:0.15rem 0.5rem; font-size:0.78rem;">Tentar de novo</button>`);
+  } finally {
+    if (geracao === geracaoTransacoes) carregandoTransacoes = false;
+  }
+}
+
+function tentarNovamenteTransacoes() {
+  buscarPaginaTransacoes(geracaoTransacoes);
+}
+
+function carregarExtratos() {
+  // Reinicia a lista (filtro, limite ou recarga) e busca a primeira pagina
+  geracaoTransacoes++;
+  proximoOffset = 0;
+  fimDasTransacoes = false;
+  carregandoTransacoes = false;
+  transacoesCarregadas = [];
+  totalTransacoes = 0;
+  const tbody = document.getElementById("transacoes-body");
+  if (tbody) tbody.innerHTML = "";
+  atualizarStatusTransacoes("");
+  buscarPaginaTransacoes(geracaoTransacoes);
+}
+
+function observarFimTransacoes() {
+  const sentinela = document.getElementById("transacoes-sentinela");
+  if (!sentinela || !("IntersectionObserver" in window)) return;
+  const observador = new IntersectionObserver((entradas) => {
+    if (entradas.some(e => e.isIntersecting)) {
+      buscarPaginaTransacoes(geracaoTransacoes);
+    }
+  }, { rootMargin: "400px" });
+  observador.observe(sentinela);
 }
 
 // ------------------- EDIÇÃO E EXCLUSÃO DE TRANSAÇÃO -------------------
@@ -636,6 +662,9 @@ async function marcarOkAnomalia(txId, btnElement) {
 }
 
 document.addEventListener("DOMContentLoaded", () => {
+  const selectLimite = document.getElementById("select-limit-transacoes");
+  if (selectLimite) selectLimite.value = String(limitePorPagina);
+  observarFimTransacoes();
   carregarCategorias();
   carregarExtratos();
   carregarAnomalias();
