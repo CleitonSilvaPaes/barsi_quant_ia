@@ -52,7 +52,35 @@ android {
     // assembleRelease sai assinado com a chave dele; sem ela, o
     // workflow builda debug (chave generica) e este bloco nao entra.
     val keystoreRelease = file("../release.jks")
+
+    // Chave de TESTE fixa, versionada de proposito em base64
+    // (android-app/teste-fixo.p12.b64, senha publica "android"):
+    // nao e segredo nem chave de release. Sem ela, cada build no
+    // CI assinava o debug com uma chave descartavel nova do runner
+    // e o Android recusava instalar a versao nova por cima da
+    // anterior ("conflito com um pacote ja existente"). Com a
+    // chave fixa, todo build de teste sai com a mesma assinatura
+    // e o atualizador instala por cima. A keystore de release do
+    // investidor, quando os secrets existirem, tem precedencia.
+    val keystoreTesteB64 = file("../teste-fixo.p12.b64")
+    val keystoreTeste = file("../teste-fixo.p12")
+    if (!keystoreRelease.exists() && keystoreTesteB64.exists()) {
+        keystoreTeste.writeBytes(
+            java.util.Base64.getMimeDecoder()
+                .decode(keystoreTesteB64.readText())
+        )
+    }
+
     signingConfigs {
+        getByName("debug") {
+            if (keystoreTeste.exists()) {
+                storeFile = keystoreTeste
+                storePassword = "android"
+                keyAlias = "barsi-teste"
+                keyPassword = "android"
+                storeType = "PKCS12"
+            }
+        }
         create("release") {
             if (keystoreRelease.exists()) {
                 storeFile = keystoreRelease

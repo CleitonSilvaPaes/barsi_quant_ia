@@ -39,11 +39,30 @@ Para buildar localmente (com Android SDK/NDK instalados): compilar o
 núcleo com cargo-ndk para `app/src/main/jniLibs` e rodar
 `./gradlew assembleDebug`.
 
+## Chave de teste fixa (build sem secrets)
+
+Sem os secrets de release, o APK de teste é assinado com uma chave
+de **teste fixa**, versionada de propósito neste repositório em
+`teste-fixo.p12.b64` (senha pública `android`, alias `barsi-teste`).
+Não é segredo nem chave de release: qualquer pessoa pode assinar
+com ela, e é por isso que ela só serve para teste pessoal.
+
+Ela existe porque, sem chave fixa, cada build no CI assinava o
+debug com uma chave descartável nova do runner, e o Android
+recusava instalar a versão nova por cima da anterior ("conflito
+com um pacote já existente"), além do aviso do Play Protect a
+cada instalação. Com a mesma assinatura em todo build, o
+atualizador do app instala por cima.
+
+Na primeira troca para a chave fixa é preciso **desinstalar o app
+atual uma vez** e instalar a versão nova (a assinatura muda);
+depois disso, as atualizações são por cima, pelo atualizador. O
+aviso do Play Protect pode continuar aparecendo por ser instalação
+fora da loja, mas o conflito de pacote some.
+
 ## Assinatura de release (keystore do investidor)
 
-Sem secrets, o APK sai debug, assinado com chave genérica, e o
-Android avisa que o app pode ser malicioso a cada instalação. Com a
-keystore própria cadastrada nos secrets, o workflow builda
+Com a keystore própria cadastrada nos secrets, o workflow builda
 `assembleRelease` assinado com a chave do investidor e o aviso some
 na atualização por cima (a confirmação do instalador continua).
 

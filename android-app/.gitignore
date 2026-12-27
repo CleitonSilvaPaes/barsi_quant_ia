@@ -5,9 +5,11 @@ app/build/
 local.properties
 # Nucleo Rust compilado pelo workflow (cargo-ndk), nao versionado
 app/src/main/jniLibs/
-# Keystore de assinatura nunca entra no repo
+# Keystore de assinatura nunca entra no repo (a de teste fixa vai
+# em base64, teste-fixo.p12.b64; o .p12 decodificado e gerado)
 *.jks
 *.keystore
+*.p12
 
 # Baixado pelo gradlew na primeira execucao (binario fora do repo)
 gradle/wrapper/gradle-wrapper.jar
