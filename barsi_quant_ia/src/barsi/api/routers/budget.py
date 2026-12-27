@@ -224,6 +224,11 @@ async def trigger_extratos_web(request: Request, target_month: Optional[str] = N
             logger.warning("ofx_anomaly_scan_failed", error=str(e))
 
     reconciled_count = repo.reconcile_ofx_to_positions(resumos, target_month=target_month)
+    try:
+        from barsi.services.reconciliacao_proventos import reconciliar_anunciados_com_ofx
+        reconciliar_anunciados_com_ofx(repo)
+    except Exception as e:
+        logger.warning("proventos_ofx_reconcile_failed", error=str(e))
     invalidate_canonical_positions_cache(user_id=repo.user_id)
 
     sheets = AdapterFactory.create_sheets_adapter(settings)
@@ -309,6 +314,11 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
             logger.warning("ofx_anomaly_scan_failed", error=str(e))
 
     reconciled_count = repo.reconcile_ofx_to_positions(resumos, target_month=target_month)
+    try:
+        from barsi.services.reconciliacao_proventos import reconciliar_anunciados_com_ofx
+        reconciliar_anunciados_com_ofx(repo)
+    except Exception as e:
+        logger.warning("proventos_ofx_reconcile_failed", error=str(e))
     invalidate_canonical_positions_cache(user_id=repo.user_id)
 
     sheets = AdapterFactory.create_sheets_adapter(settings)

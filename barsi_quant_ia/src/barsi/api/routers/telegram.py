@@ -183,6 +183,11 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
         if todas:
             repo.persist_transacoes(todas)
         reconciled = repo.reconcile_ofx_to_positions(resumos)
+        try:
+            from barsi.services.reconciliacao_proventos import reconciliar_anunciados_com_ofx
+            reconciliar_anunciados_com_ofx(repo)
+        except Exception as err:
+            logger.warning("telegram_proventos_ofx_reconcile_failed", error=str(err))
 
         # Radar de anomalias (ML-1)
         anomalies = []
