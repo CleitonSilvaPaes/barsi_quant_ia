@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 7
+SCHEMA_VERSION: int = 8
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -109,6 +109,14 @@ INIT_BUDGET_SCHEMA_SQL = """
     );
     CREATE INDEX IF NOT EXISTS idx_dss_previsoes_user_data
         ON dss_previsoes(user_id, data DESC, ticker);
+
+    -- Documentos oficiais (CVM/B3) ja processados pelo coletor de
+    -- anuncios: o scan diario nao rebaixa o mesmo PDF.
+    CREATE TABLE IF NOT EXISTS anuncios_oficiais_vistos (
+        protocolo   TEXT PRIMARY KEY,
+        ticker      TEXT,
+        created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+    );
 
     -- 4. Snapshot mensal de budget (auditoria + consulta rápida)
     CREATE TABLE IF NOT EXISTS budget_entries (

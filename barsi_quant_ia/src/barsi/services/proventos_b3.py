@@ -7,8 +7,9 @@ fosse semeado a mao e envelhecia em silencio.
 
 Limite conhecido da fonte, medido em 2026-12-21 para acoes e em
 2026-12-26 para FIIs: o endpoint so lista o provento depois que a
-data-com passa. Ele nao avisa a data-com futura (isso continua vindo
-de anuncio/manual), mas garante o alerta de pagamento de tudo que ja
+data-com passa. Ele nao avisa a data-com futura (isso vem do coletor
+de anuncios oficiais, services/anuncios_oficiais), mas garante o
+alerta de pagamento de tudo que ja
 foi deliberado -- inclusive parcelas que a semeadura manual nao
 conhecia. Nos FIIs a deliberacao cai no proprio dia da data-com
 (fim do mes) e o pagamento vem ~11-14 dias depois, entao o alerta de

@@ -6,11 +6,16 @@ Complementa o early_warning (noticias) com sinais da propria carteira:
 - concentracao excessiva num ativo
 - FII sem rendimento ha mais de 45 dias (provento atrasado)
 - queda de proventos recebidos nos ultimos 12m vs 12m anteriores
-- data-com / pagamento de provento anunciado chegando (janela curta):
-  o scan das 9h avisa antes do fechamento, nao depois do ex
+- data-com / pagamento de provento anunciado chegando: o scan das 9h
+  avisa com antecedencia (janela de 7 dias), nao depois do ex
+- FII: data-com esperada no ultimo pregao do mes (a deliberacao do
+  rendimento cai no proprio dia, sem anuncio futuro com valor)
 """
+import calendar
 from dataclasses import dataclass
 from datetime import date, timedelta
+
+from barsi.domain.calendario_b3 import eh_dia_pregao
 from typing import Any, Dict, List, Sequence
 
 
@@ -102,12 +107,18 @@ def avaliar_alertas(
         data_com = a.get("data_com")
         if data_com:
             dc = date.fromisoformat(str(data_com)[:10])
-            if hoje <= dc <= hoje + timedelta(days=3):
-                quando = "hoje" if dc == hoje else f"em {dc.isoformat()}"
+            if hoje <= dc <= hoje + timedelta(days=7):
+                dias = (dc - hoje).days
+                quando = ("hoje" if dias == 0 else
+                          f"em {dias} dia{'s' if dias > 1 else ''} "
+                          f"({dc.isoformat()})")
+                pagamento = a.get("data_pagamento")
+                texto_pag = (f"pagamento em {pagamento}" if pagamento
+                             else "pagamento ainda nao definido no anuncio")
                 alertas.append(Alerta(
                     ticker, f"data_com_{dc.isoformat()}", "ATENCAO",
                     f"{ticker}: data-com {quando} para {tipo_prov} de "
-                    f"{detalhe}, pagamento em {a.get('data_pagamento')}. "
+                    f"{detalhe}, {texto_pag}. "
                     "Comprar so pelo provento nao cria valor: o preco "
                     "ajusta no ex."))
         data_pag = a.get("data_pagamento")
@@ -119,4 +130,27 @@ def avaliar_alertas(
                     ticker, f"pagamento_provento_{dp.isoformat()}", "INFO",
                     f"{ticker}: pagamento de {tipo_prov} {quando}, "
                     f"{detalhe}."))
+    # FII: sem anuncio futuro com valor (deliberacao no dia), o aviso
+    # e a data-com esperada no ultimo pregao do mes, declarada como
+    # esperada -- nao e anuncio oficial.
+    ultimo_dia = date(hoje.year, hoje.month,
+                      calendar.monthrange(hoje.year, hoje.month)[1])
+    while not eh_dia_pregao(ultimo_dia):
+        ultimo_dia -= timedelta(days=1)
+    if hoje <= ultimo_dia <= hoje + timedelta(days=7):
+        com_anuncio = {str(a["ticker"]).upper() for a in anunciados
+                       if str(a.get("data_com") or "")[:10]
+                       == ultimo_dia.isoformat()}
+        for ticker in qtd_por_ticker:
+            if ticker.endswith("11") and ticker not in com_anuncio:
+                dias = (ultimo_dia - hoje).days
+                quando = ("hoje" if dias == 0 else
+                          f"em {dias} dia{'s' if dias > 1 else ''} "
+                          f"({ultimo_dia.isoformat()})")
+                alertas.append(Alerta(
+                    ticker, f"data_com_esperada_{ultimo_dia.isoformat()}",
+                    "INFO",
+                    f"{ticker}: data-com esperada {quando} (ultimo pregao "
+                    "do mes, padrao mensal do fundo; valor so sai na "
+                    "deliberacao do dia)."))
     return alertas

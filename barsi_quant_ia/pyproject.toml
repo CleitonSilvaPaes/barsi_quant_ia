@@ -28,6 +28,7 @@ dependencies = [
     "yfinance>=0.2.38",
     "python-multipart>=0.0.9",
     "pillow>=10.0.0",
+    "pypdf>=5.0.0",
 ]
 
 [project.optional-dependencies]

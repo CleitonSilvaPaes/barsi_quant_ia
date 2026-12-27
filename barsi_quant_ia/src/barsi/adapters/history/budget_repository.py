@@ -1513,8 +1513,35 @@ class BudgetRepository:
         data_com: Optional[str] = None, data_pagamento: Optional[str] = None,
         fonte: str = "manual",
     ) -> bool:
-        """Grava provento anunciado (idempotente pela UNIQUE da tabela)."""
+        """Grava provento anunciado (idempotente pela UNIQUE da tabela).
+
+        O mesmo provento pode chegar pelo anuncio oficial (sem data de
+        pagamento definida) e depois pelo coletor da B3 (com pagamento):
+        mesma chave natural sem pagamento conflitante funde no registro
+        existente em vez de duplicar. Parcelas com pagamentos
+        diferentes continuam registros separados.
+        """
         with self._conn() as c:
+            if data_com:
+                existentes = c.execute(
+                    """
+                    SELECT id, data_pagamento FROM proventos_anunciados
+                    WHERE ticker = ? AND tipo = ? AND data_com = ?
+                      AND ABS(valor_por_acao - ?) < 0.000000001
+                    """,
+                    (ticker.strip().upper(), tipo.strip().lower(),
+                     data_com, float(valor_por_acao)),
+                ).fetchall()
+                for existente in existentes:
+                    pag_existente = existente["data_pagamento"]
+                    if pag_existente is None or data_pagamento is None \
+                            or pag_existente == data_pagamento:
+                        if pag_existente is None and data_pagamento:
+                            c.execute(
+                                "UPDATE proventos_anunciados "
+                                "SET data_pagamento = ? WHERE id = ?",
+                                (data_pagamento, existente["id"]))
+                        return False
             cur = c.execute(
                 """
                 INSERT OR IGNORE INTO proventos_anunciados
@@ -1525,6 +1552,20 @@ class BudgetRepository:
                  float(valor_por_acao), data_com, data_pagamento, fonte),
             )
             return cur.rowcount > 0
+
+    def anuncio_oficial_visto(self, protocolo: str) -> bool:
+        with self._conn() as c:
+            row = c.execute(
+                "SELECT 1 FROM anuncios_oficiais_vistos WHERE protocolo = ?",
+                (protocolo,)).fetchone()
+            return row is not None
+
+    def registrar_anuncio_oficial_visto(
+            self, protocolo: str, ticker: Optional[str] = None) -> None:
+        with self._conn() as c:
+            c.execute(
+                "INSERT OR IGNORE INTO anuncios_oficiais_vistos "
+                "(protocolo, ticker) VALUES (?, ?)", (protocolo, ticker))
 
     def list_proventos_anunciados(self) -> List[Dict[str, Any]]:
         """Proventos anunciados com data-com ou pagamento de hoje em diante."""
