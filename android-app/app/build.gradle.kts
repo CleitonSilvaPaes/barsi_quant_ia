@@ -72,7 +72,7 @@ android {
     }
 
     signingConfigs {
-        getByName("debug") {
+        create("teste") {
             if (keystoreTeste.exists()) {
                 storeFile = keystoreTeste
                 storePassword = "android"
@@ -92,16 +92,22 @@ android {
     }
 
     buildTypes {
+        debug {
+            if (keystoreTeste.exists()) {
+                signingConfig = signingConfigs.getByName("teste")
+            }
+        }
         release {
             isMinifyEnabled = false
             signingConfig = if (keystoreRelease.exists()) {
                 signingConfigs.getByName("release")
             } else {
-                // Fallback declarado: sem keystore, release assina com
-                // a chave debug para continuar instalavel em teste
-                // local. O workflow so chama assembleRelease quando o
-                // secret existe; sem secret ele chama assembleDebug.
-                signingConfigs.getByName("debug")
+                // Fallback declarado: sem keystore de release, assina
+                // com a chave de teste fixa para continuar instalavel
+                // e atualizavel por cima. O workflow so chama
+                // assembleRelease quando o secret existe; sem secret
+                // ele chama assembleDebug, tambem na chave de teste.
+                signingConfigs.getByName("teste")
             }
         }
     }
