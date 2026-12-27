@@ -1,0 +1,676 @@
+"""Serviço e repositório SQLite isolado do Simulador de Treino de Trader (MT5).
+
+Usa um banco dedicado (`trader_sim.db`) no mesmo diretório do banco canônico,
+garantindo isolamento total entre sessões de treino e a carteira previdenciária
+(`barsi_memory.db` nunca recebe escritas deste módulo).
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import random
+import sqlite3
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from typing import Any, Dict, Iterator, List, Optional, Tuple
+
+from barsi.domain.trader_sim import (
+    TraderSimEngine,
+    arredondar_tick,
+    calcular_ema,
+    gerar_book_ofertas,
+    gerar_candles_sinteticos,
+    novo_estado_inicial,
+    obter_tick_size,
+)
+from barsi.infra.logging import logger
+
+INIT_TRADER_SIM_SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS sim_sessions (
+    id                TEXT PRIMARY KEY,
+    user_id           INTEGER NOT NULL,
+    ticker            TEXT NOT NULL,
+    timeframe         TEXT NOT NULL,
+    modo_fonte        TEXT NOT NULL,
+    seed              INTEGER NOT NULL,
+    tick_size         REAL NOT NULL,
+    saldo_inicial     REAL NOT NULL,
+    saldo_atual       REAL NOT NULL,
+    pico_patrimonio   REAL NOT NULL,
+    drawdown_max_pct  REAL NOT NULL DEFAULT 0.0,
+    cursor_idx        INTEGER NOT NULL,
+    estado_json       TEXT NOT NULL,
+    candles_json      TEXT NOT NULL,
+    status            TEXT NOT NULL DEFAULT 'ativa',
+    created_at        TEXT NOT NULL,
+    updated_at        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sim_sessions_user ON sim_sessions(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS sim_trades (
+    id             INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id     TEXT NOT NULL,
+    user_id        INTEGER NOT NULL,
+    ticker         TEXT NOT NULL,
+    lado           TEXT NOT NULL,
+    quantidade     INTEGER NOT NULL,
+    preco_entrada  REAL NOT NULL,
+    preco_saida    REAL NOT NULL,
+    pnl_bruto      REAL NOT NULL,
+    taxas          REAL NOT NULL,
+    pnl_liquido    REAL NOT NULL,
+    motivo_saida   TEXT NOT NULL,
+    aberto_em      TEXT NOT NULL,
+    fechado_em     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sim_trades_session ON sim_trades(session_id, user_id, id DESC);
+"""
+
+
+def resolve_trader_sim_db_path(canonical_sqlite_path: str) -> str:
+    """Resolve o caminho do banco isolado `trader_sim.db` ao lado do banco canônico."""
+    base_dir = os.path.dirname(os.path.abspath(canonical_sqlite_path))
+    os.makedirs(base_dir, exist_ok=True)
+    return os.path.join(base_dir, "trader_sim.db")
+
+
+def _agora_iso() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def carregar_candles_historicos(
+    db_canonico_path: str,
+    ticker: str,
+    limit: int = 200,
+) -> List[Dict[str, Any]]:
+    """Lê candles reais somente-leitura (`precos_brutos_b3` ou `price_history`)."""
+    if not db_canonico_path or not os.path.exists(db_canonico_path):
+        return []
+    t = (ticker or "").strip().upper()
+    limit = max(60, min(int(limit), 500))
+    tick = obter_tick_size(t)
+    candles: List[Dict[str, Any]] = []
+
+    try:
+        conn = sqlite3.connect(f"file:{os.path.abspath(db_canonico_path)}?mode=ro", uri=True)
+        conn.row_factory = sqlite3.Row
+    except sqlite3.Error as exc:
+        logger.warning("trader_sim_ro_open_failed", error=str(exc))
+        return []
+
+    try:
+        tables = {
+            row[0]
+            for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
+        }
+        rows = []
+        if "precos_brutos_b3" in tables:
+            rows = conn.execute(
+                """
+                SELECT data_pregao, abertura, maxima, minima, fechamento, volume
+                  FROM precos_brutos_b3
+                 WHERE ticker = ?
+                 ORDER BY data_pregao DESC
+                 LIMIT ?
+                """,
+                (t, limit),
+            ).fetchall()
+            rows = list(reversed(rows))
+            for r in rows:
+                dt_str = str(r["data_pregao"])[:10]
+                try:
+                    dt_obj = datetime.strptime(dt_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                except ValueError:
+                    continue
+                close_p = arredondar_tick(float(r["fechamento"] or 0.0), tick)
+                if close_p <= 0:
+                    continue
+                open_p = arredondar_tick(float(r["abertura"] or close_p), tick)
+                high_p = arredondar_tick(max(float(r["maxima"] or close_p), open_p, close_p), tick)
+                low_p = arredondar_tick(min(float(r["minima"] or close_p), open_p, close_p), tick)
+                vol = int(float(r["volume"] or 0.0))
+                candles.append({
+                    "ts": int(dt_obj.timestamp()),
+                    "label": dt_obj.strftime("%d/%m/%y"),
+                    "open": open_p,
+                    "high": high_p,
+                    "low": low_p,
+                    "close": close_p,
+                    "volume": max(0, vol),
+                })
+        if not candles and "price_history" in tables:
+            rows = conn.execute(
+                """
+                SELECT data_pregao, preco_fechamento, volume
+                  FROM price_history
+                 WHERE ticker = ?
+                 ORDER BY data_pregao DESC
+                 LIMIT ?
+                """,
+                (t, limit),
+            ).fetchall()
+            rows = list(reversed(rows))
+            prev_close: Optional[float] = None
+            for r in rows:
+                dt_str = str(r["data_pregao"])[:10]
+                try:
+                    dt_obj = datetime.strptime(dt_str, "%Y-%m-%d").replace(tzinfo=timezone.utc)
+                except ValueError:
+                    continue
+                close_p = arredondar_tick(float(r["preco_fechamento"] or 0.0), tick)
+                if close_p <= 0:
+                    continue
+                open_p = prev_close if prev_close is not None else close_p
+                high_p = arredondar_tick(max(open_p, close_p) * 1.003, tick)
+                low_p = arredondar_tick(min(open_p, close_p) * 0.997, tick)
+                vol = int(float(r["volume"] or 0.0))
+                candles.append({
+                    "ts": int(dt_obj.timestamp()),
+                    "label": dt_obj.strftime("%d/%m/%y"),
+                    "open": open_p,
+                    "high": high_p,
+                    "low": low_p,
+                    "close": close_p,
+                    "volume": max(0, vol),
+                })
+                prev_close = close_p
+    except sqlite3.Error as exc:
+        logger.warning("trader_sim_history_query_failed", error=str(exc))
+    finally:
+        conn.close()
+
+    return candles
+
+
+class TraderSimRepository:
+    """Persistência SQLite isolada para sessões e trades de simulação."""
+
+    def __init__(self, db_path: str):
+        self.db_path = os.path.abspath(db_path)
+        os.makedirs(os.path.dirname(self.db_path), exist_ok=True)
+        self._init_schema()
+
+    @contextmanager
+    def _conn(self) -> Iterator[sqlite3.Connection]:
+        conn = sqlite3.connect(self.db_path, timeout=10.0)
+        conn.row_factory = sqlite3.Row
+        try:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise
+        finally:
+            conn.close()
+
+    def _init_schema(self) -> None:
+        with self._conn() as c:
+            c.executescript(INIT_TRADER_SIM_SCHEMA_SQL)
+
+    def create_session(
+        self,
+        session_id: str,
+        user_id: int,
+        ticker: str,
+        timeframe: str,
+        modo_fonte: str,
+        seed: int,
+        tick_size: float,
+        estado: Dict[str, Any],
+        candles: List[Dict[str, Any]],
+        cursor_idx: int,
+    ) -> None:
+        now = _agora_iso()
+        with self._conn() as c:
+            c.execute(
+                """
+                INSERT INTO sim_sessions (
+                    id, user_id, ticker, timeframe, modo_fonte, seed, tick_size,
+                    saldo_inicial, saldo_atual, pico_patrimonio, drawdown_max_pct,
+                    cursor_idx, estado_json, candles_json, status, created_at, updated_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ativa', ?, ?)
+                """,
+                (
+                    session_id,
+                    int(user_id),
+                    ticker,
+                    timeframe,
+                    modo_fonte,
+                    int(seed),
+                    float(tick_size),
+                    float(estado["saldo_inicial"]),
+                    float(estado["saldo_atual"]),
+                    float(estado["pico_patrimonio"]),
+                    float(estado["drawdown_max_pct"]),
+                    int(cursor_idx),
+                    json.dumps(estado, ensure_ascii=False),
+                    json.dumps(candles, ensure_ascii=False),
+                    now,
+                    now,
+                ),
+            )
+
+    def get_session(self, session_id: str, user_id: int) -> Optional[Dict[str, Any]]:
+        with self._conn() as c:
+            row = c.execute(
+                "SELECT * FROM sim_sessions WHERE id = ? AND user_id = ?",
+                (session_id, int(user_id)),
+            ).fetchone()
+            return dict(row) if row else None
+
+    def update_session_state(
+        self,
+        session_id: str,
+        user_id: int,
+        cursor_idx: int,
+        estado: Dict[str, Any],
+        status: str,
+        novos_trades: List[Dict[str, Any]],
+    ) -> None:
+        now = _agora_iso()
+        with self._conn() as c:
+            c.execute(
+                """
+                UPDATE sim_sessions
+                   SET saldo_atual = ?,
+                       pico_patrimonio = ?,
+                       drawdown_max_pct = ?,
+                       cursor_idx = ?,
+                       estado_json = ?,
+                       status = ?,
+                       updated_at = ?
+                 WHERE id = ? AND user_id = ?
+                """,
+                (
+                    float(estado["saldo_atual"]),
+                    float(estado["pico_patrimonio"]),
+                    float(estado["drawdown_max_pct"]),
+                    int(cursor_idx),
+                    json.dumps(estado, ensure_ascii=False),
+                    status,
+                    now,
+                    session_id,
+                    int(user_id),
+                ),
+            )
+            for tr in novos_trades:
+                c.execute(
+                    """
+                    INSERT INTO sim_trades (
+                        session_id, user_id, ticker, lado, quantidade,
+                        preco_entrada, preco_saida, pnl_bruto, taxas,
+                        pnl_liquido, motivo_saida, aberto_em, fechado_em
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """,
+                    (
+                        session_id,
+                        int(user_id),
+                        str(tr.get("ticker", "")),
+                        str(tr["lado"]),
+                        int(tr["quantidade"]),
+                        float(tr["preco_entrada"]),
+                        float(tr["preco_saida"]),
+                        float(tr["pnl_bruto"]),
+                        float(tr["taxas"]),
+                        float(tr["pnl_liquido"]),
+                        str(tr["motivo_saida"]),
+                        str(tr["aberto_em"]),
+                        str(tr["fechado_em"]),
+                    ),
+                )
+
+    def list_trades(self, session_id: str, user_id: int, limit: int = 200) -> List[Dict[str, Any]]:
+        with self._conn() as c:
+            rows = c.execute(
+                """
+                SELECT id, ticker, lado, quantidade, preco_entrada, preco_saida,
+                       pnl_bruto, taxas, pnl_liquido, motivo_saida, aberto_em, fechado_em
+                  FROM sim_trades
+                 WHERE session_id = ? AND user_id = ?
+                 ORDER BY id DESC
+                 LIMIT ?
+                """,
+                (session_id, int(user_id), int(limit)),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def list_sessions(self, user_id: int, limit: int = 20) -> List[Dict[str, Any]]:
+        with self._conn() as c:
+            rows = c.execute(
+                """
+                SELECT id, ticker, timeframe, modo_fonte, saldo_inicial, saldo_atual,
+                       drawdown_max_pct, cursor_idx, status, created_at, updated_at
+                  FROM sim_sessions
+                 WHERE user_id = ?
+                 ORDER BY updated_at DESC
+                 LIMIT ?
+                """,
+                (int(user_id), int(limit)),
+            ).fetchall()
+            itens: List[Dict[str, Any]] = []
+            for r in rows:
+                d = dict(r)
+                t_count = c.execute(
+                    "SELECT COUNT(*) FROM sim_trades WHERE session_id = ? AND user_id = ?",
+                    (d["id"], int(user_id)),
+                ).fetchone()[0]
+                d["total_trades"] = int(t_count)
+                d["retorno_pct"] = (
+                    round(((d["saldo_atual"] - d["saldo_inicial"]) / d["saldo_inicial"]) * 100.0, 2)
+                    if d["saldo_inicial"] > 0
+                    else 0.0
+                )
+                itens.append(d)
+            return itens
+
+
+class TraderSimService:
+    """Orquestra sessões de treino, replay passo a passo e execução de ordens."""
+
+    CURSOR_INICIAL = 39  # 40 candles visíveis inicialmente
+
+    def __init__(self, canonical_sqlite_path: str):
+        self.canonical_sqlite_path = canonical_sqlite_path
+        self.repo = TraderSimRepository(resolve_trader_sim_db_path(canonical_sqlite_path))
+
+    def _carregar_sessao_e_dados(
+        self, session_id: str, user_id: int
+    ) -> Tuple[Dict[str, Any], Dict[str, Any], List[Dict[str, Any]]]:
+        row = self.repo.get_session(session_id, user_id)
+        if not row:
+            raise KeyError("Sessão não encontrada.")
+        estado = json.loads(row["estado_json"])
+        candles = json.loads(row["candles_json"])
+        return row, estado, candles
+
+    def _montar_payload(
+        self,
+        row: Dict[str, Any],
+        estado: Dict[str, Any],
+        candles: List[Dict[str, Any]],
+        user_id: int,
+        ultimos_trades: Optional[List[Dict[str, Any]]] = None,
+    ) -> Dict[str, Any]:
+        cursor_idx = min(int(row["cursor_idx"]), len(candles) - 1)
+        visiveis = candles[: cursor_idx + 1]
+        fechamentos = [float(c["close"]) for c in visiveis]
+        ema9 = calcular_ema(fechamentos, 9)
+        ema21 = calcular_ema(fechamentos, 21)
+        candle_atual = visiveis[-1]
+        tick_size = float(row["tick_size"])
+        seed = int(row["seed"])
+
+        ordens_pendentes = estado.get("ordens_pendentes", [])
+        book = gerar_book_ofertas(
+            candle=candle_atual,
+            tick_size=tick_size,
+            niveis=8,
+            seed=seed,
+            ordens_pendentes=ordens_pendentes,
+        )
+        TraderSimEngine._atualizar_metricas_patrimonio(estado, float(candle_atual["close"]))
+        trades = self.repo.list_trades(row["id"], user_id)
+        stats = TraderSimEngine.calcular_estatisticas(
+            saldo_inicial=float(estado["saldo_inicial"]),
+            saldo_atual=float(estado["saldo_atual"]),
+            pnl_aberto=float(estado["posicao"].get("pnl_aberto", 0.0)),
+            drawdown_max_pct=float(estado.get("drawdown_max_pct", 0.0)),
+            trades=trades,
+        )
+
+        return {
+            "session_id": row["id"],
+            "ticker": row["ticker"],
+            "timeframe": row["timeframe"],
+            "modo_fonte": row["modo_fonte"],
+            "tick_size": tick_size,
+            "status": row["status"],
+            "cursor_idx": cursor_idx,
+            "total_candles": len(candles),
+            "progresso": {
+                "atual": cursor_idx + 1,
+                "total": len(candles),
+                "pct": round(((cursor_idx + 1) / max(len(candles), 1)) * 100.0, 1),
+                "concluida": cursor_idx >= len(candles) - 1,
+            },
+            "candles": visiveis,
+            "ema9": ema9,
+            "ema21": ema21,
+            "candle_atual": candle_atual,
+            "book": book,
+            "saldo_inicial": float(estado["saldo_inicial"]),
+            "saldo_atual": float(estado["saldo_atual"]),
+            "posicao": estado["posicao"],
+            "ordens_pendentes": ordens_pendentes,
+            "estatisticas": stats,
+            "trades": trades,
+            "executados_agora": ultimos_trades or [],
+        }
+
+    def criar_sessao(
+        self,
+        user_id: int,
+        ticker: str = "BBAS3",
+        timeframe: str = "M5",
+        saldo_inicial: float = 100000.0,
+        qtd_candles: int = 180,
+        modo_fonte: str = "sintetico",
+        seed: Optional[int] = None,
+    ) -> Dict[str, Any]:
+        ticker_norm = (ticker or "BBAS3").strip().upper()
+        tf_norm = (timeframe or "M5").strip().upper()
+        if tf_norm not in ("M1", "M5", "M15", "D1"):
+            tf_norm = "M5"
+        saldo = max(1000.0, min(float(saldo_inicial), 100_000_000.0))
+        qtd = max(60, min(int(qtd_candles), 500))
+        fonte_req = (modo_fonte or "sintetico").strip().lower()
+        seed_val = int(seed) if seed is not None else random.SystemRandom().randint(1, 2**31 - 1)
+        tick = obter_tick_size(ticker_norm)
+
+        fonte_efetiva = "sintetico"
+        candles: List[Dict[str, Any]] = []
+        if fonte_req == "historico":
+            candles = carregar_candles_historicos(self.canonical_sqlite_path, ticker_norm, limit=qtd)
+            if len(candles) >= 60:
+                fonte_efetiva = "historico"
+            else:
+                fonte_efetiva = "sintetico_fallback"
+                candles = gerar_candles_sinteticos(ticker_norm, tf_norm, qtd=qtd, seed=seed_val)
+        else:
+            candles = gerar_candles_sinteticos(ticker_norm, tf_norm, qtd=qtd, seed=seed_val)
+
+        cursor_idx = min(self.CURSOR_INICIAL, len(candles) - 1)
+        estado = novo_estado_inicial(saldo)
+        TraderSimEngine._atualizar_metricas_patrimonio(estado, float(candles[cursor_idx]["close"]))
+
+        session_id = uuid.uuid4().hex[:16]
+        self.repo.create_session(
+            session_id=session_id,
+            user_id=user_id,
+            ticker=ticker_norm,
+            timeframe=tf_norm,
+            modo_fonte=fonte_efetiva,
+            seed=seed_val,
+            tick_size=tick,
+            estado=estado,
+            candles=candles,
+            cursor_idx=cursor_idx,
+        )
+        row = self.repo.get_session(session_id, user_id)
+        return self._montar_payload(row, estado, candles, user_id)  # type: ignore[arg-type]
+
+    def obter_estado(self, session_id: str, user_id: int) -> Dict[str, Any]:
+        row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)
+        return self._montar_payload(row, estado, candles, user_id)
+
+    def avancar(self, session_id: str, user_id: int, passos: int = 1) -> Dict[str, Any]:
+        row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)
+        passos = max(1, min(int(passos), 20))
+        cursor_idx = int(row["cursor_idx"])
+        ultimo_idx = len(candles) - 1
+        novos_trades: List[Dict[str, Any]] = []
+
+        for _ in range(passos):
+            if cursor_idx >= ultimo_idx:
+                break
+            cursor_idx += 1
+            candle = candles[cursor_idx]
+            book = gerar_book_ofertas(
+                candle=candle,
+                tick_size=float(row["tick_size"]),
+                niveis=8,
+                seed=int(row["seed"]),
+                ordens_pendentes=estado.get("ordens_pendentes", []),
+            )
+            novos_trades.extend(
+                TraderSimEngine.processar_candle(
+                    estado=estado,
+                    candle=candle,
+                    book=book,
+                    ticker=row["ticker"],
+                )
+            )
+
+        status = "concluida" if cursor_idx >= ultimo_idx else "ativa"
+        self.repo.update_session_state(
+            session_id=session_id,
+            user_id=user_id,
+            cursor_idx=cursor_idx,
+            estado=estado,
+            status=status,
+            novos_trades=novos_trades,
+        )
+        row["cursor_idx"] = cursor_idx
+        row["status"] = status
+        return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
+
+    def enviar_ordem(
+        self,
+        session_id: str,
+        user_id: int,
+        lado: str,
+        tipo: str,
+        quantidade: int,
+        preco_gatilho: Optional[float] = None,
+        stop_loss: Optional[float] = None,
+        take_profit: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)
+        lado_up = (lado or "").strip().upper()
+        tipo_up = (tipo or "").strip().upper()
+        qtd = int(quantidade)
+        if lado_up not in ("BUY", "SELL"):
+            raise ValueError("Lado inválido. Use BUY ou SELL.")
+        if tipo_up not in ("MARKET", "LIMIT", "STOP"):
+            raise ValueError("Tipo inválido. Use MARKET, LIMIT ou STOP.")
+        if qtd <= 0:
+            raise ValueError("Quantidade deve ser maior que zero.")
+
+        cursor_idx = min(int(row["cursor_idx"]), len(candles) - 1)
+        candle = candles[cursor_idx]
+        tick = float(row["tick_size"])
+        sl = arredondar_tick(stop_loss, tick) if stop_loss is not None and stop_loss > 0 else None
+        tp = arredondar_tick(take_profit, tick) if take_profit is not None and take_profit > 0 else None
+        novos_trades: List[Dict[str, Any]] = []
+
+        if tipo_up == "MARKET":
+            book = gerar_book_ofertas(
+                candle=candle,
+                tick_size=tick,
+                niveis=8,
+                seed=int(row["seed"]),
+                ordens_pendentes=estado.get("ordens_pendentes", []),
+            )
+            novos_trades = TraderSimEngine.executar_ordem_mercado(
+                estado=estado,
+                lado=lado_up,
+                quantidade=qtd,
+                book=book,
+                candle=candle,
+                stop_loss=sl,
+                take_profit=tp,
+                ticker=row["ticker"],
+            )
+        else:
+            if preco_gatilho is None or float(preco_gatilho) <= 0:
+                raise ValueError("Ordens LIMIT e STOP exigem preco_gatilho > 0.")
+            preco_g = arredondar_tick(float(preco_gatilho), tick)
+            TraderSimEngine.registrar_ordem_pendente(
+                estado=estado,
+                lado=lado_up,
+                tipo=tipo_up,
+                quantidade=qtd,
+                preco_gatilho=preco_g,
+                stop_loss=sl,
+                take_profit=tp,
+                criado_em=str(candle.get("label", "")),
+            )
+
+        self.repo.update_session_state(
+            session_id=session_id,
+            user_id=user_id,
+            cursor_idx=cursor_idx,
+            estado=estado,
+            status=row["status"],
+            novos_trades=novos_trades,
+        )
+        return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
+
+    def cancelar_ordem(self, session_id: str, user_id: int, order_id: str) -> Dict[str, Any]:
+        row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)
+        antes = len(estado.get("ordens_pendentes", []))
+        estado["ordens_pendentes"] = [
+            o for o in estado.get("ordens_pendentes", []) if o.get("id") != order_id
+        ]
+        if len(estado["ordens_pendentes"]) == antes:
+            raise KeyError("Ordem pendente não encontrada.")
+        self.repo.update_session_state(
+            session_id=session_id,
+            user_id=user_id,
+            cursor_idx=int(row["cursor_idx"]),
+            estado=estado,
+            status=row["status"],
+            novos_trades=[],
+        )
+        return self._montar_payload(row, estado, candles, user_id)
+
+    def zerar_posicao(self, session_id: str, user_id: int) -> Dict[str, Any]:
+        row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)
+        qtd = int(estado["posicao"].get("quantidade", 0))
+        estado["ordens_pendentes"] = []
+        novos_trades: List[Dict[str, Any]] = []
+        cursor_idx = min(int(row["cursor_idx"]), len(candles) - 1)
+        if qtd != 0:
+            candle = candles[cursor_idx]
+            book = gerar_book_ofertas(
+                candle=candle,
+                tick_size=float(row["tick_size"]),
+                niveis=8,
+                seed=int(row["seed"]),
+            )
+            lado_fecho = "SELL" if qtd > 0 else "BUY"
+            novos_trades = TraderSimEngine.executar_ordem_mercado(
+                estado=estado,
+                lado=lado_fecho,
+                quantidade=abs(qtd),
+                book=book,
+                candle=candle,
+                ticker=row["ticker"],
+            )
+            for t in novos_trades:
+                t["motivo_saida"] = "flatten"
+        self.repo.update_session_state(
+            session_id=session_id,
+            user_id=user_id,
+            cursor_idx=cursor_idx,
+            estado=estado,
+            status=row["status"],
+            novos_trades=novos_trades,
+        )
+        return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
+
+    def listar_sessoes(self, user_id: int, limit: int = 20) -> List[Dict[str, Any]]:
+        return self.repo.list_sessions(user_id=user_id, limit=limit)

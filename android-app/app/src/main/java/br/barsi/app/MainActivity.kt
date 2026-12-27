@@ -366,7 +366,7 @@ class MainActivity : Activity() {
         private const val CODIGO_ARQUIVO = 1001
         private val ROTAS_DEEP_LINK = setOf(
             "carteira", "metas", "aportes", "budget",
-            "extratos", "insights", "quant", "analytics", "wrapped"
+            "extratos", "insights", "quant", "analytics", "wrapped", "trader-sim"
         )
     }
 }

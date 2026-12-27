@@ -1,0 +1,263 @@
+"""Testes automatizados do Simulador de Treino de Trader (MT5 / Book & Replay)."""
+
+from __future__ import annotations
+
+import os
+import sqlite3
+
+from starlette.testclient import TestClient
+
+from barsi.adapters.history.user_repository import UserRepository
+from barsi.api.http import app
+from barsi.config import settings
+from barsi.domain.trader_sim import (
+    TAXA_B3_PCT,
+    TraderSimEngine,
+    calcular_ema,
+    gerar_book_ofertas,
+    gerar_candles_sinteticos,
+    novo_estado_inicial,
+    obter_tick_size,
+)
+from barsi.infra.security import create_session_token, decode_session_token
+from barsi.services.trader_sim_service import TraderSimService
+
+
+def test_gerar_candles_deterministico_e_tick_size():
+    assert obter_tick_size("BBAS3") == 0.01
+    assert obter_tick_size("WINFUT") == 5.0
+    assert obter_tick_size("WDOFUT") == 0.5
+
+    c1 = gerar_candles_sinteticos("BBAS3", "M5", qtd=60, seed=12345)
+    c2 = gerar_candles_sinteticos("BBAS3", "M5", qtd=60, seed=12345)
+    assert c1 == c2
+    assert len(c1) == 60
+    for c in c1:
+        assert c["low"] <= min(c["open"], c["close"])
+        assert c["high"] >= max(c["open"], c["close"])
+        assert c["volume"] >= 100
+
+    w = gerar_candles_sinteticos("WINFUT", "M5", qtd=40, seed=7)
+    for c in w:
+        assert c["open"] % 5.0 == 0.0
+        assert c["close"] % 5.0 == 0.0
+
+    ema9 = calcular_ema([c["close"] for c in c1], 9)
+    assert len(ema9) == 60
+    assert all(v is None for v in ema9[:8])
+    assert ema9[8] is not None
+
+
+def test_book_ofertas_ordenacao_imbalance_e_minha_ordem():
+    candle = {"ts": 1700000000, "label": "01/06 10:00", "open": 25.0, "high": 25.4, "low": 24.8, "close": 25.2, "volume": 10000}
+    book_base = gerar_book_ofertas(candle, tick_size=0.01, niveis=8, seed=99)
+    assert book_base["best_bid"] < book_base["best_ask"]
+    assert book_base["spread"] > 0
+    assert -1.0 <= book_base["imbalance"] <= 1.0
+    assert len(book_base["bids"]) == 8
+    assert len(book_base["asks"]) == 8
+    assert len(book_base["negocios"]) == 12
+
+    bids_p = [b["preco"] for b in book_base["bids"]]
+    asks_p = [a["preco"] for a in book_base["asks"]]
+    assert bids_p == sorted(bids_p, reverse=True)
+    assert asks_p == sorted(asks_p)
+
+    alvo = book_base["bids"][2]["preco"]
+    book_ordem = gerar_book_ofertas(
+        candle,
+        tick_size=0.01,
+        niveis=8,
+        seed=99,
+        ordens_pendentes=[{"preco_gatilho": alvo, "status": "pendente"}],
+    )
+    marcados = [b for b in book_ordem["bids"] if b["minha_ordem"]]
+    assert len(marcados) == 1
+    assert marcados[0]["preco"] == alvo
+
+
+def test_engine_market_long_short_parcial_e_taxas():
+    estado = novo_estado_inicial(100000.0)
+    candle1 = {"ts": 1, "label": "10:00", "open": 20.0, "high": 20.2, "low": 19.9, "close": 20.0, "volume": 1000}
+    book1 = {"best_bid": 19.99, "best_ask": 20.00}
+
+    # Compra 200 @ best_ask (20.00)
+    trades = TraderSimEngine.executar_ordem_mercado(estado, "BUY", 200, book1, candle1, ticker="BBAS3")
+    assert trades == []
+    assert estado["posicao"]["quantidade"] == 200
+    assert estado["posicao"]["preco_medio"] == 20.00
+    taxa_entrada = round(200 * 20.00 * TAXA_B3_PCT, 2)
+    assert estado["saldo_atual"] == round(100000.0 - taxa_entrada, 2)
+
+    # Redução parcial de 100 @ best_bid (21.00)
+    candle2 = {"ts": 2, "label": "10:05", "open": 20.5, "high": 21.1, "low": 20.4, "close": 21.0, "volume": 1500}
+    book2 = {"best_bid": 21.00, "best_ask": 21.01}
+    trades_p = TraderSimEngine.executar_ordem_mercado(estado, "SELL", 100, book2, candle2, ticker="BBAS3")
+    assert len(trades_p) == 1
+    assert trades_p[0]["lado"] == "LONG"
+    assert trades_p[0]["quantidade"] == 100
+    assert trades_p[0]["pnl_bruto"] == 100.0
+    assert trades_p[0]["pnl_liquido"] < 100.0  # descontou taxas B3
+    assert estado["posicao"]["quantidade"] == 100
+
+    # Venda de 200 reverte de +100 para -100 (SHORT)
+    trades_rev = TraderSimEngine.executar_ordem_mercado(estado, "SELL", 200, book2, candle2, ticker="BBAS3")
+    assert len(trades_rev) == 1
+    assert estado["posicao"]["quantidade"] == -100
+    assert estado["posicao"]["preco_medio"] == 21.00
+
+    # Recomprar 100 com queda para 20.00 (lucro no SHORT)
+    candle3 = {"ts": 3, "label": "10:10", "open": 20.5, "high": 20.6, "low": 19.9, "close": 20.0, "volume": 1200}
+    book3 = {"best_bid": 19.99, "best_ask": 20.00}
+    trades_s = TraderSimEngine.executar_ordem_mercado(estado, "BUY", 100, book3, candle3, ticker="BBAS3")
+    assert len(trades_s) == 1
+    assert trades_s[0]["lado"] == "SHORT"
+    assert trades_s[0]["pnl_bruto"] == 100.0
+    assert estado["posicao"]["quantidade"] == 0
+
+    stats = TraderSimEngine.calcular_estatisticas(100000.0, estado["saldo_atual"], 0.0, estado["drawdown_max_pct"], trades_p + trades_rev + trades_s)
+    assert stats["total_trades"] == 3
+    assert stats["vencedores"] == 3
+    assert stats["win_rate_pct"] == 100.0
+
+
+def test_engine_limit_stop_e_sl_conservador_antes_de_tp():
+    estado = novo_estado_inicial(50000.0)
+    # Ordem BUY LIMIT em 25.00 com SL 24.50 e TP 26.00
+    TraderSimEngine.registrar_ordem_pendente(
+        estado, "BUY", "LIMIT", 100, preco_gatilho=25.00, stop_loss=24.50, take_profit=26.00, criado_em="10:00"
+    )
+    # Ordem BUY STOP em 27.00
+    TraderSimEngine.registrar_ordem_pendente(
+        estado, "BUY", "STOP", 100, preco_gatilho=27.00, criado_em="10:00"
+    )
+
+    # Candle não atinge gatilhos
+    c_neutro = {"ts": 1, "label": "10:05", "open": 25.5, "high": 25.8, "low": 25.2, "close": 25.6, "volume": 500}
+    assert TraderSimEngine.processar_candle(estado, c_neutro, ticker="BBAS3") == []
+    assert estado["posicao"]["quantidade"] == 0
+    assert len(estado["ordens_pendentes"]) == 2
+
+    # Candle atinge BUY LIMIT (low=24.40) E ambos SL (24.50) e TP (26.00) -> conservador: SL executa primeiro!
+    c_whipsaw = {"ts": 2, "label": "10:10", "open": 25.6, "high": 26.2, "low": 24.4, "close": 25.9, "volume": 3000}
+    fechados = TraderSimEngine.processar_candle(estado, c_whipsaw, ticker="BBAS3")
+    assert len(fechados) == 1
+    assert fechados[0]["motivo_saida"] == "stop_loss"
+    assert fechados[0]["preco_saida"] == 24.50
+    assert fechados[0]["pnl_bruto"] == -50.0
+    assert estado["posicao"]["quantidade"] == 0
+
+    # Candle atinge BUY STOP em 27.00
+    c_alta = {"ts": 3, "label": "10:15", "open": 26.0, "high": 27.3, "low": 25.9, "close": 27.2, "volume": 2000}
+    TraderSimEngine.processar_candle(estado, c_alta, ticker="BBAS3")
+    assert estado["posicao"]["quantidade"] == 100
+    assert estado["posicao"]["preco_medio"] == 27.00
+    assert estado["ordens_pendentes"] == []
+
+
+def test_service_isolamento_db_e_multitenant(tmp_path):
+    canonical_db = str(tmp_path / "barsi_memory.db")
+    sqlite3.connect(canonical_db).close()
+
+    svc = TraderSimService(canonical_db)
+    assert svc.repo.db_path == os.path.join(str(tmp_path), "trader_sim.db")
+    assert os.path.exists(svc.repo.db_path)
+
+    # Histórico vazio -> fallback explícito para sintético
+    s1 = svc.criar_sessao(user_id=1, ticker="BBAS3", timeframe="M5", modo_fonte="historico", seed=42)
+    assert s1["modo_fonte"] == "sintetico_fallback"
+    assert s1["progresso"]["atual"] == 40
+
+    # Isolamento multi-tenant: usuário 2 não acessa sessão do usuário 1
+    try:
+        svc.obter_estado(s1["session_id"], user_id=2)
+        assert False, "Usuário 2 não deveria acessar sessão do usuário 1"
+    except KeyError:
+        pass
+
+    # Banco canônico permanece intacto (sem tabelas sim_*)
+    conn = sqlite3.connect(canonical_db)
+    tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+    conn.close()
+    assert "sim_sessions" not in tables
+    assert "sim_trades" not in tables
+
+
+def test_api_trader_sim_ciclo_completo_e_auth(tmp_path, monkeypatch):
+    db_file = str(tmp_path / "api_canon.db")
+    monkeypatch.setattr(settings, "sqlite_db_path", db_file)
+
+    user_repo = UserRepository(db_file)
+    user_repo.create_user("trader_um", "SenhaForte123!", role="investidor")
+    user_repo.create_user("trader_dois", "SenhaForte456!", role="investidor")
+    u1 = user_repo.get_by_username("trader_um")
+    u2 = user_repo.get_by_username("trader_dois")
+
+    client = TestClient(app)
+    assert client.get("/api/trader-sim/sessions").status_code == 401
+
+    # Login via token + CSRF de sessão para usuário 1
+    t1 = create_session_token(u1["id"], u1["username"], u1["role"], settings.secret_key, jti="ts_u1_jti")
+    d1 = decode_session_token(t1, settings.secret_key)
+    csrf1 = user_repo.rotate_session_csrf(d1["jti"], user_id=d1["uid"])
+    client.cookies.set("barsi_session", t1)
+    client.cookies.set("barsi_csrf", csrf1)
+    headers1 = {"X-CSRF-Token": csrf1}
+
+    # Página HTML carrega script externo (CSP-safe)
+    page = client.get("/trader-sim")
+    assert page.status_code == 200
+    assert '/static/js/trader_sim.js' in page.text
+    assert 'ts-chart-canvas' in page.text
+
+    # Criar sessão
+    r_create = client.post(
+        "/api/trader-sim/sessions",
+        json={"ticker": "PETR4", "timeframe": "M5", "saldo_inicial": 100000, "qtd_candles": 80, "seed": 101},
+        headers=headers1,
+    )
+    assert r_create.status_code == 200
+    sess = r_create.json()
+    sid = sess["session_id"]
+    assert sess["ticker"] == "PETR4"
+    assert sess["progresso"]["atual"] == 40
+
+    # Ordem MARKET BUY
+    r_buy = client.post(
+        f"/api/trader-sim/sessions/{sid}/orders",
+        json={"lado": "BUY", "tipo": "MARKET", "quantidade": 100},
+        headers=headers1,
+    )
+    assert r_buy.status_code == 200
+    assert r_buy.json()["posicao"]["quantidade"] == 100
+
+    # Ordem LIMIT pendente + cancelamento via DELETE
+    preco_lim = round(sess["book"]["best_bid"] - 0.50, 2)
+    r_lim = client.post(
+        f"/api/trader-sim/sessions/{sid}/orders",
+        json={"lado": "BUY", "tipo": "LIMIT", "quantidade": 100, "preco_gatilho": preco_lim},
+        headers=headers1,
+    )
+    assert r_lim.status_code == 200
+    oid = r_lim.json()["ordens_pendentes"][0]["id"]
+
+    r_del = client.delete(f"/api/trader-sim/sessions/{sid}/orders/{oid}", headers=headers1)
+    assert r_del.status_code == 200
+    assert r_del.json()["ordens_pendentes"] == []
+
+    # Avançar 3 candles
+    r_step = client.post(f"/api/trader-sim/sessions/{sid}/step", json={"passos": 3}, headers=headers1)
+    assert r_step.status_code == 200
+    assert r_step.json()["progresso"]["atual"] == 43
+
+    # Flatten
+    r_flat = client.post(f"/api/trader-sim/sessions/{sid}/flatten", headers=headers1)
+    assert r_flat.status_code == 200
+    flat_data = r_flat.json()
+    assert flat_data["posicao"]["quantidade"] == 0
+    assert flat_data["estatisticas"]["total_trades"] == 1
+
+    # Multi-tenant: usuário 2 recebe 404 na sessão do usuário 1
+    t2 = create_session_token(u2["id"], u2["username"], u2["role"], settings.secret_key, jti="ts_u2_jti")
+    client.cookies.set("barsi_session", t2)
+    assert client.get(f"/api/trader-sim/sessions/{sid}").status_code == 404

@@ -91,6 +91,10 @@ async def page_analytics(request: Request):
 async def page_wrapped(request: Request):
     return render_page("wrapped", request, "Barsi Wrapped — Retrospectiva Anual", "wrapped")
 
+@router.get("/trader-sim", response_class=HTMLResponse)
+async def page_trader_sim(request: Request):
+    return render_page("trader_sim", request, "Simulador Trader (MT5 / Book & Replay)", "trader_sim")
+
 @router.get("/settings", response_class=HTMLResponse)
 async def page_settings(request: Request):
     return render_page("settings", request, "Configurações & Conectividade", "settings")
