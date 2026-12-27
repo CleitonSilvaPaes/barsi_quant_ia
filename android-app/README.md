@@ -62,6 +62,13 @@ fora da loja, mas o conflito de pacote some.
 
 ## Assinatura de release (keystore do investidor)
 
+Os secrets de assinatura foram cadastrados em 2026-12-27 e a
+assinatura de release está ativa: os builds do workflow saem
+assinados com a chave do investidor, com precedência sobre a chave
+de teste fixa. Na primeira troca da versão de teste para a assinada
+é preciso desinstalar o app uma vez e instalar a assinada; depois
+disso, as atualizações são por cima, pelo atualizador.
+
 Com a keystore própria cadastrada nos secrets, o workflow builda
 `assembleRelease` assinado com a chave do investidor e o aviso some
 na atualização por cima (a confirmação do instalador continua).
