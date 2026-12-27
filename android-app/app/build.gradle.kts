@@ -1,3 +1,5 @@
+import java.util.Base64
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -66,7 +68,7 @@ android {
     val keystoreTeste = file("../teste-fixo.p12")
     if (!keystoreRelease.exists() && keystoreTesteB64.exists()) {
         keystoreTeste.writeBytes(
-            java.util.Base64.getMimeDecoder()
+            Base64.getMimeDecoder()
                 .decode(keystoreTesteB64.readText())
         )
     }
