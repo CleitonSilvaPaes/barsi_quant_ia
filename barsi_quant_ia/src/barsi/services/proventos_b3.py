@@ -1,16 +1,21 @@
-"""Coleta automatica de proventos anunciados na B3 (acoes).
+"""Coleta automatica de proventos anunciados na B3 (acoes e FIIs).
 
 Fonte oficial e gratuita: o endpoint publico de empresas listadas da B3
 (sistemaswebb3-listados), o mesmo que alimenta a pagina de proventos de
 cada companhia. Sem isso, a tabela proventos_anunciados so tinha o que
 fosse semeado a mao e envelhecia em silencio.
 
-Limite conhecido da fonte, medido em 2026-12-21: o endpoint so lista o
-provento depois que a data-com passa. Ele nao avisa a data-com futura
-(isso continua vindo de anuncio/manual), mas garante o alerta de
-pagamento de tudo que ja foi deliberado -- inclusive parcelas que a
-semeadura manual nao conhecia. FIIs e units (sufixo 11) ficam fora:
-o endpoint de fundos nao respondeu de forma utilizavel.
+Limite conhecido da fonte, medido em 2026-12-21 para acoes e em
+2026-12-26 para FIIs: o endpoint so lista o provento depois que a
+data-com passa. Ele nao avisa a data-com futura (isso continua vindo
+de anuncio/manual), mas garante o alerta de pagamento de tudo que ja
+foi deliberado -- inclusive parcelas que a semeadura manual nao
+conhecia. Nos FIIs a deliberacao cai no proprio dia da data-com
+(fim do mes) e o pagamento vem ~11-14 dias depois, entao o alerta de
+pagamento chega com folga; a data-com do mes seguinte so aparece
+depois de passar. Recibos de subscricao (classe R..M.. no ISIN)
+repetem o mesmo rendimento e ficam fora: vale a cota principal
+(classe CTF), que e o ticker 11 da carteira.
 """
 import base64
 import json
@@ -20,6 +25,8 @@ from typing import Any, Callable, Dict, List, Optional
 
 URL = ("https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/"
        "CompanyCall/GetListedSupplementCompany/{payload}")
+URL_FUNDOS = ("https://sistemaswebb3-listados.b3.com.br/fundsProxy/"
+              "fundsCall/GetListedSupplementFunds/{payload}")
 
 # Classe no ISIN (BR + codigo + classe) -> sufixo do ticker.
 CLASSE_PARA_SUFIXO = {"ACNOR": "3", "ACNPR": "4", "ACNPA": "5", "ACNPB": "6"}
@@ -60,7 +67,11 @@ def extrair_anunciados(payload: Any, tickers: List[str],
             if len(isin) < 12:
                 continue
             codigo, classe = isin[2:6], isin[6:11]
+            # Cota principal de FII (CTF..) -> ticker 11; recibos de
+            # subscricao (R..M..) repetem o rendimento e ficam fora.
             sufixo = CLASSE_PARA_SUFIXO.get(classe)
+            if sufixo is None and classe.startswith("CTF"):
+                sufixo = "11"
             if sufixo is None:
                 continue
             ticker = codigo + sufixo
@@ -97,25 +108,38 @@ def buscar_empresa(codigo: str, timeout: int = 20) -> Any:
         return json.load(resp)
 
 
+def buscar_fundo(codigo: str, timeout: int = 20) -> Any:
+    payload = base64.b64encode(json.dumps(
+        {"identifierFund": codigo, "typeFund": 7}).encode()).decode()
+    req = urllib.request.Request(
+        URL_FUNDOS.format(payload=payload),
+        headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.load(resp)
+
+
 def coletar(repo: Any, tickers: List[str], hoje: Optional[date] = None,
-            buscar: Callable[[str], Any] = buscar_empresa) -> Dict[str, Any]:
-    """Coleta e grava (idempotente) os anunciados dos tickers de acoes.
+            buscar: Callable[[str], Any] = buscar_empresa,
+            buscar_fii: Callable[[str], Any] = buscar_fundo) -> Dict[str, Any]:
+    """Coleta e grava (idempotente) os anunciados de acoes e FIIs.
 
     Falha de um emissor nao derruba os outros nem o scan que chama isto.
     """
-    acoes = [t.strip().upper() for t in tickers
-             if not t.strip().upper().endswith("11")]
+    todos = [t.strip().upper() for t in tickers]
     gravados = 0
     encontrados = 0
     falhas: List[str] = []
-    for codigo in sorted({t[:4] for t in acoes}):
+    for codigo in sorted({t[:4] for t in todos}):
+        do_codigo = [t for t in todos if t.startswith(codigo)]
+        # Sufixo 11 vai pelo endpoint de fundos; o resto, empresas.
+        fonte = buscar_fii if any(t.endswith("11") for t in do_codigo) \
+            else buscar
         try:
-            payload = buscar(codigo)
+            payload = fonte(codigo)
         except Exception:
             falhas.append(codigo)
             continue
-        registros = extrair_anunciados(
-            payload, [t for t in acoes if t.startswith(codigo)], hoje=hoje)
+        registros = extrair_anunciados(payload, do_codigo, hoje=hoje)
         encontrados += len(registros)
         for r in registros:
             if repo.registrar_provento_anunciado(**r):
