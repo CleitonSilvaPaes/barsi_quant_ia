@@ -75,9 +75,17 @@ def coletar(tickers: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, An
             for data, linha in hist.iterrows():
                 preco = float(linha.get("Close") or 0.0)
                 if preco > 0:
+                    # A barra mensal vem datada no dia 1, mas o Close e
+                    # o fechamento do FIM do mes: datar no dia 1 vazava
+                    # ate 30 dias de futuro para a feature. A data
+                    # point-in-time honesta e o ultimo dia do mes.
+                    import calendar
+                    d = data.date()
+                    fim = date(d.year, d.month,
+                               calendar.monthrange(d.year, d.month)[1])
                     fundamentos.append({
                         "ticker": ticker,
-                        "data": data.date().isoformat(),
+                        "data": fim.isoformat(),
                         "preco": preco,
                         "perenidade": UNIVERSO.get(ticker, 0.85),
                     })
@@ -95,8 +103,20 @@ def datas_corte_mensais(inicio: date, fim: date) -> List[date]:
     return datas
 
 
-def treinar_e_validar() -> Dict[str, Any]:
+def treinar_e_validar(db_bruto: str = None) -> Dict[str, Any]:
     dividendos, fundamentos = coletar(sorted(UNIVERSO))
+    eventos_bruto = None
+    if db_bruto:
+        # Features de preco dos tickers BR vem do bruto oficial tratado
+        # (COTAHIST); americanos seguem no snapshot mensal. A fonte de
+        # cada feature fica declarada no relatorio.
+        from barsi.training.preco_bruto import snapshots_mensais_brutos
+        br = sorted(t for t in UNIVERSO if t not in SEM_SUFIXO_SA)
+        snaps, eventos_bruto = snapshots_mensais_brutos(
+            db_bruto, br, dividendos, UNIVERSO)
+        com_bruto = {s["ticker"] for s in snaps}
+        fundamentos = [f for f in fundamentos
+                       if f["ticker"] not in com_bruto] + snaps
     from barsi.training.cvm_fundamentos import coletar_fundamentos_cvm
     fundamentos_cvm = coletar_fundamentos_cvm()
     fundamentos = fundamentos + fundamentos_cvm
@@ -106,6 +126,10 @@ def treinar_e_validar() -> Dict[str, Any]:
     resultado["dividendos_coletados"] = len(dividendos)
     resultado["snapshots_preco"] = len(fundamentos) - len(fundamentos_cvm)
     resultado["fundamentos_cvm"] = len(fundamentos_cvm)
+    resultado["fonte_precos_br"] = (
+        "cotahist_b3_bruto_tratado" if db_bruto else "snapshot_mensal")
+    if eventos_bruto is not None:
+        resultado["eventos_corporativos_tratados"] = eventos_bruto
     resultado["tickers"] = sorted({a.ticker for a in amostras})
     if amostras:
         resultado["rotulos_positivos"] = round(
@@ -153,8 +177,11 @@ def exportar_gbm(modelo) -> Dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--saida", default=None, help="arquivo JSON do relatorio")
+    parser.add_argument("--db-bruto", default=None,
+                        help="SQLite com precos_brutos_b3 (COTAHIST) para "
+                             "features de preco dos tickers BR")
     args = parser.parse_args()
-    resultado = treinar_e_validar()
+    resultado = treinar_e_validar(db_bruto=args.db_bruto)
     texto = json.dumps(resultado, ensure_ascii=False, indent=2)
     print(texto)
     if args.saida:

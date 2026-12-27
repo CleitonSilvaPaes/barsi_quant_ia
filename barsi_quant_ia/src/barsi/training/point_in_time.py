@@ -149,9 +149,14 @@ def build_samples(
             f_regularidade = min(len(meses) / 12.0, 1.0)
 
             # Preco: tendencia 12m e volatilidade dos snapshots mensais
-            # conhecidos ate as_of (fundamentos com campo preco).
+            # conhecidos ate as_of. Feature de retorno usa o preco
+            # AJUSTADO por eventos corporativos quando existe
+            # (preco_ajustado, ex.: bruto do COTAHIST tratado); o nivel
+            # para DY acima continua o preco bruto do dia. Sem campo
+            # ajustado, cai no preco como antes (snapshot mensal).
             precos = sorted(
-                (_parse(f["data"]), float(f["preco"]))
+                (_parse(f["data"]),
+                 float(f.get("preco_ajustado") or f["preco"]))
                 for f in por_ticker_fund.get(ticker, [])
                 if f.get("preco") and _parse(f["data"]) <= as_of)
             if len(precos) >= 13:
