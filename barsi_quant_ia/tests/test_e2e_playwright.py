@@ -1,4 +1,5 @@
 import os
+import re
 import threading
 import time
 import socket
@@ -97,13 +98,18 @@ def test_playwright_e2e_flow(e2e_server, isolate_database):
 
         # 5. Navegar para Extratos e verificar o empty-state limpo
         page.goto(f"{base_url}/extratos")
-        trans_text = page.locator("#transacoes-body").inner_text()
-        assert "Nenhum extrato importado ainda" in trans_text or "Nenhuma transação encontrada" in trans_text
+        expect(page.locator("#transacoes-body")).to_contain_text(
+            re.compile(r"Nenhum extrato importado ainda|Nenhuma transação encontrada"),
+            timeout=5000,
+        )
 
         # 6. Navegar para Orçamento e verificar o empty-state limpo
         page.goto(f"{base_url}/budget")
-        assert "R$ 0,00" in page.locator("#stat-entradas").inner_text()
-        assert "Nenhum dado orçamentário registrado ainda" in page.locator("#budget-body").inner_text()
+        expect(page.locator("#stat-entradas")).to_contain_text("R$ 0,00", timeout=5000)
+        expect(page.locator("#budget-body")).to_contain_text(
+            "Nenhum dado orçamentário registrado ainda",
+            timeout=5000,
+        )
 
         # 7. Dashboard de Metas & Alternância de Tema (Sprint 1)
         page.goto(f"{base_url}/metas")

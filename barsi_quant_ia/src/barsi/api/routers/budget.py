@@ -1,7 +1,7 @@
 """Rotas de orçamento mensal, extratos OFX, transações, categorias, fechamento e metas."""
 import os
 from datetime import datetime
-from typing import Optional
+from typing import Any, Dict, Optional
 from fastapi import APIRouter, Request, Response, HTTPException, UploadFile, File
 from fastapi.responses import HTMLResponse
 
@@ -224,9 +224,10 @@ async def trigger_extratos_web(request: Request, target_month: Optional[str] = N
             logger.warning("ofx_anomaly_scan_failed", error=str(e))
 
     reconciled_count = repo.reconcile_ofx_to_positions(resumos, target_month=target_month)
+    prov_res: Dict[str, Any] = {"conciliados": 0, "pendentes_sem_credito": []}
     try:
         from barsi.services.reconciliacao_proventos import reconciliar_anunciados_com_ofx
-        reconciliar_anunciados_com_ofx(repo)
+        prov_res = reconciliar_anunciados_com_ofx(repo)
     except Exception as e:
         logger.warning("proventos_ofx_reconcile_failed", error=str(e))
     invalidate_canonical_positions_cache(user_id=repo.user_id)
@@ -238,6 +239,8 @@ async def trigger_extratos_web(request: Request, target_month: Optional[str] = N
         "status": "ok",
         "meses": list(resumos.keys()),
         "reconciled_positions": reconciled_count,
+        "proventos_reconciliados": prov_res.get("conciliados", 0),
+        "proventos_pendentes_sem_credito": prov_res.get("pendentes_sem_credito", []),
         "message": f"Extratos processados. {reconciled_count} ativo(s) conciliado(s) na carteira." if reconciled_count > 0 else "Extratos processados com sucesso."
     }
 
@@ -314,9 +317,10 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
             logger.warning("ofx_anomaly_scan_failed", error=str(e))
 
     reconciled_count = repo.reconcile_ofx_to_positions(resumos, target_month=target_month)
+    prov_res: Dict[str, Any] = {"conciliados": 0, "pendentes_sem_credito": []}
     try:
         from barsi.services.reconciliacao_proventos import reconciliar_anunciados_com_ofx
-        reconciliar_anunciados_com_ofx(repo)
+        prov_res = reconciliar_anunciados_com_ofx(repo)
     except Exception as e:
         logger.warning("proventos_ofx_reconcile_failed", error=str(e))
     invalidate_canonical_positions_cache(user_id=repo.user_id)
@@ -330,8 +334,19 @@ async def upload_extrato(file: UploadFile = File(...), target_month: Optional[st
         "filename": file.filename,
         "meses": list(resumos.keys()),
         "total_meses": len(resumos),
-        "reconciled_positions": reconciled_count
+        "reconciled_positions": reconciled_count,
+        "proventos_reconciliados": prov_res.get("conciliados", 0),
+        "proventos_pendentes_sem_credito": prov_res.get("pendentes_sem_credito", []),
     }
+
+
+@router.get("/api/proventos/reconciliacao")
+async def get_proventos_reconciliacao(request: Request):
+    """Executa e retorna a reconciliação idempotente entre proventos anunciados e créditos OFX."""
+    require_role_action(request, action_type="read")
+    repo = get_user_budget_repo(request)
+    from barsi.services.reconciliacao_proventos import reconciliar_anunciados_com_ofx
+    return reconciliar_anunciados_com_ofx(repo)
 
 # ----------------- ROTAS DE FECHAMENTO MENSAL & RELATÓRIO PDF -----------------
 

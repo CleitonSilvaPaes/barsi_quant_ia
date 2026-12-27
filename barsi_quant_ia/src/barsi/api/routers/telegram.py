@@ -8,6 +8,7 @@ import hmac
 import os
 import sqlite3
 from datetime import datetime
+from typing import Any, Dict
 import httpx
 from fastapi import APIRouter, Request, HTTPException, BackgroundTasks
 
@@ -183,9 +184,10 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
         if todas:
             repo.persist_transacoes(todas)
         reconciled = repo.reconcile_ofx_to_positions(resumos)
+        prov_res: Dict[str, Any] = {"conciliados": 0, "pendentes_sem_credito": []}
         try:
             from barsi.services.reconciliacao_proventos import reconciliar_anunciados_com_ofx
-            reconciliar_anunciados_com_ofx(repo)
+            prov_res = reconciliar_anunciados_com_ofx(repo)
         except Exception as err:
             logger.warning("telegram_proventos_ofx_reconcile_failed", error=str(err))
 
@@ -205,6 +207,13 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
             f"📊 *Transações Persistidas:* {len(todas)}\n"
             f"🔄 *Ativos Conciliados na Carteira:* {reconciled}"
         )
+        if prov_res.get("conciliados", 0) > 0:
+            msg_out += f"\n💰 *Proventos Anunciados Conciliados:* {prov_res['conciliados']}"
+        pendentes_prov = prov_res.get("pendentes_sem_credito") or []
+        if pendentes_prov:
+            msg_out += f"\n⚠️ *{len(pendentes_prov)} provento(s) vencido(s) sem crédito OFX:*"
+            for pp in pendentes_prov[:3]:
+                msg_out += f"\n• {pp['ticker']} ({pp['tipo']}) — pag. {pp['data_pagamento']}"
         if anomalies:
             msg_out += f"\n\n🚨 *{len(anomalies)} anomalia(s) detectada(s) (ML-1):*"
             for a in anomalies[:3]:

@@ -75,3 +75,27 @@ def test_reconcilia_aponta_anuncio_vencido_sem_credito(tmp_path):
     assert len(res["pendentes_sem_credito"]) == 1
     assert res["pendentes_sem_credito"][0]["ticker"] == "BBAS3"
     assert res["pendentes_sem_credito"][0]["esperado_liquido"] == 50.0
+
+
+def test_endpoint_proventos_reconciliacao_auth(tmp_path, monkeypatch):
+    from starlette.testclient import TestClient
+    from barsi.api.http import app
+    from barsi.config import settings
+    from barsi.infra.security import create_session_token
+
+    db_file = str(tmp_path / "test_ep_reconcilia.db")
+    monkeypatch.setattr(settings, "sqlite_db_path", db_file)
+    repo = BudgetRepository(db_file)
+    repo.persist_positions([Position(ticker="BBAS3", row_index=1, preco_atual=26.0, div_proj=2.5, qtd_antes=100)])
+    repo.registrar_provento_anunciado("BBAS3", "dividendo", 0.50, data_com="2025-01-02", data_pagamento="2025-01-10", fonte="b3")
+
+    client = TestClient(app)
+    assert client.get("/api/proventos/reconciliacao").status_code == 401
+
+    token = create_session_token(1, "investidor_teste", "investidor", settings.secret_key, jti="ep_rec_jti")
+    client.cookies.set("barsi_session", token)
+    resp = client.get("/api/proventos/reconciliacao")
+    assert resp.status_code == 200
+    data = resp.json()
+    assert data["conciliados"] == 0
+    assert len(data["pendentes_sem_credito"]) == 1
