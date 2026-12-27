@@ -47,6 +47,7 @@
   <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🧠 DSS em produção e alertas</h3>
   <p style="font-size: 0.9rem; color: var(--text-muted);">O score de sustentabilidade (GBM validado walk-forward 2011–2025) e o veto aparecem em <a href="/insights">Insights IA</a>; a alocação sugerida do aporte fica em <a href="/aportes">Aportes &amp; Simulador</a>. Alertas de tese e preço-teto rodam todo dia às 9h, com aviso no Telegram quando surge algo novo.</p>
   <div id="quant-dss-feedback" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando feedback do DSS...</div>
+  <div id="quant-cotahist" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando histórico oficial COTAHIST...</div>
   <div id="quant-alertas" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando alertas ativos...</div>
 </div>
 <div class="card">
@@ -196,7 +197,27 @@
       el.textContent = 'Feedback do DSS indisponível agora.';
     }
   }
-  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); carregarFeedbackDss(); });
+  async function carregarCotahist() {
+    const el = document.getElementById('quant-cotahist');
+    try {
+      const res = await fetch('/api/cotahist/resumo');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json();
+      if (!d.linhas) {
+        el.textContent = 'Histórico oficial COTAHIST: nada importado ainda.';
+        return;
+      }
+      const anos = (d.anos || []).map(a => a.ano).join(', ');
+      el.textContent = 'Histórico oficial COTAHIST (preços brutos B3, não ajustados): '
+        + d.linhas.toLocaleString('pt-BR') + ' pregões de ' + d.tickers
+        + ' tickers, ' + d.data_min + ' a ' + d.data_max
+        + ' (anos importados: ' + anos + '). Separado do histórico ajustado; '
+        + 'base oficial para treino e conferência.';
+    } catch (e) {
+      el.textContent = 'Histórico oficial COTAHIST indisponível agora.';
+    }
+  }
+  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); carregarFeedbackDss(); carregarCotahist(); });
   async function carregarMarketMaker() {
     const el = document.getElementById('quant-mm');
     try {

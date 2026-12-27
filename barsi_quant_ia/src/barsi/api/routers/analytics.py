@@ -172,6 +172,36 @@ async def dss_feedback(request: Request):
     repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     return JSONResponse(content=repo.feedback_dss())
 
+@router.get("/api/cotahist/resumo")
+async def cotahist_resumo(request: Request):
+    """COTAHIST importado: anos, tickers, linhas e periodo (preco bruto)."""
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.services.cotahist import resumo
+    return JSONResponse(content=resumo(settings.sqlite_db_path))
+
+
+@router.get("/api/cotahist/{ticker}")
+async def cotahist_historico(ticker: str, request: Request,
+                             inicio: str = "2011-01-01",
+                             fim: str = "2100-01-01",
+                             garantir: bool = False):
+    """Serie bruta oficial do ticker, cache-first.
+
+    Por padrao so le o banco (anos_sem_dado declara o que falta);
+    garantir=1 importa o ano faltante uma vez, filtrado, e apaga o ZIP.
+    """
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.services.cotahist import historico_bruto
+    dados = await asyncio.to_thread(
+        historico_bruto, settings.sqlite_db_path, ticker, inicio, fim,
+        garantir)
+    return JSONResponse(content=dados)
+
+
 @router.get("/api/quant/risco")
 async def quant_risco(request: Request):
     """Volatilidade, Sharpe, drawdown e VaR por ativo (price_history)."""

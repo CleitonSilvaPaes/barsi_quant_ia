@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 8
+SCHEMA_VERSION: int = 9
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -379,6 +379,39 @@ INIT_BUDGET_SCHEMA_SQL = """
     );
     CREATE INDEX IF NOT EXISTS idx_proventos_anunciados_data_com
         ON proventos_anunciados(data_com);
+
+    -- 25. Precos brutos oficiais do COTAHIST/B3 (nao ajustados).
+    -- Tabela separada do price_history ajustado de proposito: misturar
+    -- preco bruto com ajustado contamina retorno e ML. O ETL
+    -- (services/cotahist) filtra carteira + universo de treino, grava
+    -- idempotente por ticker/data e apaga o ZIP fonte.
+    CREATE TABLE IF NOT EXISTS precos_brutos_b3 (
+        ticker          TEXT NOT NULL,
+        data_pregao     TEXT NOT NULL, -- 'YYYY-MM-DD'
+        abertura        REAL,
+        maxima          REAL,
+        minima          REAL,
+        fechamento      REAL NOT NULL,
+        negocios        INTEGER,
+        quantidade      INTEGER,
+        volume          REAL,
+        fator_cotacao   INTEGER NOT NULL DEFAULT 1,
+        fonte           TEXT NOT NULL DEFAULT 'cotahist_b3',
+        created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+        PRIMARY KEY (ticker, data_pregao)
+    );
+    CREATE INDEX IF NOT EXISTS idx_precos_brutos_lookup
+        ON precos_brutos_b3(ticker, data_pregao);
+    CREATE TABLE IF NOT EXISTS cotahist_importacoes (
+        ano             INTEGER PRIMARY KEY,
+        linhas_lidas    INTEGER NOT NULL,
+        linhas_gravadas INTEGER NOT NULL,
+        tickers_json    TEXT NOT NULL,
+        data_min        TEXT,
+        data_max        TEXT,
+        bytes_zip       INTEGER,
+        importado_em    TEXT NOT NULL DEFAULT (datetime('now'))
+    );
 """
 
 DEFAULT_GOAL_SEEDS: List[Dict[str, Any]] = [
