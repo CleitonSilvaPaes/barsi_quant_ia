@@ -13,7 +13,11 @@ import json
 from datetime import date
 from typing import Any, Dict, List, Tuple
 
-from barsi.training.point_in_time import build_samples, evaluate_walk_forward
+from barsi.training.point_in_time import (
+    avaliar_limiares_veto,
+    build_samples,
+    evaluate_walk_forward,
+)
 
 # Universo perene (B.E.S.T. + FIIs de papel/tijolo acompanhados).
 UNIVERSO: Dict[str, float] = {
@@ -137,7 +141,9 @@ def _variante_vazada(snapshots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 
 
 def treinar_e_validar(db_bruto: str = None,
-                      comparar_vazamento: bool = False) -> Dict[str, Any]:
+                      comparar_vazamento: bool = False,
+                      incluir_proventos_bruto: bool = True,
+                      avaliar_veto: bool = False) -> Dict[str, Any]:
     dividendos, fundamentos = coletar(sorted(UNIVERSO))
     eventos_bruto = None
     if db_bruto:
@@ -147,7 +153,9 @@ def treinar_e_validar(db_bruto: str = None,
         from barsi.training.preco_bruto import snapshots_mensais_brutos
         br = sorted(t for t in UNIVERSO if t not in SEM_SUFIXO_SA)
         snaps, eventos_bruto = snapshots_mensais_brutos(
-            db_bruto, br, dividendos, UNIVERSO)
+            db_bruto, br, dividendos, UNIVERSO,
+            incluir_proventos=incluir_proventos_bruto,
+        )
         com_bruto = {s["ticker"] for s in snaps}
         fundamentos = [f for f in fundamentos
                        if f["ticker"] not in com_bruto] + snaps
@@ -158,6 +166,8 @@ def treinar_e_validar(db_bruto: str = None,
     cortes = datas_corte_mensais(date(2011, 1, 1), date(2025, 12, 1))
     amostras = build_samples(dividendos, fundamentos, cortes)
     resultado = evaluate_walk_forward(amostras, n_janelas=4)
+    if avaliar_veto:
+        resultado["avaliacao_veto"] = avaliar_limiares_veto(amostras, n_janelas=4)
     if comparar_vazamento:
         # Mesmas amostras, features da variante com a data vazada
         # (snapshot de fim de mes datado no dia 1, como era).
@@ -182,7 +192,10 @@ def treinar_e_validar(db_bruto: str = None,
     resultado["snapshots_preco"] = len(fundamentos) - len(fundamentos_cvm)
     resultado["fundamentos_cvm"] = len(fundamentos_cvm)
     resultado["fonte_precos_br"] = (
-        "cotahist_b3_bruto_tratado" if db_bruto else "snapshot_mensal")
+        ("cotahist_b3_bruto_tratado" if incluir_proventos_bruto else "cotahist_b3_so_desdobramento")
+        if db_bruto
+        else "snapshot_mensal"
+    )
     if eventos_bruto is not None:
         resultado["eventos_corporativos_tratados"] = eventos_bruto
     resultado["tickers"] = sorted({a.ticker for a in amostras})
@@ -238,9 +251,18 @@ def main() -> None:
     parser.add_argument("--comparar-vazamento", action="store_true",
                         help="walk-forward da variante com data vazada "
                              "nas mesmas amostras + criterio de promocao")
+    parser.add_argument("--so-desdobramento", action="store_true",
+                        help="no COTAHIST, ajusta so desdobramentos (sem provento "
+                             "no retorno) e calcula metricas em janela diaria")
+    parser.add_argument("--avaliar-veto", action="store_true",
+                        help="avalia grade de limiares de veto fora da amostra")
     args = parser.parse_args()
     resultado = treinar_e_validar(
-        db_bruto=args.db_bruto, comparar_vazamento=args.comparar_vazamento)
+        db_bruto=args.db_bruto,
+        comparar_vazamento=args.comparar_vazamento,
+        incluir_proventos_bruto=not args.so_desdobramento,
+        avaliar_veto=args.avaliar_veto,
+    )
     texto = json.dumps(resultado, ensure_ascii=False, indent=2)
     print(texto)
     if args.saida:

@@ -30,7 +30,7 @@ exotica pode escapar da deteccao; bonificacao em acoes aparece como
 desdobramento e e tratada como tal, o que e correto para retorno.
 """
 import sqlite3
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 # Salto diario alem disto nao e mercado normal na B3 (circuit breaker
 # em 10/15/20%): e evento corporativo ou fato extremo.
@@ -62,20 +62,24 @@ def _razao_desdobramento(r: float) -> float:
 def ajustar_fechamentos(
     diarios: Sequence[Tuple[str, float]],
     proventos: Sequence[Tuple[str, float]],
+    incluir_proventos: bool = True,
 ) -> Tuple[List[Tuple[str, float]], List[Dict[str, Any]]]:
     """Serie ajustada retroativa + lista de eventos tratados.
 
     diarios: [(data_iso, fechamento_bruto)] ordenado.
     proventos: [(data_ex_iso, valor_por_cota)] conhecidos.
+    incluir_proventos: se False, ajusta apenas desdobramentos/grupamentos
+      (evita duplicar tendencia de proventos em features de retorno).
     Retorna ([(data, preco_ajustado)], eventos) onde cada evento e
     {"data", "tipo": "provento"|"desdobramento", "fator"} e fator e
     o multiplicador aplicado aos precos anteriores ao evento.
     """
     div_por_data: Dict[str, float] = {}
-    for data, valor in proventos:
-        if valor and float(valor) > 0:
-            div_por_data[str(data)[:10]] = (
-                div_por_data.get(str(data)[:10], 0.0) + float(valor))
+    if incluir_proventos:
+        for data, valor in proventos:
+            if valor and float(valor) > 0:
+                div_por_data[str(data)[:10]] = (
+                    div_por_data.get(str(data)[:10], 0.0) + float(valor))
 
     fatores = [1.0] * len(diarios)
     eventos: List[Dict[str, Any]] = []
@@ -92,7 +96,7 @@ def ajustar_fechamentos(
             if mult != 1.0:
                 fator = 1.0 / mult
                 tipo = "desdobramento"
-        if tipo is None:
+        if tipo is None and incluir_proventos:
             div = sum(v for d, v in div_por_data.items()
                       if data_ant < d <= data)
             if 0 < div < p_ant:
@@ -108,18 +112,52 @@ def ajustar_fechamentos(
     return ajustados, eventos
 
 
+def metricas_janela_diaria(
+    ajustados: Sequence[Tuple[str, float]],
+    idx_fim: int,
+    janela_pregoes: int = 252,
+) -> Tuple[Optional[float], Optional[float]]:
+    """Tendencia 12m e volatilidade anualizada em janela diaria ate idx_fim (inclusive).
+
+    Usa somente pregoes <= idx_fim (sem look-ahead). Exige ao menos 60 pregoes
+    para volatilidade/tendencia minimamente estaveis; caso contrario retorna (None, None).
+    """
+    if idx_fim < 59 or idx_fim >= len(ajustados):
+        return None, None
+    inicio = max(0, idx_fim - janela_pregoes)
+    p_atual = ajustados[idx_fim][1]
+    p_inicio = ajustados[inicio][1]
+    if p_atual <= 0 or p_inicio <= 0:
+        return None, None
+    tendencia = min(max(p_atual / p_inicio, 0.0), 2.0) / 2.0
+    retornos = [
+        ajustados[k][1] / ajustados[k - 1][1] - 1.0
+        for k in range(inicio + 1, idx_fim + 1)
+        if ajustados[k - 1][1] > 0
+    ]
+    if not retornos:
+        return tendencia, None
+    media = sum(retornos) / len(retornos)
+    var = sum((r - media) ** 2 for r in retornos) / len(retornos)
+    vol_anual = (var ** 0.5) * (252.0 ** 0.5)
+    f_vol = 1.0 / (1.0 + vol_anual * 4.0)
+    return round(tendencia, 4), round(f_vol, 4)
+
+
 def snapshots_mensais_brutos(
     db_path: str,
     tickers: Sequence[str],
     dividendos: Sequence[Dict[str, Any]],
     perenidades: Dict[str, float],
+    incluir_proventos: bool = True,
 ) -> Tuple[List[Dict[str, Any]], Dict[str, int]]:
     """Snapshots mensais do COTAHIST no formato de fundamentos.
 
     Cada snapshot carrega `preco` (bruto do ultimo pregao do mes, o
-    nivel real para DY) e `preco_ajustado` (serie tratada, so para
-    tendencia/volatilidade). Ticker sem dado no banco fica fora --
-    ausencia declarada, nunca preco inventado.
+    nivel real para DY), `preco_ajustado` (serie tratada, so para
+    tendencia/volatilidade) e metricas diarias point-in-time
+    (`preco_tendencia_diaria`, `volatilidade_diaria`). Ticker sem dado
+    no banco fica fora -- ausencia declarada, nunca preco inventado.
     """
     div_por_ticker: Dict[str, List[Tuple[str, float]]] = {}
     for d in dividendos:
@@ -129,6 +167,11 @@ def snapshots_mensais_brutos(
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     snapshots: List[Dict[str, Any]] = []
     eventos_total = {"provento": 0, "desdobramento": 0}
+    fonte_nome = (
+        "cotahist_b3_bruto_tratado"
+        if incluir_proventos
+        else "cotahist_b3_so_desdobramento"
+    )
     try:
         for ticker in tickers:
             linhas = conn.execute(
@@ -139,22 +182,29 @@ def snapshots_mensais_brutos(
                 continue
             ajustados, eventos = ajustar_fechamentos(
                 [(str(d), float(p)) for d, p in linhas],
-                div_por_ticker.get(ticker.upper(), []))
+                div_por_ticker.get(ticker.upper(), []),
+                incluir_proventos=incluir_proventos,
+            )
             for e in eventos:
                 eventos_total[e["tipo"]] += 1
-            por_mes: Dict[str, Tuple[str, float, float]] = {}
-            for (data, bruto), (_, ajustado) in zip(linhas, ajustados):
-                por_mes[str(data)[:7]] = (str(data), float(bruto), ajustado)
+            por_mes: Dict[str, Tuple[str, float, float, int]] = {}
+            for idx, ((data, bruto), (_, ajustado)) in enumerate(zip(linhas, ajustados)):
+                por_mes[str(data)[:7]] = (str(data), float(bruto), ajustado, idx)
             for mes in sorted(por_mes):
-                data, bruto, ajustado = por_mes[mes]
-                snapshots.append({
+                data, bruto, ajustado, idx = por_mes[mes]
+                tend_d, vol_d = metricas_janela_diaria(ajustados, idx)
+                snap: Dict[str, Any] = {
                     "ticker": ticker.upper(),
                     "data": data,
                     "preco": bruto,
                     "preco_ajustado": ajustado,
                     "perenidade": perenidades.get(ticker.upper(), 0.85),
-                    "fonte_preco": "cotahist_b3_bruto_tratado",
-                })
+                    "fonte_preco": fonte_nome,
+                }
+                if tend_d is not None and vol_d is not None:
+                    snap["preco_tendencia_diaria"] = tend_d
+                    snap["volatilidade_diaria"] = vol_d
+                snapshots.append(snap)
     finally:
         conn.close()
     return snapshots, eventos_total

@@ -148,33 +148,37 @@ def build_samples(
                      if as_of - timedelta(days=horizonte_dias) < _parse(d["data"]) <= as_of}
             f_regularidade = min(len(meses) / 12.0, 1.0)
 
-            # Preco: tendencia 12m e volatilidade dos snapshots mensais
-            # conhecidos ate as_of. Feature de retorno usa o preco
-            # AJUSTADO por eventos corporativos quando existe
-            # (preco_ajustado, ex.: bruto do COTAHIST tratado); o nivel
-            # para DY acima continua o preco bruto do dia. Sem campo
-            # ajustado, cai no preco como antes (snapshot mensal).
-            precos = sorted(
-                (_parse(f["data"]),
-                 float(f.get("preco_ajustado") or f["preco"]))
-                for f in por_ticker_fund.get(ticker, [])
-                if f.get("preco") and _parse(f["data"]) <= as_of)
-            if len(precos) >= 13:
-                p_atual = precos[-1][1]
-                p_12m = precos[-13][1]
-                f_preco_tendencia = min(max(p_atual / p_12m, 0.0), 2.0) / 2.0 if p_12m else 0.5
-                retornos = [precos[i][1] / precos[i - 1][1] - 1.0
-                            for i in range(max(1, len(precos) - 12), len(precos))
-                            if precos[i - 1][1] > 0]
-                if retornos:
-                    media = sum(retornos) / len(retornos)
-                    var = sum((r - media) ** 2 for r in retornos) / len(retornos)
-                    f_volatilidade = 1.0 / (1.0 + (var ** 0.5) * 10.0)
-                else:
-                    f_volatilidade = 0.5
+            # Preco: se o snapshot mais recente ate as_of ja traz metricas
+            # diarias point-in-time (COTAHIST), usa diretamente; senao
+            # calcula tendencia 12m e volatilidade dos snapshots mensais.
+            if (
+                fund.get("preco_tendencia_diaria") is not None
+                and fund.get("volatilidade_diaria") is not None
+            ):
+                f_preco_tendencia = float(fund["preco_tendencia_diaria"])
+                f_volatilidade = float(fund["volatilidade_diaria"])
             else:
-                f_preco_tendencia = 0.5
-                f_volatilidade = 0.5
+                precos = sorted(
+                    (_parse(f["data"]),
+                     float(f.get("preco_ajustado") or f["preco"]))
+                    for f in por_ticker_fund.get(ticker, [])
+                    if f.get("preco") and _parse(f["data"]) <= as_of)
+                if len(precos) >= 13:
+                    p_atual = precos[-1][1]
+                    p_12m = precos[-13][1]
+                    f_preco_tendencia = min(max(p_atual / p_12m, 0.0), 2.0) / 2.0 if p_12m else 0.5
+                    retornos = [precos[i][1] / precos[i - 1][1] - 1.0
+                                for i in range(max(1, len(precos) - 12), len(precos))
+                                if precos[i - 1][1] > 0]
+                    if retornos:
+                        media = sum(retornos) / len(retornos)
+                        var = sum((r - media) ** 2 for r in retornos) / len(retornos)
+                        f_volatilidade = 1.0 / (1.0 + (var ** 0.5) * 10.0)
+                    else:
+                        f_volatilidade = 0.5
+                else:
+                    f_preco_tendencia = 0.5
+                    f_volatilidade = 0.5
 
             # Historico de corte: ja cortou >20% alguma vez no passado?
             f_sem_corte = 1.0
@@ -282,4 +286,72 @@ def evaluate_walk_forward(samples: Sequence[Sample], n_janelas: int = 3) -> Dict
         "gbm_accuracy": round(sum(accs_gbm) / len(accs_gbm), 4) if accs_gbm else None,
         "gbm_auc": round(sum(aucs_gbm) / len(aucs_gbm), 4) if aucs_gbm else None,
         "evaluation_scope": "walk_forward_out_of_sample",
+    }
+
+
+def avaliar_limiares_veto(
+    samples: Sequence[Sample],
+    limiares: Sequence[float] = (0.30, 0.35, 0.40, 0.45, 0.50),
+    n_janelas: int = 3,
+) -> Dict[str, Any]:
+    """Avalia limiares de veto fora da amostra (custo de veto falso vs cortes evitados).
+
+    Mede, para cada limiar t em `limiares` sobre a probabilidade GBM de
+    sustentacao: quantos ativos seriam vetados (p < t), quantos cortes reais
+    (label == 0) seriam evitados, quantos bons pagadores (label == 1) sofreriam
+    veto falso e a precisao/recall da deteccao de cortes.
+    """
+    splits = walk_forward_splits(samples, n_janelas=n_janelas)
+    if not splits:
+        return {"janelas": 0, "limiares": []}
+
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    probs_all: List[float] = []
+    y_all: List[int] = []
+    janelas_validas = 0
+    for treino, teste in splits:
+        X_tr = [s.features for s in treino]
+        y_tr = [s.label for s in treino]
+        X_te = [s.features for s in teste]
+        y_te = [s.label for s in teste]
+        if len(set(y_tr)) < 2:
+            continue
+        gbm = HistGradientBoostingClassifier(
+            max_iter=200, learning_rate=0.05, max_depth=3, random_state=42
+        )
+        gbm.fit(X_tr, y_tr)
+        probs = gbm.predict_proba(X_te)[:, list(gbm.classes_).index(1)]
+        probs_all.extend(float(p) for p in probs)
+        y_all.extend(int(y) for y in y_te)
+        janelas_validas += 1
+
+    if not probs_all:
+        return {"janelas": 0, "limiares": []}
+
+    total = len(y_all)
+    total_cortes = sum(1 for y in y_all if y == 0)
+    total_sustentou = total - total_cortes
+    tabela: List[Dict[str, Any]] = []
+    for t in limiares:
+        vetados = sum(1 for p in probs_all if p < t)
+        cortes_evitados = sum(1 for p, y in zip(probs_all, y_all) if p < t and y == 0)
+        vetos_falsos = vetados - cortes_evitados
+        acertos = sum(1 for p, y in zip(probs_all, y_all) if (1 if p >= t else 0) == y)
+        tabela.append({
+            "limiar": round(float(t), 4),
+            "vetados": vetados,
+            "cortes_evitados": cortes_evitados,
+            "vetos_falsos": vetos_falsos,
+            "precisao_corte": round(cortes_evitados / vetados, 4) if vetados else None,
+            "recall_corte": round(cortes_evitados / total_cortes, 4) if total_cortes else None,
+            "taxa_veto_falso": round(vetos_falsos / total_sustentou, 4) if total_sustentou else None,
+            "acuracia": round(acertos / total, 4),
+        })
+    return {
+        "janelas": janelas_validas,
+        "amostras_teste": total,
+        "total_cortes": total_cortes,
+        "total_sustentou": total_sustentou,
+        "limiares": tabela,
     }
