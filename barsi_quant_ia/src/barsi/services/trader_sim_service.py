@@ -25,6 +25,8 @@ from barsi.domain.trader_sim import (
     novo_estado_inicial,
     obter_tick_size,
 )
+from barsi.domain.book_simulado import ROTULO_SIMULACAO, estudar_ml_book, gerar_passos_book
+from barsi.domain.curso_trader import conferir_resposta, licoes_publicas
 from barsi.infra.logging import logger
 
 INIT_TRADER_SIM_SCHEMA_SQL = """
@@ -66,6 +68,13 @@ CREATE TABLE IF NOT EXISTS sim_trades (
     fechado_em     TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_sim_trades_session ON sim_trades(session_id, user_id, id DESC);
+
+CREATE TABLE IF NOT EXISTS sim_curso_progresso (
+    user_id     INTEGER NOT NULL,
+    licao_id    TEXT NOT NULL,
+    concluida_em TEXT NOT NULL,
+    PRIMARY KEY (user_id, licao_id)
+);
 """
 
 
@@ -458,6 +467,7 @@ class TraderSimService:
                 "patrimonio_liquido": float(estado.get("patrimonio_liquido", estado["saldo_atual"])),
             },
             "ultimo_alerta": estado.get("ultimo_alerta"),
+            "book_simulado": self._book_simulado_snapshot(candles, cursor_idx, seed),
             "candle_diario": row["modo_fonte"] == "historico",
         }
 
@@ -688,3 +698,47 @@ class TraderSimService:
 
     def listar_sessoes(self, user_id: int, limit: int = 20) -> List[Dict[str, Any]]:
         return self.repo.list_sessions(user_id=user_id, limit=limit)
+
+    @staticmethod
+    def _book_simulado_snapshot(
+        candles: List[Dict[str, Any]], cursor_idx: int, seed: int
+    ) -> Dict[str, Any]:
+        # Book sintetico calibrado pelos candles visiveis; rotulado simulacao.
+        passos = gerar_passos_book(candles[: cursor_idx + 1], seed=seed, passos_por_candle=4)
+        atual = passos[-1] if passos else {}
+        return {**atual, "rotulo": ROTULO_SIMULACAO}
+
+    def curso_estado(self, user_id: int) -> Dict[str, Any]:
+        with self.repo._conn() as c:
+            rows = c.execute(
+                "SELECT licao_id FROM sim_curso_progresso WHERE user_id = ?",
+                (int(user_id),),
+            ).fetchall()
+        concluidas = {r[0] for r in rows}
+        licoes = licoes_publicas()
+        for licao in licoes:
+            licao["concluida"] = licao["id"] in concluidas
+        return {"licoes": licoes, "concluidas": len(concluidas), "total": len(licoes)}
+
+    def concluir_licao(self, user_id: int, licao_id: str, opcao: int) -> Dict[str, Any]:
+        if not conferir_resposta(licao_id, opcao):
+            return {"correta": False, **self.curso_estado(user_id)}
+        with self.repo._conn() as c:
+            c.execute(
+                "INSERT OR IGNORE INTO sim_curso_progresso (user_id, licao_id, concluida_em) "
+                "VALUES (?, ?, ?)",
+                (int(user_id), licao_id, _agora_iso()),
+            )
+        return {"correta": True, **self.curso_estado(user_id)}
+
+    def estudo_book(self, ticker: str = "BBAS3") -> Dict[str, Any]:
+        ticker_norm = (ticker or "BBAS3").strip().upper()
+        candles = carregar_candles_historicos(self.canonical_sqlite_path, ticker_norm, limit=500)
+        fonte = "candles diarios oficiais do banco (calibracao)"
+        if len(candles) < 60:
+            candles = gerar_candles_sinteticos(ticker_norm, "D1", qtd=500, seed=42)
+            fonte = "candles sinteticos (sem historico suficiente no banco)"
+        resultado = estudar_ml_book(candles, seed=42)
+        resultado["ticker"] = ticker_norm
+        resultado["fonte_calibracao"] = fonte
+        return resultado

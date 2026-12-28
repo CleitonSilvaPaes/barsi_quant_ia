@@ -629,4 +629,26 @@
   </div>
 </div>
 
-<script src="/static/js/trader_sim.js?v=2"></script>
+
+<!-- Curso de operacao + book simulado / estudo ML -->
+<div class="card" style="margin-top:1rem;">
+  <h3 style="margin:0 0 0.4rem 0;">🎓 Curso de operação no simulador
+    <span id="ts-curso-progresso" style="font-size:0.75rem; color:var(--text-muted);"></span></h3>
+  <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.7rem 0;">
+    Lições curtas com exercício no replay e pergunta de conferência. Progresso salvo por usuário.
+    Sem promessa de lucro e sem recomendação de operação real.</p>
+  <div id="ts-curso-licoes"></div>
+</div>
+
+<div class="card" style="margin-top:1rem;">
+  <h3 style="margin:0 0 0.4rem 0;">📖 Book simulado e estudo de ML</h3>
+  <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.5rem 0;">
+    SIMULAÇÃO: book sintético calibrado pelos candles diários do banco, com ordens entrando,
+    executando e cancelando; notícia impactante entra como choque declarado no modelo.
+    Não é mercado real nem sinal de operação.</p>
+  <div id="ts-book-simulado" style="font-size:0.82rem; margin-bottom:0.6rem;">Carregando book simulado da sessão...</div>
+  <button id="ts-btn-estudo-book" class="btn btn-outline" type="button">Rodar estudo ML do book (treino/teste fora da amostra)</button>
+  <div id="ts-estudo-book" style="font-size:0.82rem; margin-top:0.6rem;"></div>
+</div>
+
+<script src="/static/js/trader_sim.js?v=3"></script>

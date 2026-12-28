@@ -104,6 +104,7 @@
     renderTape();
     renderPosicaoEOrdens();
     renderDiario();
+    renderBookSimulado();
     desenharGrafico();
   }
 
@@ -701,6 +702,79 @@
     }
   }
 
+
+  function renderBookSimulado() {
+    const el = document.getElementById("ts-book-simulado");
+    if (!el || !state.session) return;
+    const b = state.session.book_simulado || {};
+    el.innerHTML =
+      "Entradas: <b>" + safeEsc(b.entradas) + "</b> · Execuções: <b>" + safeEsc(b.execucoes) +
+      "</b> · Cancelamentos: <b>" + safeEsc(b.cancelamentos) + "</b> (" +
+      Math.round((b.taxa_cancelamento || 0) * 100) + "%) · Spread: <b>" +
+      safeEsc(b.spread_ticks) + " ticks</b> · Imbalance: <b>" + safeEsc(b.imbalance) + "</b>" +
+      (b.noticia ? " · <b>Choque de notícia simulado neste passo</b>" : "") +
+      "<br><span style='color:var(--text-muted);'>" + safeEsc(b.rotulo || "") + "</span>";
+  }
+
+  function renderCurso(data) {
+    const prog = document.getElementById("ts-curso-progresso");
+    if (prog) prog.textContent = "(" + data.concluidas + "/" + data.total + " concluídas)";
+    const box = document.getElementById("ts-curso-licoes");
+    if (!box) return;
+    box.innerHTML = (data.licoes || []).map(function (l) {
+      const opcoes = (l.opcoes || []).map(function (op, i) {
+        return "<button type='button' class='btn btn-outline ts-licao-opcao' data-licao='" +
+          safeEsc(l.id) + "' data-opcao='" + i + "' style='margin:0.15rem;'>" +
+          safeEsc(op) + "</button>";
+      }).join("");
+      return "<details style='margin-bottom:0.5rem;'><summary><b>" + safeEsc(l.titulo) + "</b>" +
+        (l.concluida ? " ✅" : "") + "</summary>" +
+        "<p style='font-size:0.83rem;'>" + safeEsc(l.conceito) + "</p>" +
+        "<p style='font-size:0.83rem;'><b>Exemplo:</b> " + safeEsc(l.exemplo) + "</p>" +
+        "<p style='font-size:0.83rem;'><b>Exercício no replay:</b> " + safeEsc(l.exercicio) + "</p>" +
+        "<p style='font-size:0.83rem;'><b>Conferência:</b> " + safeEsc(l.pergunta) + "</p>" +
+        opcoes + "</details>";
+    }).join("");
+    box.querySelectorAll(".ts-licao-opcao").forEach(function (btn) {
+      btn.addEventListener("click", async function () {
+        try {
+          const res = await apiJson("/api/trader-sim/curso/" + btn.getAttribute("data-licao") + "/concluir", {
+            method: "POST", headers: csrfHeaders(true),
+            body: JSON.stringify({ opcao: Number(btn.getAttribute("data-opcao")) }),
+          });
+          toast(res.correta ? "Lição concluída!" : "Não é essa; relê o conceito e tenta de novo.",
+                res.correta ? "success" : "error");
+          renderCurso(res);
+        } catch (err) { toast("Falha no curso: " + err.message, "error"); }
+      });
+    });
+  }
+
+  async function carregarCurso() {
+    try { renderCurso(await apiJson("/api/trader-sim/curso")); }
+    catch (err) { /* curso e complementar; nao trava o simulador */ }
+  }
+
+  async function rodarEstudoBook() {
+    const el = document.getElementById("ts-estudo-book");
+    const ticker = document.getElementById("ts-ticker").value;
+    el.textContent = "Rodando estudo no book simulado...";
+    try {
+      const r = await apiJson("/api/trader-sim/estudo-book?ticker=" + encodeURIComponent(ticker));
+      el.innerHTML =
+        "<b>" + safeEsc(r.ticker) + "</b> · calibração: " + safeEsc(r.fonte_calibracao) +
+        "<br>Amostras: " + safeEsc(r.amostras) + " (treino " + safeEsc(r.treino) +
+        ", teste fora da amostra " + safeEsc(r.teste) + ")" +
+        "<br>Acurácia no teste: <b>" + safeEsc(r.acuracia_teste_pct) + "%</b> · baseline trivial: " +
+        safeEsc(r.baseline_sempre_alta_pct) + "%" +
+        "<br>Operações no teste: " + safeEsc(r.operacoes_teste) +
+        " · retorno médio líquido/operação: <b>" + safeEsc(r.retorno_medio_liquido_pct) + "%</b>" +
+        " · total líquido: " + safeEsc(r.retorno_total_liquido_pct) + "%" +
+        "<br><b>Conclusão:</b> " + safeEsc(r.conclusao) +
+        "<br><span style='color:var(--text-muted);'>" + safeEsc(r.criterio_declarado) + "</span>";
+    } catch (err) { el.textContent = "Falha no estudo: " + err.message; }
+  }
+
   function setupEventos() {
     document.getElementById("ts-btn-nova").addEventListener("click", criarNovaSessao);
     document.getElementById("ts-btn-step").addEventListener("click", function () { avancarCandles(1); });
@@ -790,6 +864,7 @@
     }, { passive: false });
 
     window.addEventListener("resize", desenharGrafico);
+    document.getElementById("ts-btn-estudo-book").addEventListener("click", rodarEstudoBook);
   }
 
   async function inicializar() {
@@ -803,6 +878,7 @@
         await criarNovaSessao();
       }
       carregarSessoes();
+      carregarCurso();
     } catch (err) {
       toast("Falha ao inicializar simulador: " + err.message, "error");
     }

@@ -144,3 +144,30 @@ async def flatten_trader_sim_session(session_id: str, request: Request) -> Dict[
         return svc.zerar_posicao(session_id=session_id, user_id=uid)
     except KeyError:
         raise HTTPException(status_code=404, detail="Sessão de treino não encontrada")
+
+
+class ConcluirLicaoRequest(BaseModel):
+    opcao: int = Field(ge=0, le=5)
+
+
+@router.get("/api/trader-sim/curso")
+async def get_trader_sim_curso(request: Request) -> Dict[str, Any]:
+    uid = _require_user_id(request)
+    return _get_service().curso_estado(user_id=uid)
+
+
+@router.post("/api/trader-sim/curso/{licao_id}/concluir")
+async def concluir_trader_sim_licao(
+    licao_id: str, body: ConcluirLicaoRequest, request: Request
+) -> Dict[str, Any]:
+    uid = _require_user_id(request)
+    try:
+        return _get_service().concluir_licao(user_id=uid, licao_id=licao_id, opcao=body.opcao)
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Lição não encontrada")
+
+
+@router.get("/api/trader-sim/estudo-book")
+async def get_trader_sim_estudo_book(request: Request, ticker: str = "BBAS3") -> Dict[str, Any]:
+    _require_user_id(request)
+    return _get_service().estudo_book(ticker=ticker)
