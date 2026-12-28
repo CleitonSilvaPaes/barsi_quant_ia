@@ -170,13 +170,14 @@ def test_service_worker_e_cliente_offline():
     assert sw.status_code == 200
     assert "/api/sync/snapshot" in sw.text
     assert "fila_eventos" in sw.text
-    assert "barsi-pwa-v1.6" in sw.text
+    assert "barsi-pwa-v1.7" in sw.text
     # estatico atualiza em segundo plano: JS velho nao fica preso no cache
     assert "stale-while-revalidate" in sw.text
     assert sw.headers.get("cache-control") == "no-cache"
     js = client.get("/static/js/offline.js")
     assert js.status_code == 200
     assert "servidor offline" in js.text
+    assert "SERVIDOR LOCAL" in js.text  # selo honesto no lite
     assert "/api/sync/eventos" in js.text
     home = client.get("/")
     assert home.status_code == 200

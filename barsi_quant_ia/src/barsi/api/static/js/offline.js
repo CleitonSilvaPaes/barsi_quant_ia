@@ -92,8 +92,17 @@
     var banner = document.getElementById('offline-banner');
     var resumo = document.getElementById('offline-resumo');
     var gerado = snapshot ? snapshot.gerado_em : null;
+    var local = snapshot && snapshot.origem === 'servidor_local';
+    var semDados = local && !(snapshot.posicoes || []).length;
     if (selo) {
-      if (estado === 'online') {
+      selo.classList.toggle('badge-local', !!local);
+      if (semDados) {
+        selo.textContent = '● SERVIDOR LOCAL · sem snapshot ainda — ' +
+          'abra uma vez com a TV Box ligada';
+      } else if (local) {
+        selo.textContent = '● SERVIDOR LOCAL · dados de ' + horaDe(gerado) +
+          ' (TV Box fora)';
+      } else if (estado === 'online') {
         selo.textContent = '● ONLINE · snapshot ' + horaDe(gerado);
       } else if (estado === 'sessao') {
         selo.textContent = '● sessão expirada — faça login';
@@ -106,7 +115,16 @@
       }
     }
     if (banner) {
-      if (estado === 'offline') {
+      if (local) {
+        banner.style.display = 'block';
+        banner.textContent = semDados
+          ? 'Servidor local sem snapshot: a tela abre vazia. Abra o ' +
+            'app uma vez com a TV Box ligada para sincronizar.'
+          : 'TV Box fora — servidor local mostrando o snapshot de ' +
+            horaDe(gerado) + '. Lançamentos novos entram na fila e ' +
+            'sincronizam quando a TV Box voltar.' +
+            (pendentes > 0 ? ' Pendentes na fila: ' + pendentes + '.' : '');
+      } else if (estado === 'offline') {
         banner.style.display = 'block';
         banner.textContent = 'Servidor offline — mostrando o snapshot de ' +
           horaDe(gerado) + '. Lançamentos novos entram na fila e sincronizam ' +
@@ -178,7 +196,12 @@
             });
           }
           return Promise.all(remocoes)
-            .then(function () { return guardarSnapshot(snapshot); })
+            .then(function () {
+              // Snapshot do servidor local nunca sobrescreve o do
+              // primario guardado: ele e copia, nao fonte nova.
+              return snapshot.origem === 'servidor_local'
+                ? null : guardarSnapshot(snapshot);
+            })
             .then(filaListar)
             .then(function (restantes) {
               atualizarSelo('online', snapshot, restantes.length);

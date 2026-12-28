@@ -122,3 +122,100 @@ def test_lite_sobe_sem_snapshot_e_health_responde(tmp_path):
         capture_output=True, text=True, timeout=120)
     assert resultado.returncode == 0, resultado.stderr[-2000:]
     assert "lite ok" in resultado.stdout
+
+
+def test_paridade_snapshot_origem_local_e_aporte(tmp_path, monkeypatch):
+    """Snapshot de banco conhecido materializa e o local le igual.
+
+    Inclui aporte configurado: cockpit local nao pode zerar
+    patrimonio, cotas, radar, proventos nem a sugestao de aporte.
+    """
+    from barsi.adapters.history.budget_repository import BudgetRepository
+    from barsi.domain.models import Position
+    from barsi.services.sync_offline import montar_snapshot
+
+    origem_db = str(tmp_path / "origem.db")
+    local_db = str(tmp_path / "local.db")
+    repo = BudgetRepository(origem_db, user_id=1)
+    repo.save_positions([
+        Position(row_index=10, ticker="EXEMPLO3", empresa="Exemplo",
+                 setor="Energia", qtd_antes=100, qtd_aporte=0,
+                 preco_atual=20.0, div_proj=2.4, preco_teto=40.0,
+                 margem_seguranca=50.0, custo_medio=18.0),
+        Position(row_index=11, ticker="EXEMPLO11", empresa="Exemplo FII",
+                 setor="FII", qtd_antes=50, qtd_aporte=0,
+                 preco_atual=100.0, div_proj=12.0, preco_teto=133.0,
+                 margem_seguranca=25.0, custo_medio=90.0),
+    ])
+    repo.definir_aporte_mensal(750.0, "2026-12-26")
+    repo.registrar_saldo_caixa("2026-12-23", 1000.0)
+
+    snapshot = montar_snapshot(repo)
+    assert snapshot["origem"] == "primario"
+    materializar_snapshot(local_db, snapshot)
+
+    monkeypatch.setenv("BARSI_ENV", "mobile-lite")
+    local = montar_snapshot(BudgetRepository(local_db, user_id=1))
+    # Origem honesta e idade do snapshot original, nao "agora".
+    assert local["origem"] == "servidor_local"
+    assert local["gerado_em"] == snapshot["gerado_em"]
+    for chave in ("patrimonio_bolsa", "caixa", "patrimonio_total",
+                  "aporte_mensal", "total_ativos", "cotas_totais",
+                  "renda_estimada_ano", "dy_medio_pct"):
+        assert local["resumo"][chave] == snapshot["resumo"][chave], chave
+    assert [p["ticker"] for p in local["posicoes"]] == \
+        [p["ticker"] for p in snapshot["posicoes"]]
+    assert local["alocacao_sugerida"]["total_alocado"] == \
+        snapshot["alocacao_sugerida"]["total_alocado"] > 0
+    assert local["alocacao_sugerida"]["orcamento"] == 750.0
+
+
+def test_snapshot_inconsistente_nao_apaga_local(tmp_path):
+    import pytest
+
+    db = str(tmp_path / "local.db")
+    materializar_snapshot(db, SNAPSHOT)
+    quebrado = {"gerado_em": "2026-12-27T13:00:00+00:00",
+                "resumo": {"patrimonio_bolsa": 9999.0}, "posicoes": []}
+    with pytest.raises(ValueError):
+        materializar_snapshot(db, quebrado)
+    with sqlite3.connect(db) as conn:
+        assert conn.execute(
+            "SELECT COUNT(*) FROM positions").fetchone()[0] == 1
+
+
+def test_cockpit_local_com_snapshot_e_aporte(tmp_path):
+    """Cockpit local igual ao primario, aporte sugerido nao zerado."""
+    import os
+    import subprocess
+    import sys
+
+    import barsi
+
+    db = str(tmp_path / "local.db")
+    materializar_snapshot(db, SNAPSHOT)
+    codigo = (
+        "from fastapi.testclient import TestClient\n"
+        "from barsi.mobile_lite import criar_app_local\n"
+        f"c = TestClient(criar_app_local({db!r}, 'token-teste'),"
+        " raise_server_exceptions=False)\n"
+        "c.get('/__mobile_auth?token=token-teste',"
+        " follow_redirects=False)\n"
+        "s = c.get('/api/home/summary').json()\n"
+        "assert s['patrimonio_total'] == 200.0, s\n"
+        "assert s['cotas_totais'] == 10, s\n"
+        "assert s['aporte_mensal_configurado'] == 750.0, s\n"
+        "assert s['aporte_programado'] > 0, s\n"
+        "assert s['novas_cotas'] > 0, s\n"
+        "snap = c.get('/api/sync/snapshot').json()\n"
+        "assert snap['origem'] == 'servidor_local', snap\n"
+        "assert snap['gerado_em'] == '2026-12-27T12:00:00+00:00', snap\n"
+        "print('cockpit local ok')\n"
+    )
+    src = os.path.dirname(os.path.dirname(os.path.abspath(barsi.__file__)))
+    env = {**os.environ, "PYTHONPATH": src}
+    resultado = subprocess.run(
+        [sys.executable, "-c", codigo], env=env,
+        capture_output=True, text=True, timeout=120)
+    assert resultado.returncode == 0, resultado.stderr[-2000:]
+    assert "cockpit local ok" in resultado.stdout

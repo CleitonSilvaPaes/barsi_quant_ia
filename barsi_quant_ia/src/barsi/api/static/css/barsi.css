@@ -179,6 +179,12 @@
   border: 1px solid rgba(34, 197, 94, 0.3);
 }
 
+.badge-status.badge-local {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
 .telemetry-pill {
   font-size: 0.78rem;
   color: var(--text-muted);

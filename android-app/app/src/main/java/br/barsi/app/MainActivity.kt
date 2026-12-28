@@ -411,6 +411,18 @@ class MainActivity : Activity() {
 
     private inner class ClienteWeb : WebViewClient() {
 
+        override fun onPageFinished(view: WebView, url: String?) {
+            super.onPageFinished(view, url)
+            // Snapshot desce tambem depois do login: na abertura a
+            // sessao pode ainda nao existir e a primeira tentativa
+            // volta sem cookie. Sem isto o local abre zerado.
+            val servidor = servidorSalvo()
+            if (servidor.isNotEmpty() && url != null &&
+                url.startsWith(servidor) && !url.contains("/login")) {
+                thread { sincronizarComPrimario(servidor) }
+            }
+        }
+
         override fun shouldOverrideUrlLoading(
             view: WebView,
             request: WebResourceRequest
@@ -539,6 +551,31 @@ class MainActivity : Activity() {
         } else {
             mostrarEstado("Subindo o servidor local...")
         }
+        // Aplica o snapshot guardado sempre, mesmo com o servidor
+        // local ja no ar de uma abertura anterior: snapshot novo
+        // baixado do primario nao pode esperar o processo morrer.
+        thread {
+            try {
+                if (!Python.isStarted()) {
+                    Python.start(AndroidPlatform(this))
+                }
+                val db = File(filesDir, "barsi_local.db").absolutePath
+                val snapshot = File(filesDir, "snapshot.json")
+                val lite = Python.getInstance().getModule("barsi.mobile_lite")
+                if (snapshot.exists()) {
+                    try {
+                        val r = lite.callAttr(
+                            "aplicar_snapshot_arquivo", db,
+                            snapshot.absolutePath)
+                        registrarLog("snapshot aplicado: $r")
+                    } catch (e: Exception) {
+                        registrarLog("snapshot nao aplicado: ${e.message}")
+                    }
+                }
+            } catch (e: Exception) {
+                registrarLog("snapshot nao aplicado: ${e.message}")
+            }
+        }
         if (!servidorLocalNoAr) {
             servidorLocalNoAr = true
             thread {
@@ -547,16 +584,7 @@ class MainActivity : Activity() {
                         Python.start(AndroidPlatform(this))
                     }
                     val db = File(filesDir, "barsi_local.db").absolutePath
-                    val snapshot = File(filesDir, "snapshot.json")
                     val lite = Python.getInstance().getModule("barsi.mobile_lite")
-                    if (snapshot.exists()) {
-                        try {
-                            lite.callAttr("aplicar_snapshot_arquivo", db,
-                                snapshot.absolutePath)
-                        } catch (e: Exception) {
-                            registrarLog("snapshot nao aplicado: ${e.message}")
-                        }
-                    }
                     registrarLog("servidor local subindo")
                     // Bloqueia a thread: uvicorn servindo em 127.0.0.1.
                     lite.callAttr("iniciar", db, token, PORTA_LOCAL)
@@ -687,15 +715,46 @@ class MainActivity : Activity() {
             snap.connectTimeout = 5000
             snap.readTimeout = 10000
             snap.setRequestProperty("Cookie", cookies)
-            if (snap.responseCode == 200) {
+            val codigoSnap = snap.responseCode
+            if (codigoSnap == 200) {
                 val texto = snap.inputStream.bufferedReader().readText()
                 if (texto.contains("\"posicoes\"")) {
-                    File(filesDir, "snapshot.json").writeText(texto)
+                    val arquivo = File(filesDir, "snapshot.json")
+                    arquivo.writeText(texto)
+                    val nPos = Regex("\"ticker\"").findAll(texto).count()
+                    registrarLog(
+                        "snapshot baixado do primario " +
+                            "($nPos tickers, ${texto.length} bytes)")
+                    // Materializa ja, sem esperar a proxima abertura
+                    // local: banco do aparelho converge com o primario.
+                    try {
+                        if (!Python.isStarted()) {
+                            Python.start(AndroidPlatform(this))
+                        }
+                        val db = File(filesDir, "barsi_local.db")
+                            .absolutePath
+                        val lite = Python.getInstance()
+                            .getModule("barsi.mobile_lite")
+                        val r = lite.callAttr(
+                            "aplicar_snapshot_arquivo", db,
+                            arquivo.absolutePath)
+                        registrarLog("snapshot materializado: $r")
+                    } catch (e: Exception) {
+                        registrarLog(
+                            "snapshot baixado, materializar falhou: " +
+                                "${e.message}")
+                    }
+                } else {
+                    registrarLog("snapshot sem posicoes, nao guardado")
                 }
+            } else {
+                registrarLog(
+                    "snapshot do primario falhou: HTTP $codigoSnap " +
+                        "(sessao ainda nao aberta?)")
             }
             snap.disconnect()
-        } catch (_: Exception) {
-            // Sincronizacao e oportunista; a interface ja esta no ar.
+        } catch (e: Exception) {
+            registrarLog("sincronizacao falhou: ${e.message}")
         }
     }
 

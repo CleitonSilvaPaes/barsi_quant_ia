@@ -38,7 +38,8 @@ async def get_home_summary(request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
 
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=int(user.get("uid", user.get("id", 1))))
 
     soma_patrimonio = 0.0
     soma_cotas = 0
@@ -83,6 +84,31 @@ async def get_home_summary(request: Request):
             "feedback": p.feedback_usuario
         })
 
+    # Aporte programado: sem ordem planejada (qtd_aporte), o card
+    # mostra a sugestao de alocacao do aporte mensal configurado
+    # vigente, nao R$ 0,00. Sugestao explicavel, nao ordem.
+    aporte_mensal = None
+    if soma_aporte <= 0 and positions:
+        from barsi.domain.allocation import sugerir_alocacao
+        repo_aporte = BudgetRepository(
+            settings.sqlite_db_path,
+            user_id=int(user.get("uid", user.get("id", 1))))
+        aporte_mensal = repo_aporte.aporte_mensal()["valor"]
+        candidatos = [{
+            "ticker": p.ticker, "setor": p.setor, "preco": p.preco_atual,
+            "dy": round((p.div_proj or 0.0) / p.preco_atual * 100, 2)
+                  if p.preco_atual else 0.0,
+            "margem_seguranca": p.margem_seguranca,
+            "valor_atual": (p.qtd_antes or 0) * (p.preco_atual or 0.0),
+        } for p in positions]
+        sugestao = sugerir_alocacao(
+            float(aporte_mensal), candidatos, soma_patrimonio,
+            dy_minimo=9.0)
+        soma_aporte = float(sugestao.get("total_alocado") or 0.0)
+        soma_novas_cotas = sum(
+            int(s.get("cotas") or 0)
+            for s in sugestao.get("sugestoes") or [])
+
     taxa = round((concordos / validados * 100), 1) if validados > 0 else 100.0
     top_insights.sort(key=lambda x: x["margem"], reverse=True)
 
@@ -92,6 +118,7 @@ async def get_home_summary(request: Request):
         "total_cotas": soma_cotas,
         "aporte_programado": round(soma_aporte, 2),
         "aporte_sugerido": round(soma_aporte, 2),
+        "aporte_mensal_configurado": aporte_mensal,
         "novas_cotas": soma_novas_cotas,
         "ativos_abaixo_teto": abaixo_teto,
         "total_ativos": len(positions),

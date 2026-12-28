@@ -15,6 +15,7 @@ Lancamento e fato, nao edicao: eventos nao conflitam e nao ha
 multi-master. Edicao de posicao continua so no primario.
 """
 import json
+import os
 import re
 import sqlite3
 import uuid as uuid_lib
@@ -96,11 +97,28 @@ def montar_snapshot(repo: BudgetRepository, orcamento: float = None,
 
     overview = repo.get_budget_overview()
     caixa = repo.saldo_caixa()
+    # Origem honesta: no celular (perfil lite) o snapshot e a copia
+    # materializada do primario, nao dado fresco. gerado_em passa a
+    # ser o do snapshot original guardado, nunca "agora" sobre banco
+    # local vazio (o selo dizia ONLINE com cockpit zerado).
+    origem = ("servidor_local" if os.environ.get("BARSI_ENV") == "mobile-lite"
+              else "primario")
+    gerado_em = datetime.now(timezone.utc).isoformat()
+    if origem == "servidor_local":
+        try:
+            with sqlite3.connect(repo.db_path) as conn:
+                row = conn.execute(
+                    "SELECT gerado_em FROM mobile_snapshot_meta"
+                    " WHERE id=1").fetchone()
+            gerado_em = row[0] if row and row[0] else None
+        except sqlite3.Error:
+            gerado_em = None
     patrimonio_total = (round(patrimonio_bolsa + caixa["caixa"], 2)
                         if caixa["caixa"] is not None else None)
     return {
         "versao": SNAPSHOT_VERSAO,
-        "gerado_em": datetime.now(timezone.utc).isoformat(),
+        "origem": origem,
+        "gerado_em": gerado_em,
         "resumo": {
             "patrimonio_bolsa": round(patrimonio_bolsa, 2),
             # Caixa canonica (ancora manual + OFX posterior) ou null

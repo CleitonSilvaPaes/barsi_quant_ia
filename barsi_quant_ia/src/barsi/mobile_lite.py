@@ -102,7 +102,7 @@ def instalar_stubs():
                 RuntimeError("diskcache indisponivel no perfil lite"))})
 
 
-def materializar_snapshot(db_path, snapshot):
+def materializar_snapshot(db_path, snapshot, user_id=1):
     """Grava o snapshot do primario no banco local do aparelho.
 
     Substitui posicoes, proventos anunciados/recebidos, alertas,
@@ -113,9 +113,15 @@ def materializar_snapshot(db_path, snapshot):
     """
     from barsi.adapters.history.budget_repository import BudgetRepository
 
-    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
-    BudgetRepository(db_path, user_id=1)  # garante schema local
+    # Snapshot inconsistente nao apaga o banco local: patrimonio
+    # declarado sem posicao e copia quebrada, nao carteira vazia.
     resumo = snapshot.get("resumo") or {}
+    if (float(resumo.get("patrimonio_bolsa") or 0) > 0
+            and not snapshot.get("posicoes")):
+        raise ValueError(
+            "snapshot inconsistente: patrimonio sem posicoes")
+    os.makedirs(os.path.dirname(os.path.abspath(db_path)), exist_ok=True)
+    BudgetRepository(db_path, user_id=user_id)  # garante schema local
     with sqlite3.connect(db_path) as conn:
         conn.execute(
             "CREATE TABLE IF NOT EXISTS mobile_snapshot_meta ("
@@ -127,13 +133,13 @@ def materializar_snapshot(db_path, snapshot):
                 "INSERT OR REPLACE INTO positions (ticker, empresa, setor,"
                 " qtd_antes, qtd_aporte, preco_atual, div_proj, preco_teto,"
                 " margem_seguranca, custo_medio, user_id)"
-                " VALUES (?,?,?,?,0,?,?,?,?,?,1)",
+                " VALUES (?,?,?,?,0,?,?,?,?,?,?)",
                 (p.get("ticker"), p.get("empresa"), p.get("setor"),
                  int(p.get("qtd") or 0), float(p.get("preco") or 0),
                  float(p.get("div_proj") or 0),
                  float(p.get("preco_teto") or 0),
                  float(p.get("margem_seguranca") or 0),
-                 float(p.get("custo_medio") or 0)))
+                 float(p.get("custo_medio") or 0), user_id))
         conn.execute("DELETE FROM proventos_anunciados")
         for a in snapshot.get("proventos_anunciados") or []:
             conn.execute(
@@ -167,26 +173,29 @@ def materializar_snapshot(db_path, snapshot):
                  a.get("severidade") or "", a.get("titulo") or "",
                  a.get("detalhe") or "", a.get("criado_em")))
         if resumo.get("caixa") is not None:
-            conn.execute("DELETE FROM saldo_caixa_registros WHERE user_id=1")
+            conn.execute("DELETE FROM saldo_caixa_registros WHERE user_id=?",
+                         (user_id,))
             conn.execute(
                 "INSERT INTO saldo_caixa_registros (user_id, data, valor,"
-                " fonte, nota) VALUES (1, ?, ?, 'snapshot', ?)",
-                (str(resumo.get("caixa_data_base") or "2000-01-01")[:10],
+                " fonte, nota) VALUES (?, ?, ?, 'snapshot', ?)",
+                (user_id,
+                 str(resumo.get("caixa_data_base") or "2000-01-01")[:10],
                  float(resumo["caixa"]), resumo.get("caixa_nota")))
         if resumo.get("aporte_mensal") is not None:
-            conn.execute("DELETE FROM aporte_mensal_config WHERE user_id=1")
+            conn.execute("DELETE FROM aporte_mensal_config WHERE user_id=?",
+                         (user_id,))
             conn.execute(
                 "INSERT INTO aporte_mensal_config (user_id, valor,"
-                " vigencia_inicio, nota) VALUES (1, ?, ?, 'snapshot')",
-                (float(resumo["aporte_mensal"]),
+                " vigencia_inicio, nota) VALUES (?, ?, ?, 'snapshot')",
+                (user_id, float(resumo["aporte_mensal"]),
                  str(resumo.get("aporte_vigencia_inicio")
                      or "2000-01-01")[:10]))
             prog = resumo.get("aporte_programado") or {}
             if prog.get("valor") is not None and prog.get("vigencia_inicio"):
                 conn.execute(
                     "INSERT INTO aporte_mensal_config (user_id, valor,"
-                    " vigencia_inicio, nota) VALUES (1, ?, ?, 'snapshot')",
-                    (float(prog["valor"]),
+                    " vigencia_inicio, nota) VALUES (?, ?, ?, 'snapshot')",
+                    (user_id, float(prog["valor"]),
                      str(prog["vigencia_inicio"])[:10]))
         conn.execute(
             "INSERT OR REPLACE INTO mobile_snapshot_meta (id, gerado_em)"
@@ -376,9 +385,15 @@ def iniciar(db_path, token_local, porta=8765, snapshot_json=None):
 
 
 def aplicar_snapshot_arquivo(db_path, caminho_snapshot):
-    """Materializa snapshot salvo pelo app (cache-first)."""
+    """Materializa snapshot salvo pelo app (cache-first).
+
+    Garante o usuario local antes e grava no id dele: posicao em
+    user_id diferente do logado some da tela (cockpit zerado).
+    """
+    usuario = _garantir_usuario_local(db_path)
     with open(caminho_snapshot, encoding="utf-8") as fh:
-        return materializar_snapshot(db_path, json.load(fh))
+        return materializar_snapshot(
+            db_path, json.load(fh), user_id=int(usuario["id"]))
 
 
 def hash_token(token):
