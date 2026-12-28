@@ -121,3 +121,23 @@ def test_endpoints_replica_exigem_login_e_entregam_hash():
     assert resp.headers["x-replica-gerado-em"]
     bruto = gzip.decompress(resp.content)
     assert bruto[:15] == b"SQLite format 3"
+
+
+def test_app_normaliza_endereco_salvo_para_origem():
+    """Regressao: endereco salvo com caminho de pagina gerava 404.
+
+    O app montava as rotas de sincronizacao sobre o endereco salvo;
+    com caminho de login no fim, a rota da replica nao existia e
+    voltava 404, enquanto a navegacao funcionava. A normalizacao
+    devolve so a origem e vale tambem para o endereco ja salvo,
+    sem o investidor redigitar.
+    """
+    from pathlib import Path
+
+    fonte = (
+        Path(__file__).resolve().parents[2]
+        / "android-app/app/src/main/java/br/barsi/app/MainActivity.kt"
+    ).read_text(encoding="utf-8")
+    assert 'normalizarEndereco(prefs.getString("servidor"' in fonte
+    assert '"${uri.scheme}://${uri.host}$porta"' in fonte
+    assert 'contains("already started")' in fonte

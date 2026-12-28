@@ -247,7 +247,7 @@ class MainActivity : Activity() {
     }
 
     private fun servidorSalvo(): String =
-        (prefs.getString("servidor", "") ?: "").trim().trimEnd('/')
+        normalizarEndereco(prefs.getString("servidor", "") ?: "") ?: ""
 
     private fun mostrarWeb() {
         telaConfig.visibility = View.GONE
@@ -388,19 +388,25 @@ class MainActivity : Activity() {
         }
     }
 
-    /** Aceita com ou sem esquema; sem esquema assume https. */
+    /**
+     * Aceita com ou sem esquema; sem esquema assume https. Devolve
+     * so a origem (esquema, host e porta): endereco salvo com
+     * caminho de pagina, como o de login, gerava rotas de
+     * sincronizacao inexistentes e 404 na replica, enquanto a
+     * navegacao funcionava porque a pagina existe.
+     */
     private fun normalizarEndereco(bruto: String): String? {
         var endereco = bruto.trim().trimEnd('/')
         if (endereco.isEmpty()) return null
         if (!endereco.contains("://")) endereco = "https://$endereco"
         val uri = Uri.parse(endereco)
-        return if ((uri.scheme == "https" || uri.scheme == "http") &&
-            !uri.host.isNullOrEmpty()
+        if ((uri.scheme != "https" && uri.scheme != "http") ||
+            uri.host.isNullOrEmpty()
         ) {
-            endereco
-        } else {
-            null
+            return null
         }
+        val porta = if (uri.port > 0) ":${uri.port}" else ""
+        return "${uri.scheme}://${uri.host}$porta"
     }
 
     private fun abrirExterno(url: String) {
@@ -577,6 +583,14 @@ class MainActivity : Activity() {
                     registrarLog("servidor local encerrou")
                     servidorLocalNoAr = false
                 } catch (e: Exception) {
+                    if ((e.message ?: "").contains("already started")) {
+                        // Python ja iniciado por abertura anterior:
+                        // o servidor local ja esta no ar, nao e falha.
+                        registrarLog(
+                            "servidor local ja estava no ar " +
+                                "(Python already started)")
+                        return@thread
+                    }
                     servidorLocalNoAr = false
                     registrarLog("servidor local nao subiu: ${e.message}")
                     mostrarEstado(
