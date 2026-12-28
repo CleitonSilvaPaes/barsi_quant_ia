@@ -123,14 +123,27 @@ CLASSPATH=$APP_HOME/gradle/wrapper/gradle-wrapper.jar
 if [ ! -f "$CLASSPATH" ]; then
     echo "gradle-wrapper.jar ausente: baixando o oficial do Gradle 8.9..." >&2
     mkdir -p "$APP_HOME/gradle/wrapper"
-    curl -fsSL -o "$CLASSPATH" \
-        https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar \
-        || { echo "Falha ao baixar gradle-wrapper.jar" >&2; exit 1; }
     esperado=498495120a03b9a6ab5d155f5de3c8f0d986a449153702fb80fc80e134484f17
-    obtido=$(sha256sum "$CLASSPATH" | cut -d' ' -f1)
-    if [ "$obtido" != "$esperado" ]; then
-        echo "sha256 do gradle-wrapper.jar nao confere: $obtido" >&2
-        rm -f "$CLASSPATH"
+    # Retry com espera e fonte oficial alternativa: um 503 passageiro
+    # do raw.githubusercontent nao pode derrubar o build inteiro.
+    baixou=false
+    for url in \
+        https://raw.githubusercontent.com/gradle/gradle/v8.9.0/gradle/wrapper/gradle-wrapper.jar \
+        https://github.com/gradle/gradle/raw/v8.9.0/gradle/wrapper/gradle-wrapper.jar
+    do
+        if curl -fsSL --retry 5 --retry-delay 5 --retry-all-errors \
+            -o "$CLASSPATH" "$url"; then
+            obtido=$(sha256sum "$CLASSPATH" | cut -d' ' -f1)
+            if [ "$obtido" = "$esperado" ]; then
+                baixou=true
+                break
+            fi
+            echo "sha256 do gradle-wrapper.jar nao confere: $obtido" >&2
+            rm -f "$CLASSPATH"
+        fi
+    done
+    if [ "$baixou" != true ]; then
+        echo "Falha ao baixar gradle-wrapper.jar" >&2
         exit 1
     fi
 fi
