@@ -16,13 +16,18 @@ from contextlib import contextmanager
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
+from barsi.domain.rules import is_fii
 from barsi.domain.trader_sim import (
     TIMEFRAME_MINUTOS,
     TraderSimEngine,
     arredondar_tick,
     calcular_ema,
+    calcular_imposto_simulado,
+    calcular_painel_registro,
+    contexto_de_candle_book,
     gerar_book_ofertas,
     gerar_candles_sinteticos,
+    normalizar_motivo,
     novo_estado_inicial,
     obter_tick_size,
 )
@@ -76,7 +81,68 @@ CREATE TABLE IF NOT EXISTS sim_curso_progresso (
     concluida_em TEXT NOT NULL,
     PRIMARY KEY (user_id, licao_id)
 );
+
+-- Etapa 1 do robô ML: oportunidade avaliada e não operada, com
+-- contrafactual por regra fixa (long no ask, stop -1%, alvo +2%, horizonte
+-- de 20 candles, stop antes do alvo). Sem ela o dataset só vê o viés de
+-- seleção de quando o investidor já quis entrar.
+CREATE TABLE IF NOT EXISTS sim_oportunidades (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id        TEXT NOT NULL,
+    user_id           INTEGER NOT NULL,
+    ticker            TEXT NOT NULL,
+    modo_fonte        TEXT NOT NULL,
+    timeframe         TEXT NOT NULL,
+    cursor_idx        INTEGER NOT NULL,
+    preco_referencia  REAL NOT NULL,
+    quantidade_ref    INTEGER NOT NULL,
+    stop_ref          REAL NOT NULL,
+    alvo_ref          REAL NOT NULL,
+    horizonte_candles INTEGER NOT NULL,
+    motivo            TEXT NOT NULL,
+    status            TEXT NOT NULL DEFAULT 'pendente',
+    preco_saida_ref   REAL,
+    motivo_saida      TEXT,
+    pnl_bruto         REAL,
+    taxas             REAL,
+    imposto           REAL,
+    pnl_liquido_final REAL,
+    contexto_json     TEXT NOT NULL,
+    created_at        TEXT NOT NULL,
+    concluida_em      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_sim_oportunidades_user
+    ON sim_oportunidades(user_id, id DESC);
 """
+
+# Colunas do registro com contexto em sim_trades (migração aditiva; trades
+# antigos ficam sem contexto e são declarados assim no painel).
+COLUNAS_REGISTRO = {
+    "modo_fonte": "TEXT",
+    "timeframe": "TEXT",
+    "cursor_entrada": "INTEGER",
+    "cursor_saida": "INTEGER",
+    "duracao_candles": "INTEGER",
+    "data_entrada": "TEXT",
+    "data_saida": "TEXT",
+    "motivo_entrada": "TEXT",
+    "motivo_texto": "TEXT",
+    "stop_planejado": "REAL",
+    "take_planejado": "REAL",
+    "aderencia": "TEXT",
+    "mfe_pct": "REAL",
+    "mae_pct": "REAL",
+    "spread_entrada": "REAL",
+    "spread_saida": "REAL",
+    "spread_pago": "REAL",
+    "corretagem": "REAL",
+    "regime_imposto": "TEXT",
+    "aliquota_pct": "REAL",
+    "imposto": "REAL",
+    "pnl_liquido_final": "REAL",
+    "contexto_json": "TEXT",
+    "registrado_em": "TEXT",
+}
 
 
 def resolve_trader_sim_db_path(canonical_sqlite_path: str) -> str:
@@ -250,6 +316,10 @@ class TraderSimRepository:
     def _init_schema(self) -> None:
         with self._conn() as c:
             c.executescript(INIT_TRADER_SIM_SCHEMA_SQL)
+            existentes = {r[1] for r in c.execute("PRAGMA table_info(sim_trades)")}
+            for coluna, tipo in COLUNAS_REGISTRO.items():
+                if coluna not in existentes:
+                    c.execute(f"ALTER TABLE sim_trades ADD COLUMN {coluna} {tipo}")
 
     def create_session(
         self,
@@ -354,8 +424,17 @@ class TraderSimRepository:
                     INSERT INTO sim_trades (
                         session_id, user_id, ticker, lado, quantidade,
                         preco_entrada, preco_saida, pnl_bruto, taxas,
-                        pnl_liquido, motivo_saida, aberto_em, fechado_em
-                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                        pnl_liquido, motivo_saida, aberto_em, fechado_em,
+                        modo_fonte, timeframe, cursor_entrada, cursor_saida,
+                        duracao_candles, data_entrada, data_saida,
+                        motivo_entrada, motivo_texto, stop_planejado,
+                        take_planejado, aderencia, mfe_pct, mae_pct,
+                        spread_entrada, spread_saida, spread_pago, corretagem,
+                        regime_imposto, aliquota_pct, imposto,
+                        pnl_liquido_final, contexto_json, registrado_em
+                    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         session_id,
@@ -371,6 +450,30 @@ class TraderSimRepository:
                         str(tr["motivo_saida"]),
                         str(tr["aberto_em"]),
                         str(tr["fechado_em"]),
+                        tr.get("modo_fonte"),
+                        tr.get("timeframe"),
+                        tr.get("cursor_entrada"),
+                        tr.get("cursor_saida"),
+                        tr.get("duracao_candles"),
+                        tr.get("data_entrada"),
+                        tr.get("data_saida"),
+                        tr.get("motivo_entrada"),
+                        tr.get("motivo_texto"),
+                        tr.get("stop_planejado"),
+                        tr.get("take_planejado"),
+                        tr.get("aderencia"),
+                        tr.get("mfe_pct"),
+                        tr.get("mae_pct"),
+                        tr.get("spread_entrada"),
+                        tr.get("spread_saida"),
+                        tr.get("spread_pago"),
+                        tr.get("corretagem"),
+                        tr.get("regime_imposto"),
+                        tr.get("aliquota_pct"),
+                        tr.get("imposto"),
+                        tr.get("pnl_liquido_final"),
+                        tr.get("contexto_json"),
+                        tr.get("registrado_em") or _agora_iso(),
                     ),
                 )
 
@@ -378,9 +481,7 @@ class TraderSimRepository:
         with self._conn() as c:
             rows = c.execute(
                 """
-                SELECT id, ticker, lado, quantidade, preco_entrada, preco_saida,
-                       pnl_bruto, taxas, pnl_liquido, motivo_saida, aberto_em, fechado_em
-                  FROM sim_trades
+                SELECT * FROM sim_trades
                  WHERE session_id = ? AND user_id = ?
                  ORDER BY id DESC
                  LIMIT ?
@@ -388,6 +489,96 @@ class TraderSimRepository:
                 (session_id, int(user_id), int(limit)),
             ).fetchall()
             return [dict(r) for r in rows]
+
+    def list_registros(self, user_id: int, limit: int = 5000) -> List[Dict[str, Any]]:
+        """Operações com contexto de todas as sessões do usuário (dataset)."""
+        with self._conn() as c:
+            rows = c.execute(
+                """
+                SELECT * FROM sim_trades
+                 WHERE user_id = ? AND contexto_json IS NOT NULL
+                 ORDER BY id ASC
+                 LIMIT ?
+                """,
+                (int(user_id), int(limit)),
+            ).fetchall()
+            return [dict(r) for r in rows]
+
+    def contar_trades_sem_contexto(self, user_id: int) -> int:
+        with self._conn() as c:
+            return int(c.execute(
+                "SELECT COUNT(*) FROM sim_trades WHERE user_id = ? AND contexto_json IS NULL",
+                (int(user_id),),
+            ).fetchone()[0])
+
+    def soma_vendas_mes(self, user_id: int, ano_mes: str) -> float:
+        """Valor vendido no mês simulado, para a isenção da operação comum."""
+        with self._conn() as c:
+            row = c.execute(
+                """
+                SELECT COALESCE(SUM(preco_saida * quantidade), 0)
+                  FROM sim_trades
+                 WHERE user_id = ? AND substr(data_saida, 1, 7) = ?
+                """,
+                (int(user_id), ano_mes),
+            ).fetchone()
+            return float(row[0] or 0.0)
+
+    def criar_oportunidade(self, dados: Dict[str, Any]) -> int:
+        with self._conn() as c:
+            cur = c.execute(
+                """
+                INSERT INTO sim_oportunidades (
+                    session_id, user_id, ticker, modo_fonte, timeframe,
+                    cursor_idx, preco_referencia, quantidade_ref, stop_ref,
+                    alvo_ref, horizonte_candles, motivo, contexto_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    dados["session_id"], int(dados["user_id"]), dados["ticker"],
+                    dados["modo_fonte"], dados["timeframe"], int(dados["cursor_idx"]),
+                    float(dados["preco_referencia"]), int(dados["quantidade_ref"]),
+                    float(dados["stop_ref"]), float(dados["alvo_ref"]),
+                    int(dados["horizonte_candles"]), dados["motivo"],
+                    dados["contexto_json"], _agora_iso(),
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def list_oportunidades(
+        self, user_id: int, session_id: Optional[str] = None, limit: int = 5000
+    ) -> List[Dict[str, Any]]:
+        with self._conn() as c:
+            if session_id:
+                rows = c.execute(
+                    "SELECT * FROM sim_oportunidades WHERE user_id = ? AND session_id = ? "
+                    "ORDER BY id ASC LIMIT ?",
+                    (int(user_id), session_id, int(limit)),
+                ).fetchall()
+            else:
+                rows = c.execute(
+                    "SELECT * FROM sim_oportunidades WHERE user_id = ? ORDER BY id ASC LIMIT ?",
+                    (int(user_id), int(limit)),
+                ).fetchall()
+            return [dict(r) for r in rows]
+
+    def concluir_oportunidade(self, opp_id: int, user_id: int, resultado: Dict[str, Any]) -> None:
+        with self._conn() as c:
+            c.execute(
+                """
+                UPDATE sim_oportunidades
+                   SET status = 'concluida', preco_saida_ref = ?, motivo_saida = ?,
+                       pnl_bruto = ?, taxas = ?, imposto = ?,
+                       pnl_liquido_final = ?, concluida_em = ?
+                 WHERE id = ? AND user_id = ? AND status = 'pendente'
+                """,
+                (
+                    float(resultado["preco_saida_ref"]), resultado["motivo_saida"],
+                    float(resultado["pnl_bruto"]), float(resultado["taxas"]),
+                    float(resultado["imposto"]), float(resultado["pnl_liquido_final"]),
+                    _agora_iso(), int(opp_id), int(user_id),
+                ),
+            )
 
     def list_sessions(self, user_id: int, limit: int = 20) -> List[Dict[str, Any]]:
         with self._conn() as c:
@@ -508,6 +699,172 @@ class TraderSimService:
             del candles[:corte]
             meta["base_idx"] += corte
 
+    @staticmethod
+    def _contexto_base(
+        row: Dict[str, Any],
+        cursor_idx: int,
+        motivo: Optional[str] = None,
+        motivo_texto: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        return {
+            "modo_fonte": row["modo_fonte"],
+            "timeframe": row["timeframe"],
+            "cursor_idx": int(cursor_idx),
+            "seed": int(row["seed"]),
+            "motivo_entrada": normalizar_motivo(motivo),
+            "motivo_texto": (motivo_texto or "").strip()[:200] or None,
+        }
+
+    def _enriquecer_trades(
+        self,
+        row: Dict[str, Any],
+        user_id: int,
+        trades: List[Dict[str, Any]],
+        cursor_saida: int,
+    ) -> List[Dict[str, Any]]:
+        """Completa cada trade fechado como linha de dataset do operador.
+
+        Imposto simulado pela regra real; o spread já está nos preços
+        executados e é só declarado. Aderência compara o plano declarado
+        (stop/alvo) com o motivo real da saída.
+        """
+        vendas_extra_mes: Dict[str, float] = {}
+        for tr in trades:
+            ctx_e = dict(tr.get("contexto_entrada") or {})
+            ctx_s = dict(tr.get("contexto_saida") or {})
+            ts_e = int(ctx_e.get("candle_ts") or 0)
+            ts_s = int(ctx_s.get("candle_ts") or 0)
+            data_e = (
+                datetime.fromtimestamp(ts_e, tz=timezone.utc).date().isoformat()
+                if ts_e else None
+            )
+            data_s = (
+                datetime.fromtimestamp(ts_s, tz=timezone.utc).date().isoformat()
+                if ts_s else None
+            )
+            cursor_e = ctx_e.get("cursor_idx")
+            valor_venda = round(float(tr["preco_saida"]) * int(tr["quantidade"]), 2)
+            ano_mes = (data_s or "")[:7]
+            vendas_mes = (
+                self.repo.soma_vendas_mes(user_id, ano_mes)
+                + vendas_extra_mes.get(ano_mes, 0.0)
+                + valor_venda
+            )
+            vendas_extra_mes[ano_mes] = vendas_extra_mes.get(ano_mes, 0.0) + valor_venda
+            imposto = calcular_imposto_simulado(
+                float(tr["pnl_liquido"]),
+                mesmo_dia=bool(data_e and data_e == data_s),
+                eh_fii=is_fii(str(tr.get("ticker") or row["ticker"])),
+                vendas_no_mes=vendas_mes,
+            )
+            tem_plano = tr.get("stop_planejado") is not None or tr.get("take_planejado") is not None
+            if not tem_plano:
+                aderencia = "sem_plano"
+            elif tr.get("motivo_saida") in ("stop_loss", "take_profit"):
+                aderencia = "seguiu_plano"
+            else:
+                aderencia = "desviou_plano"
+            tr.update({
+                "modo_fonte": row["modo_fonte"],
+                "timeframe": row["timeframe"],
+                "cursor_entrada": int(cursor_e) if cursor_e is not None else None,
+                "cursor_saida": int(ctx_s.get("cursor_idx", cursor_saida)),
+                "duracao_candles": (
+                    int(ctx_s.get("cursor_idx", cursor_saida)) - int(cursor_e)
+                    if cursor_e is not None else None
+                ),
+                "data_entrada": data_e,
+                "data_saida": data_s,
+                "motivo_entrada": normalizar_motivo(ctx_e.get("motivo_entrada")),
+                "motivo_texto": ctx_e.get("motivo_texto"),
+                "aderencia": aderencia,
+                "spread_entrada": ctx_e.get("spread"),
+                "spread_saida": ctx_s.get("spread"),
+                "regime_imposto": imposto["regime"],
+                "aliquota_pct": imposto["aliquota_pct"],
+                "imposto": imposto["imposto"],
+                "pnl_liquido_final": round(float(tr["pnl_liquido"]) - imposto["imposto"], 2),
+                "contexto_json": json.dumps(
+                    {"entrada": ctx_e, "saida": ctx_s, "imposto": imposto},
+                    ensure_ascii=False,
+                ),
+                "registrado_em": _agora_iso(),
+            })
+        return trades
+
+    def _painel_registro(self, user_id: int) -> Dict[str, Any]:
+        registros = self.repo.list_registros(user_id)
+        oportunidades = self.repo.list_oportunidades(user_id)
+        painel = calcular_painel_registro(registros, oportunidades)
+        painel["trades_antigos_sem_contexto"] = self.repo.contar_trades_sem_contexto(user_id)
+        painel["recentes"] = [
+            {
+                k: r.get(k)
+                for k in (
+                    "ticker", "lado", "quantidade", "preco_entrada", "preco_saida",
+                    "pnl_bruto", "taxas", "corretagem", "spread_pago", "imposto",
+                    "pnl_liquido_final", "motivo_entrada", "motivo_saida",
+                    "aderencia", "modo_fonte", "timeframe", "duracao_candles",
+                    "regime_imposto", "data_saida",
+                )
+            }
+            for r in registros[-20:][::-1]
+        ]
+        return painel
+
+    def _avaliar_oportunidades(
+        self,
+        row: Dict[str, Any],
+        user_id: int,
+        candle: Dict[str, Any],
+        cursor_idx: int,
+    ) -> None:
+        """Fecha contrafactuais pendentes da sessão neste candle.
+
+        Regra fixa declarada: long no ask do registro, stop -1%, alvo +2%,
+        horizonte de 20 candles, stop antes do alvo no mesmo candle.
+        """
+        for opp in self.repo.list_oportunidades(user_id, session_id=row["id"]):
+            if opp["status"] != "pendente" or cursor_idx <= int(opp["cursor_idx"]):
+                continue
+            high_p, low_p, close_p = float(candle["high"]), float(candle["low"]), float(candle["close"])
+            preco_saida: Optional[float] = None
+            motivo = ""
+            if low_p <= float(opp["stop_ref"]):
+                preco_saida, motivo = float(opp["stop_ref"]), "stop_contrafactual"
+            elif high_p >= float(opp["alvo_ref"]):
+                preco_saida, motivo = float(opp["alvo_ref"]), "alvo_contrafactual"
+            elif cursor_idx - int(opp["cursor_idx"]) >= int(opp["horizonte_candles"]):
+                preco_saida, motivo = close_p, "horizonte_contrafactual"
+            if preco_saida is None:
+                continue
+            qtd = int(opp["quantidade_ref"])
+            pnl_bruto = round((preco_saida - float(opp["preco_referencia"])) * qtd, 2)
+            taxas = round(
+                TraderSimEngine._calcular_taxa(float(opp["preco_referencia"]), qtd)
+                + TraderSimEngine._calcular_taxa(preco_saida, qtd),
+                2,
+            )
+            ctx = json.loads(opp["contexto_json"] or "{}")
+            data_e = ctx.get("data_registro")
+            data_s = datetime.fromtimestamp(
+                int(candle.get("ts", 0) or 0), tz=timezone.utc
+            ).date().isoformat()
+            imposto = calcular_imposto_simulado(
+                pnl_bruto - taxas,
+                mesmo_dia=bool(data_e and data_e == data_s),
+                eh_fii=is_fii(str(opp["ticker"])),
+                vendas_no_mes=preco_saida * qtd,
+            )
+            self.repo.concluir_oportunidade(opp["id"], user_id, {
+                "preco_saida_ref": preco_saida,
+                "motivo_saida": motivo,
+                "pnl_bruto": pnl_bruto,
+                "taxas": taxas,
+                "imposto": imposto["imposto"],
+                "pnl_liquido_final": round(pnl_bruto - taxas - imposto["imposto"], 2),
+            })
+
     def _montar_payload(
         self,
         row: Dict[str, Any],
@@ -593,6 +950,8 @@ class TraderSimService:
                 "patrimonio_liquido": float(estado.get("patrimonio_liquido", estado["saldo_atual"])),
             },
             "ultimo_alerta": estado.get("ultimo_alerta"),
+            "corretagem_por_ordem": float(estado.get("corretagem_por_ordem", 0.0) or 0.0),
+            "painel_registro": self._painel_registro(user_id),
             "book_simulado": self._book_simulado_snapshot(visiveis, len(visiveis) - 1, seed),
             "candle_diario": row["modo_fonte"] == "historico",
         }
@@ -606,6 +965,7 @@ class TraderSimService:
         qtd_candles: int = 180,
         modo_fonte: str = "sintetico",
         seed: Optional[int] = None,
+        corretagem_por_ordem: float = 0.0,
     ) -> Dict[str, Any]:
         ticker_norm = (ticker or "BBAS3").strip().upper()
         tf_norm = (timeframe or "M5").strip().upper()
@@ -655,7 +1015,9 @@ class TraderSimService:
                 ticker_norm, tf_norm, qtd=buffer_inicial, seed=seed_val
             )
         cursor_idx = min(self.CURSOR_INICIAL, len(candles) - 1)
-        estado = novo_estado_inicial(saldo)
+        estado = novo_estado_inicial(
+            saldo, corretagem_por_ordem=max(0.0, min(float(corretagem_por_ordem or 0.0), 1000.0))
+        )
         estado["_replay"] = meta
         TraderSimEngine._atualizar_metricas_patrimonio(estado, float(candles[cursor_idx]["close"]))
 
@@ -705,10 +1067,13 @@ class TraderSimService:
                     candle=candle,
                     book=book,
                     ticker=row["ticker"],
+                    contexto_extra=self._contexto_base(row, cursor_idx),
                 )
             )
+            self._avaliar_oportunidades(row, user_id, candle, cursor_idx)
 
         self._garantir_bloco(row, estado, candles, cursor_idx)
+        novos_trades = self._enriquecer_trades(row, user_id, novos_trades, cursor_idx)
         status = (
             "concluida"
             if meta["total"] and cursor_idx >= meta["total"] - 1
@@ -737,6 +1102,8 @@ class TraderSimService:
         preco_gatilho: Optional[float] = None,
         stop_loss: Optional[float] = None,
         take_profit: Optional[float] = None,
+        motivo: Optional[str] = None,
+        motivo_texto: Optional[str] = None,
     ) -> Dict[str, Any]:
         row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)
         lado_up = (lado or "").strip().upper()
@@ -773,6 +1140,7 @@ class TraderSimService:
                 stop_loss=sl,
                 take_profit=tp,
                 ticker=row["ticker"],
+                contexto_extra=self._contexto_base(row, cursor_idx, motivo, motivo_texto),
             )
         else:
             if preco_gatilho is None or float(preco_gatilho) <= 0:
@@ -787,8 +1155,17 @@ class TraderSimService:
                 stop_loss=sl,
                 take_profit=tp,
                 criado_em=str(candle.get("label", "")),
+                contexto=contexto_de_candle_book(
+                    candle,
+                    gerar_book_ofertas(
+                        candle=candle, tick_size=tick, niveis=8, seed=int(row["seed"]),
+                        ordens_pendentes=estado.get("ordens_pendentes", []),
+                    ),
+                    self._contexto_base(row, cursor_idx, motivo, motivo_texto),
+                ),
             )
 
+        novos_trades = self._enriquecer_trades(row, user_id, novos_trades, cursor_idx)
         self.repo.update_session_state(
             session_id=session_id,
             user_id=user_id,
@@ -841,9 +1218,11 @@ class TraderSimService:
                 book=book,
                 candle=candle,
                 ticker=row["ticker"],
+                contexto_extra=self._contexto_base(row, cursor_idx),
             )
             for t in novos_trades:
                 t["motivo_saida"] = "flatten"
+        novos_trades = self._enriquecer_trades(row, user_id, novos_trades, cursor_idx)
         self.repo.update_session_state(
             session_id=session_id,
             user_id=user_id,
@@ -854,6 +1233,58 @@ class TraderSimService:
             candles=candles,
         )
         return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
+
+    def registrar_oportunidade(
+        self,
+        session_id: str,
+        user_id: int,
+        motivo: Optional[str] = None,
+        motivo_texto: Optional[str] = None,
+        quantidade_ref: int = 100,
+    ) -> Dict[str, Any]:
+        """Registra oportunidade avaliada e não operada, com contrafactual.
+
+        Regra fixa declarada: long hipotético no best_ask atual, stop -1%,
+        alvo +2%, horizonte de 20 candles. O replay fecha o contrafactual
+        candle a candle; nada é operado de verdade.
+        """
+        row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)
+        cursor_idx = int(row["cursor_idx"])
+        candle = candles[cursor_idx - self._meta_replay(estado, candles)["base_idx"]]
+        tick = float(row["tick_size"])
+        book = gerar_book_ofertas(
+            candle=candle, tick_size=tick, niveis=8, seed=int(row["seed"]),
+            ordens_pendentes=estado.get("ordens_pendentes", []),
+        )
+        preco_ref = float(book.get("best_ask") or candle["close"])
+        qtd_ref = max(1, min(int(quantidade_ref or 100), 1_000_000))
+        contexto = contexto_de_candle_book(
+            candle, book, self._contexto_base(row, cursor_idx, motivo, motivo_texto)
+        )
+        contexto["data_registro"] = datetime.fromtimestamp(
+            int(candle.get("ts", 0) or 0), tz=timezone.utc
+        ).date().isoformat()
+        contexto["regra_contrafactual"] = (
+            "long no best_ask, stop -1%, alvo +2%, horizonte 20 candles, stop antes do alvo"
+        )
+        opp_id = self.repo.criar_oportunidade({
+            "session_id": session_id,
+            "user_id": user_id,
+            "ticker": row["ticker"],
+            "modo_fonte": row["modo_fonte"],
+            "timeframe": row["timeframe"],
+            "cursor_idx": cursor_idx,
+            "preco_referencia": preco_ref,
+            "quantidade_ref": qtd_ref,
+            "stop_ref": arredondar_tick(preco_ref * 0.99, tick),
+            "alvo_ref": arredondar_tick(preco_ref * 1.02, tick),
+            "horizonte_candles": 20,
+            "motivo": normalizar_motivo(motivo),
+            "contexto_json": json.dumps(contexto, ensure_ascii=False),
+        })
+        payload = self._montar_payload(row, estado, candles, user_id)
+        payload["oportunidade_registrada"] = opp_id
+        return payload
 
     def listar_sessoes(self, user_id: int, limit: int = 20) -> List[Dict[str, Any]]:
         return self.repo.list_sessions(user_id=user_id, limit=limit)

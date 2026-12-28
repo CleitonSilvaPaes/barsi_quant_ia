@@ -36,6 +36,7 @@ class CreateSessionRequest(BaseModel):
     qtd_candles: int = Field(default=180, ge=60, le=500)
     modo_fonte: str = Field(default="sintetico")
     seed: Optional[int] = None
+    corretagem_por_ordem: float = Field(default=0.0, ge=0.0, le=1000.0)
 
 
 class StepSessionRequest(BaseModel):
@@ -49,6 +50,8 @@ class CreateOrderRequest(BaseModel):
     preco_gatilho: Optional[float] = Field(default=None, gt=0)
     stop_loss: Optional[float] = Field(default=None, gt=0)
     take_profit: Optional[float] = Field(default=None, gt=0)
+    motivo: Optional[str] = Field(default=None, max_length=40)
+    motivo_texto: Optional[str] = Field(default=None, max_length=200)
 
 
 @router.get("/api/trader-sim/sessions")
@@ -74,6 +77,7 @@ async def create_trader_sim_session(
             qtd_candles=body.qtd_candles,
             modo_fonte=body.modo_fonte,
             seed=body.seed,
+            corretagem_por_ordem=body.corretagem_por_ordem,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
@@ -117,6 +121,8 @@ async def create_trader_sim_order(
             preco_gatilho=body.preco_gatilho,
             stop_loss=body.stop_loss,
             take_profit=body.take_profit,
+            motivo=body.motivo,
+            motivo_texto=body.motivo_texto,
         )
     except KeyError:
         raise HTTPException(status_code=404, detail="Sessão de treino não encontrada")
@@ -171,3 +177,28 @@ async def concluir_trader_sim_licao(
 async def get_trader_sim_estudo_book(request: Request, ticker: str = "BBAS3") -> Dict[str, Any]:
     _require_user_id(request)
     return _get_service().estudo_book(ticker=ticker)
+
+
+class OportunidadeRequest(BaseModel):
+    motivo: Optional[str] = Field(default=None, max_length=40)
+    motivo_texto: Optional[str] = Field(default=None, max_length=200)
+    quantidade_ref: int = Field(default=100, gt=0, le=1_000_000)
+
+
+@router.post("/api/trader-sim/sessions/{session_id}/oportunidade")
+async def registrar_oportunidade_trader_sim(
+    session_id: str, body: OportunidadeRequest, request: Request
+) -> Dict[str, Any]:
+    """Oportunidade avaliada e não operada, com contrafactual por regra fixa."""
+    uid = _require_user_id(request)
+    svc = _get_service()
+    try:
+        return svc.registrar_oportunidade(
+            session_id=session_id,
+            user_id=uid,
+            motivo=body.motivo,
+            motivo_texto=body.motivo_texto,
+            quantidade_ref=body.quantidade_ref,
+        )
+    except KeyError:
+        raise HTTPException(status_code=404, detail="Sessão de treino não encontrada")

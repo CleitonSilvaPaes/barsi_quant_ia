@@ -359,7 +359,7 @@
     <span id="ts-fonte-badge" style="font-size:0.75rem; color:var(--text-muted); margin-left:0.5rem;">Banco isolado: trader_sim.db</span>
   </div>
   <div style="font-size:0.76rem; color:var(--text-muted);">
-    Taxa B3 simulada: 0,03%/ponta · Clique em qualquer preço do Book para ordem LIMIT
+    Taxa B3 simulada: 0,03%/ponta · Imposto simulado: day trade 20% · comum 15% (isenção até R$ 20 mil/mês em vendas) · FII 20%
   </div>
 </div>
 
@@ -396,6 +396,10 @@
   <div class="ts-field">
     <label for="ts-saldo">Saldo R$</label>
     <input id="ts-saldo" type="number" value="100000" min="1000" step="1000" style="width:96px;">
+  </div>
+  <div class="ts-field">
+    <label for="ts-corretagem">Corretagem/ordem R$</label>
+    <input id="ts-corretagem" type="number" value="0" min="0" step="0.01" style="width:72px;">
   </div>
   <button id="ts-btn-nova" class="btn btn-green" type="button">Nova Sessão</button>
   <button id="ts-btn-play" class="btn btn-outline" type="button">▶ Play</button>
@@ -522,9 +526,27 @@
           Stop Loss
           <input id="ts-order-sl" type="number" step="0.01" placeholder="Opcional">
         </label>
-        <label style="grid-column: 1 / -1;">
+        <label>
           Take Profit
           <input id="ts-order-tp" type="number" step="0.01" placeholder="Opcional">
+        </label>
+        <label>
+          Motivo declarado
+          <select id="ts-order-motivo">
+            <option value="sem_motivo_declarado" selected>Sem motivo declarado</option>
+            <option value="leitura_book">Leitura de book</option>
+            <option value="rompimento">Rompimento</option>
+            <option value="suporte_resistencia">Suporte/resistência</option>
+            <option value="tendencia_ema">Tendência/EMA</option>
+            <option value="provento_proximo">Provento próximo</option>
+            <option value="preco_teto">Preço teto</option>
+            <option value="estudo_curso">Estudo/curso</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+        <label style="grid-column: 1 / -1;">
+          Nota do motivo (opcional, fica no registro)
+          <input id="ts-order-motivo-texto" type="text" maxlength="200" placeholder="Por que entrar agora?">
         </label>
       </div>
       <div class="ts-order-actions">
@@ -532,6 +554,9 @@
         <button id="ts-btn-sell" class="ts-btn-sell" type="button">VENDER</button>
       </div>
       <button id="ts-btn-flatten" class="ts-btn-flatten" type="button">ZERAR POSIÇÃO / CANCELAR ORDENS</button>
+      <button id="ts-btn-oportunidade" class="btn btn-outline" type="button" style="width:100%; margin-top:0.4rem;"
+        title="Registra a oportunidade avaliada e não operada; contrafactual por regra fixa: long no ask, stop -1%, alvo +2%, 20 candles">
+        NÃO OPERAR: REGISTRAR OPORTUNIDADE</button>
     </div>
 
     <!-- Times & Trades -->
@@ -630,6 +655,30 @@
 </div>
 
 
+<!-- Painel do registro com contexto (Etapa 1 do robô ML) -->
+<div class="card" style="margin-top:1rem;">
+  <h3 style="margin:0 0 0.4rem 0;">🧾 Registro de operações com contexto
+    <span id="ts-registro-marco" style="font-size:0.75rem; color:var(--text-muted);"></span></h3>
+  <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.7rem 0;">
+    Cada operação fechada vira uma linha de dataset no banco isolado: modo, candle, book e spread
+    da entrada, motivo declarado, stop/alvo planejados e resultado líquido de taxas, corretagem e
+    imposto simulado (day trade 20% sem isenção · comum 15% com isenção até R$ 20 mil/mês em vendas ·
+    FII 20% sem isenção). O spread já está nos preços executados e não é descontado de novo.
+    Nenhum modelo treinado nesta etapa e nenhuma vantagem afirmada antes do critério do estudo.</p>
+  <div id="ts-registro-painel" style="font-size:0.82rem;">Carregando registro...</div>
+  <div class="table-container" style="margin-top:0.6rem;">
+    <table class="tbl">
+      <thead><tr>
+        <th>Ativo</th><th>Lado</th><th>Motivo</th><th>Bruto</th><th>Taxas</th>
+        <th>Spread pago</th><th>Imposto sim.</th><th>Líquido final</th><th>Aderência</th>
+      </tr></thead>
+      <tbody id="ts-registro-body">
+        <tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Nenhuma operação registrada com contexto ainda.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
 <!-- Curso de operacao + book simulado / estudo ML -->
 <div class="card" style="margin-top:1rem;">
   <h3 style="margin:0 0 0.4rem 0;">🎓 Curso de operação no simulador
@@ -651,4 +700,4 @@
   <div id="ts-estudo-book" style="font-size:0.82rem; margin-top:0.6rem;"></div>
 </div>
 
-<script src="/static/js/trader_sim.js?v=4"></script>
+<script src="/static/js/trader_sim.js?v=5"></script>

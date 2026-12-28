@@ -105,6 +105,7 @@
     renderPosicaoEOrdens();
     renderDiario();
     renderBookSimulado();
+    renderRegistro();
     desenharGrafico();
   }
 
@@ -124,6 +125,7 @@
           modo_fonte: modoFonte,
           saldo_inicial: saldo,
           qtd_candles: 180,
+          corretagem_por_ordem: Number(document.getElementById("ts-corretagem").value || 0),
         }),
       });
       state.panOffset = 0;
@@ -197,6 +199,9 @@
     if (tipo !== "MARKET") payload.preco_gatilho = precoRaw ? Number(precoRaw) : null;
     if (slRaw) payload.stop_loss = Number(slRaw);
     if (tpRaw) payload.take_profit = Number(tpRaw);
+    payload.motivo = document.getElementById("ts-order-motivo").value;
+    const motivoTexto = document.getElementById("ts-order-motivo-texto").value.trim();
+    if (motivoTexto) payload.motivo_texto = motivoTexto;
 
     try {
       const data = await apiJson(
@@ -705,6 +710,75 @@
   }
 
 
+
+  function renderRegistro() {
+    const el = document.getElementById("ts-registro-painel");
+    const tbody = document.getElementById("ts-registro-body");
+    if (!el || !state.session) return;
+    const p = state.session.painel_registro || {};
+    const vol = p.volume || {};
+    const opp = p.oportunidades || {};
+    const marco = document.getElementById("ts-registro-marco");
+    if (marco) marco.textContent = vol.rotulo ? "(" + vol.rotulo + ")" : "";
+    el.innerHTML =
+      "Operações registradas: <b>" + safeEsc(p.total_operacoes || 0) + "</b>" +
+      (p.trades_antigos_sem_contexto ? " (+" + safeEsc(p.trades_antigos_sem_contexto) + " antigos sem contexto)" : "") +
+      " · Taxa de acerto: <b>" + (p.taxa_acerto_pct == null ? "—" : safeEsc(p.taxa_acerto_pct) + "% ±" + safeEsc(p.incerteza_pp) + " p.p.") + "</b>" +
+      " · Expectativa líquida/operação: <b>" + (p.expectativa_liquida == null ? "—" : fmtMoney(p.expectativa_liquida)) + "</b>" +
+      "<br>Bruto: " + fmtMoney(p.pnl_bruto_total) + " · Taxas: " + fmtMoney(p.taxas_total) +
+      " · Corretagem: " + fmtMoney(p.corretagem_total) + " · Spread pago (já nos preços): " + fmtMoney(p.spread_pago_total) +
+      " · Imposto simulado: " + fmtMoney(p.imposto_simulado_total) +
+      " · <b>Líquido final: " + fmtMoney(p.pnl_liquido_final_total) + "</b>" +
+      "<br>Com stop declarado: " + (p.com_stop_pct == null ? "—" : safeEsc(p.com_stop_pct) + "%") +
+      " · Aderência ao plano: " + (p.aderencia_pct == null ? "—" : safeEsc(p.aderencia_pct) + "% de " + safeEsc(p.com_plano) + " com plano") +
+      (vol.faltam ? " · Faltam " + safeEsc(vol.faltam) + " operações para o próximo marco" : "") +
+      "<br>Oportunidades não operadas: " + safeEsc(opp.total || 0) +
+      " (" + safeEsc(opp.pendentes || 0) + " pendentes, " + safeEsc(opp.concluidas || 0) + " concluídas)" +
+      (opp.expectativa_contrafactual == null ? "" :
+        " · expectativa contrafactual: " + fmtMoney(opp.expectativa_contrafactual)) +
+      "<br><span style='color:var(--text-muted);'>" + safeEsc(p.afirmacao || "") + "</span>";
+    if (!tbody) return;
+    const recentes = p.recentes || [];
+    if (recentes.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Nenhuma operação registrada com contexto ainda. Opere e feche uma posição.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = recentes.map(function (r) {
+      const cls = Number(r.pnl_liquido_final || 0) >= 0 ? "ts-pos-green" : "ts-pos-red";
+      return "<tr><td><strong>" + safeEsc(r.ticker) + "</strong></td>" +
+        "<td>" + safeEsc(r.lado) + "</td>" +
+        "<td>" + safeEsc(r.motivo_entrada) + "</td>" +
+        "<td>" + fmtMoney(r.pnl_bruto) + "</td>" +
+        "<td>" + fmtMoney(r.taxas) + "</td>" +
+        "<td>" + fmtMoney(r.spread_pago) + "</td>" +
+        "<td>" + fmtMoney(r.imposto) + " (" + safeEsc(r.regime_imposto) + ")</td>" +
+        '<td class="' + cls + '"><strong>' + fmtMoney(r.pnl_liquido_final) + "</strong></td>" +
+        "<td>" + safeEsc(r.aderencia) + "</td></tr>";
+    }).join("");
+  }
+
+  async function registrarOportunidade() {
+    if (!state.session) return;
+    try {
+      const data = await apiJson(
+        "/api/trader-sim/sessions/" + encodeURIComponent(state.session.session_id) + "/oportunidade",
+        {
+          method: "POST",
+          headers: csrfHeaders(true),
+          body: JSON.stringify({
+            motivo: document.getElementById("ts-order-motivo").value,
+            motivo_texto: document.getElementById("ts-order-motivo-texto").value.trim() || null,
+            quantidade_ref: parseInt(document.getElementById("ts-order-qty").value || "100", 10),
+          }),
+        }
+      );
+      aplicarEstado(data);
+      toast("Oportunidade não operada registrada; contrafactual anda com o replay.", "success");
+    } catch (err) {
+      toast("Erro ao registrar oportunidade: " + err.message, "error");
+    }
+  }
+
   function renderBookSimulado() {
     const el = document.getElementById("ts-book-simulado");
     if (!el || !state.session) return;
@@ -793,6 +867,7 @@
     document.getElementById("ts-btn-buy").addEventListener("click", function () { enviarOrdem("BUY"); });
     document.getElementById("ts-btn-sell").addEventListener("click", function () { enviarOrdem("SELL"); });
     document.getElementById("ts-btn-flatten").addEventListener("click", zerarPosicao);
+    document.getElementById("ts-btn-oportunidade").addEventListener("click", registrarOportunidade);
 
     document.querySelectorAll(".ts-qty-chips button").forEach(function (btn) {
       btn.addEventListener("click", function () {

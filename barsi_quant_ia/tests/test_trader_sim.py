@@ -387,3 +387,101 @@ def test_replay_historico_em_blocos_ate_o_fim_do_dado(tmp_path):
     assert s["progresso"]["atual"] == 400
     assert s["progresso"]["concluida"] is True
     assert s["status"] == "concluida"
+
+
+def test_registro_contexto_liquido_e_painel(tmp_path):
+    """Etapa 1: operação fechada vira linha de dataset com a conta conferindo."""
+    canonical_db = str(tmp_path / "barsi_memory.db")
+    sqlite3.connect(canonical_db).close()
+    svc = TraderSimService(canonical_db)
+    s = svc.criar_sessao(
+        user_id=1, ticker="PETR4", timeframe="M5", seed=101,
+        saldo_inicial=100000.0, corretagem_por_ordem=5.0,
+    )
+    sid = s["session_id"]
+    assert s["painel_registro"]["total_operacoes"] == 0
+    assert s["painel_registro"]["volume"]["marco"] == "descritivo"
+
+    book = s["book"]
+    ask = float(book["best_ask"])
+    s = svc.enviar_ordem(
+        sid, user_id=1, lado="BUY", tipo="MARKET", quantidade=100,
+        stop_loss=round(ask * 0.98, 2), take_profit=round(ask * 1.04, 2),
+        motivo="leitura_book", motivo_texto="imbalance comprador",
+    )
+    assert s["posicao"]["quantidade"] == 100
+    assert s["posicao"]["contexto_entrada"]["motivo_entrada"] == "leitura_book"
+    assert s["posicao"]["contexto_entrada"]["spread"] == book["spread"]
+
+    s = svc.avancar(sid, user_id=1, passos=3)
+    s = svc.zerar_posicao(sid, user_id=1)
+    assert s["posicao"]["quantidade"] == 0
+
+    registros = svc.repo.list_registros(user_id=1)
+    assert len(registros) == 1
+    r = registros[0]
+    assert r["ticker"] == "PETR4"
+    assert r["modo_fonte"] == "sintetico"
+    assert r["timeframe"] == "M5"
+    assert r["motivo_entrada"] == "leitura_book"
+    assert r["motivo_texto"] == "imbalance comprador"
+    assert r["stop_planejado"] is not None and r["take_planejado"] is not None
+    assert r["aderencia"] in ("seguiu_plano", "desviou_plano")
+    assert r["duracao_candles"] == 3
+    assert r["spread_entrada"] == book["spread"]
+    assert r["spread_pago"] >= 0
+    # Conta conferindo à mão: líquido final = bruto - taxas - corretagem - imposto.
+    # Corretagem: R$ 5 na entrada + R$ 5 na saída.
+    assert r["corretagem"] == 10.0
+    esperado = round(r["pnl_bruto"] - r["taxas"] - r["corretagem"] - r["imposto"], 2)
+    assert r["pnl_liquido_final"] == esperado
+    # Mesmo dia simulado (M5): day trade 20% sem isenção sobre lucro, zero no prejuízo.
+    assert r["regime_imposto"] == "day_trade"
+    assert r["aliquota_pct"] == 20.0
+    if r["pnl_liquido"] > 0:
+        assert r["imposto"] == round(r["pnl_liquido"] * 0.20, 2)
+    else:
+        assert r["imposto"] == 0.0
+    import json as _json
+    contexto = _json.loads(r["contexto_json"])
+    assert contexto["entrada"]["imbalance"] == book["imbalance"]
+    assert contexto["saida"]["candle_ts"] > contexto["entrada"]["candle_ts"]
+
+    painel = s["painel_registro"]
+    assert painel["total_operacoes"] == 1
+    assert painel["pnl_liquido_final_total"] == r["pnl_liquido_final"]
+    assert painel["expectativa_liquida"] == r["pnl_liquido_final"]
+    assert painel["incerteza_pp"] == 98.0  # 1 operação: não afirma nada
+    assert painel["volume"]["faltam"] == 50
+    assert "nenhuma vantagem afirmada" in painel["afirmacao"]
+    assert painel["recentes"][0]["motivo_entrada"] == "leitura_book"
+    # Isolamento: outro usuário não vê o registro.
+    assert svc.repo.list_registros(user_id=2) == []
+
+
+def test_oportunidade_nao_operada_contrafactual(tmp_path):
+    """Oportunidade não operada fecha pela regra fixa andando com o replay."""
+    canonical_db = str(tmp_path / "barsi_memory.db")
+    sqlite3.connect(canonical_db).close()
+    svc = TraderSimService(canonical_db)
+    s = svc.criar_sessao(user_id=1, ticker="BBAS3", timeframe="M5", seed=7)
+    sid = s["session_id"]
+    s = svc.registrar_oportunidade(
+        sid, user_id=1, motivo="leitura_book", quantidade_ref=100
+    )
+    assert s["oportunidade_registrada"] >= 1
+    assert s["painel_registro"]["oportunidades"]["pendentes"] == 1
+    assert s["posicao"]["quantidade"] == 0  # nada foi operado
+    for _ in range(5):
+        s = svc.avancar(sid, user_id=1, passos=20)
+        if s["painel_registro"]["oportunidades"]["concluidas"] == 1:
+            break
+    opp = s["painel_registro"]["oportunidades"]
+    assert opp["concluidas"] == 1
+    assert opp["pendentes"] == 0
+    assert opp["expectativa_contrafactual"] is not None
+    registros_opp = svc.repo.list_oportunidades(user_id=1)
+    assert registros_opp[0]["motivo_saida"] in (
+        "stop_contrafactual", "alvo_contrafactual", "horizonte_contrafactual",
+    )
+    assert svc.repo.list_oportunidades(user_id=2) == []

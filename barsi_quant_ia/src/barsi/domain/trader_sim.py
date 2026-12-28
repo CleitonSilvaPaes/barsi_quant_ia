@@ -19,6 +19,178 @@ TAXA_B3_PCT = 0.0003  # 0,03% de emolumentos/liquidação por ponta
 # cai a 20% da exposição (margem de manutenção), como numa corretora.
 MARGEM_MANUTENCAO_PCT = 0.20
 
+# Imposto simulado da Etapa 1 do robô ML (registro com contexto). O imposto
+# NÃO é descontado do saldo da sessão (no real ele é pago depois, via DARF);
+# ele entra no resultado líquido final do registro e do painel.
+# Day trade: 20% sem isenção. Operação comum em ações: 15% com isenção se as
+# vendas do mês ficarem até R$ 20 mil. FII: 20% sem isenção.
+ALIQUOTA_DAY_TRADE = 0.20
+ALIQUOTA_COMUM = 0.15
+ALIQUOTA_FII = 0.20
+ISENCAO_VENDAS_MES = 20000.0
+
+# Etiquetas fechadas de motivo declarado antes de entrar (dataset do operador).
+MOTIVOS_ENTRADA = (
+    "leitura_book",
+    "rompimento",
+    "suporte_resistencia",
+    "tendencia_ema",
+    "provento_proximo",
+    "preco_teto",
+    "estudo_curso",
+    "outro",
+    "sem_motivo_declarado",
+)
+
+
+def normalizar_motivo(motivo: Optional[str]) -> str:
+    m = (motivo or "").strip().lower()
+    return m if m in MOTIVOS_ENTRADA else "sem_motivo_declarado"
+
+
+def contexto_de_candle_book(
+    candle: Dict[str, Any],
+    book: Optional[Dict[str, Any]] = None,
+    extra: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Contexto point-in-time da decisão: só o que era visível no candle."""
+    book = book or {}
+    bids = book.get("bids") or []
+    asks = book.get("asks") or []
+    ctx: Dict[str, Any] = {
+        "candle_ts": int(candle.get("ts", 0) or 0),
+        "candle_label": str(candle.get("label", "")),
+        "candle": {
+            k: candle.get(k) for k in ("open", "high", "low", "close", "volume")
+        },
+        "best_bid": book.get("best_bid"),
+        "best_ask": book.get("best_ask"),
+        "spread": book.get("spread"),
+        "imbalance": book.get("imbalance"),
+        "profundidade_bid": sum(int(n.get("quantidade", 0)) for n in bids),
+        "profundidade_ask": sum(int(n.get("quantidade", 0)) for n in asks),
+    }
+    if extra:
+        ctx.update(extra)
+    return ctx
+
+
+def calcular_imposto_simulado(
+    pnl_antes_imposto: float,
+    *,
+    mesmo_dia: bool,
+    eh_fii: bool,
+    vendas_no_mes: float,
+) -> Dict[str, Any]:
+    """Imposto simulado pela regra real, com regime e alíquota declarados."""
+    lucro = float(pnl_antes_imposto)
+    if mesmo_dia:
+        regime, aliquota, isento = "day_trade", ALIQUOTA_DAY_TRADE, False
+    elif eh_fii:
+        regime, aliquota, isento = "fii", ALIQUOTA_FII, False
+    elif float(vendas_no_mes) <= ISENCAO_VENDAS_MES:
+        regime, aliquota, isento = "comum_isento", ALIQUOTA_COMUM, True
+    else:
+        regime, aliquota, isento = "comum", ALIQUOTA_COMUM, False
+    imposto = 0.0 if isento or lucro <= 0 else round(lucro * aliquota, 2)
+    return {
+        "regime": regime,
+        "aliquota_pct": round(aliquota * 100.0, 2),
+        "isento": isento,
+        "vendas_no_mes": round(float(vendas_no_mes), 2),
+        "imposto": imposto,
+    }
+
+
+def _marco_volume(total: int) -> Dict[str, Any]:
+    """Marco de volume do estudo: o que a amostra autoriza afirmar."""
+    if total <= 50:
+        return {"marco": "descritivo", "rotulo": "Descritivo (até 50 operações)",
+                "proximo_marco_em": 51, "faltam": 51 - total}
+    if total <= 200:
+        return {"marco": "hipoteses", "rotulo": "Hipóteses (51–200 operações)",
+                "proximo_marco_em": 201, "faltam": 201 - total}
+    if total <= 400:
+        return {"marco": "shadow", "rotulo": "Modelo em shadow (201–400 operações)",
+                "proximo_marco_em": 401, "faltam": 401 - total}
+    return {"marco": "criterio", "rotulo": "Elegível ao critério pré-declarado (400+)",
+            "proximo_marco_em": None, "faltam": 0}
+
+
+def calcular_painel_registro(
+    registros: Sequence[Dict[str, Any]],
+    oportunidades: Optional[Sequence[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Painel líquido descritivo das operações registradas com contexto.
+
+    Sem afirmar vantagem: taxa de acerto sempre com incerteza conservadora
+    (aproximação binomial de variância máxima, a mesma tabela do estudo).
+    """
+    regs = list(registros)
+    total = len(regs)
+    finais = [float(r.get("pnl_liquido_final", r.get("pnl_liquido", 0.0))) for r in regs]
+    vencedores = sum(1 for v in finais if v > 0)
+    taxa = round(vencedores / total * 100.0, 1) if total else None
+    incerteza = round(min(100.0, 1.96 * math.sqrt(0.25 / total) * 100.0), 1) if total else None
+    com_plano = [r for r in regs if r.get("stop_planejado") is not None
+                 or r.get("take_planejado") is not None]
+    seguiu = sum(1 for r in com_plano if r.get("aderencia") == "seguiu_plano")
+    por_motivo: Dict[str, Dict[str, Any]] = {}
+    for r, v in zip(regs, finais):
+        m = str(r.get("motivo_entrada") or "sem_motivo_declarado")
+        item = por_motivo.setdefault(m, {"total": 0, "pnl_liquido_final": 0.0})
+        item["total"] += 1
+        item["pnl_liquido_final"] = round(item["pnl_liquido_final"] + v, 2)
+    opps = list(oportunidades or [])
+    opps_concluidas = [o for o in opps if o.get("status") == "concluida"]
+    opps_finais = [float(o.get("pnl_liquido_final") or 0.0) for o in opps_concluidas]
+    return {
+        "total_operacoes": total,
+        "vencedores": vencedores,
+        "perdedores": sum(1 for v in finais if v < 0),
+        "taxa_acerto_pct": taxa,
+        "incerteza_pp": incerteza,
+        "expectativa_liquida": round(sum(finais) / total, 2) if total else None,
+        "pnl_bruto_total": round(sum(float(r.get("pnl_bruto", 0.0)) for r in regs), 2),
+        "taxas_total": round(sum(float(r.get("taxas", 0.0)) for r in regs), 2),
+        "corretagem_total": round(sum(float(r.get("corretagem", 0.0) or 0.0) for r in regs), 2),
+        "spread_pago_total": round(sum(float(r.get("spread_pago", 0.0) or 0.0) for r in regs), 2),
+        "imposto_simulado_total": round(sum(float(r.get("imposto", 0.0) or 0.0) for r in regs), 2),
+        "pnl_liquido_final_total": round(sum(finais), 2),
+        "com_stop_pct": (
+            round(sum(1 for r in regs if r.get("stop_planejado") is not None) / total * 100.0, 1)
+            if total else None
+        ),
+        "aderencia_pct": round(seguiu / len(com_plano) * 100.0, 1) if com_plano else None,
+        "com_plano": len(com_plano),
+        "por_motivo": por_motivo,
+        "volume": _marco_volume(total),
+        "afirmacao": (
+            "Amostra descritiva: nenhum modelo treinado e nenhuma vantagem afirmada "
+            "antes do critério pré-declarado do estudo."
+            if total <= 50 else
+            "Sem vantagem afirmada antes do critério pré-declarado do estudo."
+        ),
+        "aliquotas": {
+            "day_trade_pct": ALIQUOTA_DAY_TRADE * 100,
+            "comum_pct": ALIQUOTA_COMUM * 100,
+            "fii_pct": ALIQUOTA_FII * 100,
+            "isencao_vendas_mes": ISENCAO_VENDAS_MES,
+            "taxa_b3_pct_ponta": TAXA_B3_PCT * 100,
+            "spread": "já embutido nos preços executados (compra no ask, venda no bid); "
+                      "não é descontado de novo",
+        },
+        "oportunidades": {
+            "total": len(opps),
+            "pendentes": sum(1 for o in opps if o.get("status") == "pendente"),
+            "concluidas": len(opps_concluidas),
+            "expectativa_contrafactual": (
+                round(sum(opps_finais) / len(opps_finais), 2) if opps_finais else None
+            ),
+            "pnl_contrafactual_total": round(sum(opps_finais), 2),
+        },
+    }
+
 TIMEFRAME_MINUTOS: Dict[str, int] = {
     "M1": 1,
     "M5": 5,
@@ -295,7 +467,9 @@ def gerar_book_ofertas(
     }
 
 
-def novo_estado_inicial(saldo_inicial: float) -> Dict[str, Any]:
+def novo_estado_inicial(
+    saldo_inicial: float, corretagem_por_ordem: float = 0.0
+) -> Dict[str, Any]:
     """Cria estrutura de estado em memória de uma nova sessão de treino."""
     saldo = round(float(saldo_inicial), 2)
     return {
@@ -303,6 +477,7 @@ def novo_estado_inicial(saldo_inicial: float) -> Dict[str, Any]:
         "saldo_atual": saldo,
         "pico_patrimonio": saldo,
         "drawdown_max_pct": 0.0,
+        "corretagem_por_ordem": round(max(0.0, float(corretagem_por_ordem or 0.0)), 2),
         "posicao": {
             "quantidade": 0,  # >0 Long, <0 Short
             "preco_medio": 0.0,
@@ -310,6 +485,12 @@ def novo_estado_inicial(saldo_inicial: float) -> Dict[str, Any]:
             "take_profit": None,
             "aberto_em": None,
             "pnl_aberto": 0.0,
+            # Registro com contexto (Etapa 1): decisão de entrada, excursões
+            # e corretagem acumulada para ratear no fechamento.
+            "contexto_entrada": None,
+            "mfe_pct": 0.0,
+            "mae_pct": 0.0,
+            "corretagem_acumulada": 0.0,
         },
         "ordens_pendentes": [],
     }
@@ -410,8 +591,14 @@ class TraderSimEngine:
         stop_loss: Optional[float] = None,
         take_profit: Optional[float] = None,
         ticker: str = "",
+        contexto: Optional[Dict[str, Any]] = None,
     ) -> List[Dict[str, Any]]:
-        """Aplica uma execução de compra/venda na posição, retornando trades fechados."""
+        """Aplica uma execução de compra/venda na posição, retornando trades fechados.
+
+        `contexto` é o retrato point-in-time da decisão/execução (candle,
+        book, motivo declarado, cursor, modo). Na abertura ele fica guardado
+        na posição; no fechamento ele acompanha o trade para o registro.
+        """
         lado_up = lado.strip().upper()
         qtd_exec = int(quantidade)
         if lado_up not in ("BUY", "SELL") or qtd_exec <= 0:
@@ -422,6 +609,11 @@ class TraderSimEngine:
         qtd_atual = int(pos.get("quantidade", 0))
         pm_atual = float(pos.get("preco_medio", 0.0))
         trades_fechados: List[Dict[str, Any]] = []
+        # Corretagem configurada por ordem executada (default zero). É
+        # descontada do saldo na execução e rateada no trade fechado.
+        corretagem = round(max(0.0, float(estado.get("corretagem_por_ordem", 0.0) or 0.0)), 2)
+        if corretagem:
+            estado["saldo_atual"] = round(float(estado["saldo_atual"]) - corretagem, 2)
 
         if qtd_atual == 0:
             taxa = cls._calcular_taxa(preco_exec, qtd_exec)
@@ -431,6 +623,10 @@ class TraderSimEngine:
             pos["stop_loss"] = float(stop_loss) if stop_loss is not None else None
             pos["take_profit"] = float(take_profit) if take_profit is not None else None
             pos["aberto_em"] = timestamp_label
+            pos["contexto_entrada"] = dict(contexto) if contexto else None
+            pos["mfe_pct"] = 0.0
+            pos["mae_pct"] = 0.0
+            pos["corretagem_acumulada"] = corretagem
         elif (qtd_atual > 0 and signed > 0) or (qtd_atual < 0 and signed < 0):
             # Aumento de posição: recalcula preço médio ponderado
             taxa = cls._calcular_taxa(preco_exec, qtd_exec)
@@ -445,6 +641,11 @@ class TraderSimEngine:
                 pos["stop_loss"] = float(stop_loss)
             if take_profit is not None:
                 pos["take_profit"] = float(take_profit)
+            if not pos.get("contexto_entrada") and contexto:
+                pos["contexto_entrada"] = dict(contexto)
+            pos["corretagem_acumulada"] = round(
+                float(pos.get("corretagem_acumulada", 0.0) or 0.0) + corretagem, 2
+            )
         else:
             # Redução parcial, zeragem ou reversão
             qtd_fechada = min(abs(qtd_atual), qtd_exec)
@@ -458,10 +659,26 @@ class TraderSimEngine:
             taxa_saida = cls._calcular_taxa(preco_exec, qtd_fechada)
             taxa_entrada_prop = cls._calcular_taxa(pm_atual, qtd_fechada)
             taxas_totais = round(taxa_entrada_prop + taxa_saida, 2)
+            # Corretagem: rateio da acumulada na entrada + a desta ordem.
+            # O saldo já descontou cada corretagem na sua execução.
+            acumulada = float(pos.get("corretagem_acumulada", 0.0) or 0.0)
+            corretagem_entrada = round(acumulada * qtd_fechada / abs(qtd_atual), 2)
+            corretagem_total = round(corretagem_entrada + corretagem, 2)
+            pos["corretagem_acumulada"] = round(acumulada - corretagem_entrada, 2)
             # Saldo já havia descontado a taxa de entrada na abertura; desconta aqui apenas a saída
             pnl_liquido_saldo = round(pnl_bruto - taxa_saida, 2)
-            pnl_liquido_trade = round(pnl_bruto - taxas_totais, 2)
+            pnl_liquido_trade = round(pnl_bruto - taxas_totais - corretagem_total, 2)
             estado["saldo_atual"] = round(float(estado["saldo_atual"]) + pnl_liquido_saldo, 2)
+            contexto_entrada = dict(pos.get("contexto_entrada") or {})
+            contexto_saida = dict(contexto or {})
+            # Spread pago estimado contra o meio do book: metade em cada
+            # ponta. Já está embutido nos preços executados; é declarado
+            # para leitura, nunca descontado de novo do resultado.
+            spread_pago = round(
+                (float(contexto_entrada.get("spread") or 0.0) / 2.0
+                 + float(contexto_saida.get("spread") or 0.0) / 2.0) * qtd_fechada,
+                2,
+            )
 
             trades_fechados.append({
                 "ticker": ticker,
@@ -471,10 +688,18 @@ class TraderSimEngine:
                 "preco_saida": round(float(preco_exec), 4),
                 "pnl_bruto": round(pnl_bruto, 2),
                 "taxas": taxas_totais,
+                "corretagem": corretagem_total,
+                "spread_pago": spread_pago,
                 "pnl_liquido": pnl_liquido_trade,
                 "motivo_saida": motivo_saida,
                 "aberto_em": pos.get("aberto_em") or timestamp_label,
                 "fechado_em": timestamp_label,
+                "stop_planejado": pos.get("stop_loss"),
+                "take_planejado": pos.get("take_profit"),
+                "mfe_pct": round(float(pos.get("mfe_pct", 0.0) or 0.0), 4),
+                "mae_pct": round(float(pos.get("mae_pct", 0.0) or 0.0), 4),
+                "contexto_entrada": contexto_entrada,
+                "contexto_saida": contexto_saida,
             })
 
             if qtd_sobra == 0:
@@ -485,6 +710,10 @@ class TraderSimEngine:
                     pos["stop_loss"] = None
                     pos["take_profit"] = None
                     pos["aberto_em"] = None
+                    pos["contexto_entrada"] = None
+                    pos["mfe_pct"] = 0.0
+                    pos["mae_pct"] = 0.0
+                    pos["corretagem_acumulada"] = 0.0
                 else:
                     pos["quantidade"] = novo_saldo_qtd
             else:
@@ -496,6 +725,10 @@ class TraderSimEngine:
                 pos["stop_loss"] = float(stop_loss) if stop_loss is not None else None
                 pos["take_profit"] = float(take_profit) if take_profit is not None else None
                 pos["aberto_em"] = timestamp_label
+                pos["contexto_entrada"] = dict(contexto) if contexto else None
+                pos["mfe_pct"] = 0.0
+                pos["mae_pct"] = 0.0
+                pos["corretagem_acumulada"] = 0.0
 
         cls._atualizar_metricas_patrimonio(estado, float(preco_exec))
         return trades_fechados
@@ -511,6 +744,7 @@ class TraderSimEngine:
         stop_loss: Optional[float] = None,
         take_profit: Optional[float] = None,
         ticker: str = "",
+        contexto_extra: Optional[Dict[str, Any]] = None,
     ) -> List[Dict[str, Any]]:
         """Executa ordem MARKET imediatamente no best_ask (BUY) ou best_bid (SELL)."""
         lado_up = lado.strip().upper()
@@ -532,6 +766,7 @@ class TraderSimEngine:
             stop_loss=stop_loss,
             take_profit=take_profit,
             ticker=ticker,
+            contexto=contexto_de_candle_book(candle, book, contexto_extra),
         )
         cls._atualizar_metricas_patrimonio(estado, float(candle["close"]))
         return trades
@@ -547,6 +782,7 @@ class TraderSimEngine:
         stop_loss: Optional[float] = None,
         take_profit: Optional[float] = None,
         criado_em: str = "",
+        contexto: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         """Registra ordem LIMIT ou STOP na fila pendente da sessão."""
         lado_up = lado.strip().upper()
@@ -571,6 +807,7 @@ class TraderSimEngine:
             "take_profit": float(take_profit) if take_profit is not None else None,
             "status": "pendente",
             "criado_em": criado_em,
+            "contexto": dict(contexto) if contexto else None,
         }
         estado.setdefault("ordens_pendentes", []).append(ordem)
         return ordem
@@ -582,6 +819,7 @@ class TraderSimEngine:
         candle: Dict[str, Any],
         book: Optional[Dict[str, Any]] = None,
         ticker: str = "",
+        contexto_extra: Optional[Dict[str, Any]] = None,
     ) -> List[Dict[str, Any]]:
         """Processa gatilhos de ordens pendentes e SL/TP para um candle.
 
@@ -593,6 +831,21 @@ class TraderSimEngine:
         close_p = float(candle["close"])
         label = str(candle.get("label", ""))
         trades_fechados: List[Dict[str, Any]] = []
+        contexto_candle = contexto_de_candle_book(candle, book, contexto_extra)
+
+        # Excursões da posição aberta neste candle (MFE/MAE em % do PM).
+        pos_ini = estado["posicao"]
+        qtd_ini = int(pos_ini.get("quantidade", 0))
+        pm_ini = float(pos_ini.get("preco_medio", 0.0))
+        if qtd_ini != 0 and pm_ini > 0:
+            if qtd_ini > 0:
+                fav = (high_p - pm_ini) / pm_ini * 100.0
+                contra = (pm_ini - low_p) / pm_ini * 100.0
+            else:
+                fav = (pm_ini - low_p) / pm_ini * 100.0
+                contra = (high_p - pm_ini) / pm_ini * 100.0
+            pos_ini["mfe_pct"] = round(max(float(pos_ini.get("mfe_pct", 0.0) or 0.0), fav), 4)
+            pos_ini["mae_pct"] = round(max(float(pos_ini.get("mae_pct", 0.0) or 0.0), contra), 4)
 
         # 1. Verifica ordens pendentes
         restantes: List[Dict[str, Any]] = []
@@ -619,6 +872,14 @@ class TraderSimEngine:
                     # Sem margem no acionamento: ordem cancelada, não executa.
                     estado["ultimo_alerta"] = "Ordem pendente cancelada: margem insuficiente no acionamento."
                     continue
+                # Contexto da decisão (registro da ordem) + execução neste
+                # candle: o motivo declarado não se perde no acionamento.
+                ctx_exec = dict(ordem.get("contexto") or {})
+                ctx_exec.update(contexto_candle)
+                for chave in ("motivo_entrada", "motivo_texto"):
+                    if (ordem.get("contexto") or {}).get(chave):
+                        ctx_exec[chave] = ordem["contexto"][chave]
+                ctx_exec["decisao"] = ordem.get("contexto")
                 trades_fechados.extend(
                     cls._aplicar_execucao(
                         estado=estado,
@@ -630,6 +891,7 @@ class TraderSimEngine:
                         stop_loss=ordem.get("stop_loss"),
                         take_profit=ordem.get("take_profit"),
                         ticker=ticker,
+                        contexto=ctx_exec,
                     )
                 )
             else:
@@ -645,26 +907,26 @@ class TraderSimEngine:
             if sl is not None and low_p <= float(sl):
                 trades_fechados.extend(
                     cls._aplicar_execucao(
-                        estado, "SELL", qtd, float(sl), label, motivo_saida="stop_loss", ticker=ticker
+                        estado, "SELL", qtd, float(sl), label, motivo_saida="stop_loss", ticker=ticker, contexto=contexto_candle
                     )
                 )
             elif tp is not None and high_p >= float(tp):
                 trades_fechados.extend(
                     cls._aplicar_execucao(
-                        estado, "SELL", qtd, float(tp), label, motivo_saida="take_profit", ticker=ticker
+                        estado, "SELL", qtd, float(tp), label, motivo_saida="take_profit", ticker=ticker, contexto=contexto_candle
                     )
                 )
         elif qtd < 0:
             if sl is not None and high_p >= float(sl):
                 trades_fechados.extend(
                     cls._aplicar_execucao(
-                        estado, "BUY", abs(qtd), float(sl), label, motivo_saida="stop_loss", ticker=ticker
+                        estado, "BUY", abs(qtd), float(sl), label, motivo_saida="stop_loss", ticker=ticker, contexto=contexto_candle
                     )
                 )
             elif tp is not None and low_p <= float(tp):
                 trades_fechados.extend(
                     cls._aplicar_execucao(
-                        estado, "BUY", abs(qtd), float(tp), label, motivo_saida="take_profit", ticker=ticker
+                        estado, "BUY", abs(qtd), float(tp), label, motivo_saida="take_profit", ticker=ticker, contexto=contexto_candle
                     )
                 )
 
@@ -680,7 +942,7 @@ class TraderSimEngine:
                 trades_fechados.extend(
                     cls._aplicar_execucao(
                         estado, lado_fecho, abs(qtd), round(preco_liq, 4), label,
-                        motivo_saida="liquidacao_margem", ticker=ticker,
+                        motivo_saida="liquidacao_margem", ticker=ticker, contexto=contexto_candle,
                     )
                 )
                 estado["ordens_pendentes"] = []
