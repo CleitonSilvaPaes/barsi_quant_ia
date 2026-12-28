@@ -10,8 +10,15 @@ import os
 from typing import Any, Dict, List, Optional
 
 _lib = None
+_lib_path = None
 _tried = False
 _w1_cache: Dict[int, Any] = {}
+
+# Simbolos que so a lib Rust exporta. A lib C de referencia tem so a
+# TinyMLP/logistico; carregar ela quando a Rust tambem existe fazia
+# Monte Carlo e fronteira cairem em Python puro em silencio (medido:
+# fronteira 2,1 s contra 1,6 ms no host, docs/estudo-estrangulamento-quant.md).
+_SIMBOLOS_QUANT = ("barsi_monte_carlo", "barsi_fronteira_eficiente")
 
 
 def _flat_w1_array(W1, n_inputs: int, n_hidden: int):
@@ -27,32 +34,62 @@ def _flat_w1_array(W1, n_inputs: int, n_hidden: int):
     return c_arr
 
 
-def _load():
-    global _lib, _tried
-    if _tried:
-        return _lib
-    _tried = True
-    if os.environ.get("BARSI_NATIVE") == "0":
-        return None
-    candidatos = []
-    if os.environ.get("BARSI_NATIVE_LIB"):
-        candidatos.append(os.environ["BARSI_NATIVE_LIB"])
-    aqui = os.path.dirname(os.path.abspath(__file__))
-    lib_names = ("barsi_core.dll", "libbarsi_core.so") if os.name == "nt" else ("libbarsi_core.so",)
-    for subir in (3, 4, 2):  # repo local e layout da TV Box (src/barsi)
-        raiz = os.path.abspath(os.path.join(aqui, *([".."] * subir)))
-        candidatos.append(os.path.join(raiz, "native", "build", "libbarsi_core.so"))
-        for lname in lib_names:
-            candidatos.append(os.path.join(raiz, "native", "rust", "target", "release", lname))
-    lib = None
+def _tem_quant(lib) -> bool:
+    return all(hasattr(lib, simbolo) for simbolo in _SIMBOLOS_QUANT)
+
+
+def _selecionar_lib(candidatos, explicito: bool = False):
+    """Primeira lib carregavel com os simbolos quant; senao a primeira.
+
+    Caminho explicito (BARSI_NATIVE_LIB) e escolha do operador: vale
+    so ele, mesmo sem os simbolos quant.
+    """
+    primeira = None
     for path in candidatos:
         if not os.path.exists(path):
             continue
         try:
             lib = ctypes.CDLL(path)
-            break
         except OSError:
             continue
+        if explicito or _tem_quant(lib):
+            return lib, path
+        if primeira is None:
+            primeira = (lib, path)
+    return primeira if primeira is not None else (None, None)
+
+
+def motor_ativo() -> Dict[str, Any]:
+    """Qual motor esta valendo, para conferir na caixa sem adivinhar."""
+    lib = _load()
+    return {
+        "nativo": lib is not None,
+        "quant_nativo": bool(lib is not None and _tem_quant(lib)),
+        "lib": os.path.basename(_lib_path) if _lib_path else None,
+    }
+
+
+def _load():
+    global _lib, _lib_path, _tried
+    if _tried:
+        return _lib
+    _tried = True
+    _lib_path = None
+    if os.environ.get("BARSI_NATIVE") == "0":
+        return None
+    explicito = bool(os.environ.get("BARSI_NATIVE_LIB"))
+    if explicito:
+        candidatos = [os.environ["BARSI_NATIVE_LIB"]]
+    else:
+        candidatos = []
+        aqui = os.path.dirname(os.path.abspath(__file__))
+        lib_names = ("barsi_core.dll", "libbarsi_core.so") if os.name == "nt" else ("libbarsi_core.so",)
+        for subir in (3, 4, 2):  # repo local e layout da TV Box (src/barsi)
+            raiz = os.path.abspath(os.path.join(aqui, *([".."] * subir)))
+            candidatos.append(os.path.join(raiz, "native", "build", "libbarsi_core.so"))
+            for lname in lib_names:
+                candidatos.append(os.path.join(raiz, "native", "rust", "target", "release", lname))
+    lib, _lib_path = _selecionar_lib(candidatos, explicito=explicito)
     if lib is None:
         return None
     dptr = ctypes.POINTER(ctypes.c_double)
