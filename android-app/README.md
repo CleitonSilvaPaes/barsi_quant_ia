@@ -42,6 +42,9 @@ simulador e curso rodam locais no banco isolado. Perfil lite sem
 pandas/numpy/sklearn/yfinance/boto3/gspread/openpyxl/Pillow/pypdf/
 diskcache/typer: essas rotas degradam com erro declarado no celular.
 O servidor local escuta só loopback e exige token gerado no aparelho.
+O `pydantic-core` (extensão Rust) não tem wheel Android no índice do
+Chaquopy; o build usa o índice do Flet (`pypi.flet.dev`) com
+`pydantic==2.11.7` fixado para casar com a wheel publicada.
 
 ## Build
 

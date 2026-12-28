@@ -135,9 +135,13 @@ chaquopy {
     defaultConfig {
         version = "3.12"
         pip {
+            // pydantic-core (Rust) nao tem wheel Android no indice do
+            // Chaquopy nem no PyPI; o indice do Flet publica a wheel
+            // android_24_arm64_v8a. Versao fixada para casar com ela.
+            options("--extra-index-url", "https://pypi.flet.dev/")
+            install("pydantic==2.11.7")
             install("fastapi>=0.111.0")
             install("uvicorn>=0.30.0")
-            install("pydantic>=2.7.0")
             install("pydantic-settings>=2.2.0")
             install("structlog>=24.1.0")
             install("httpx>=0.27.0")
