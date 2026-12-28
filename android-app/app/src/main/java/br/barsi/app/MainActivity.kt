@@ -68,6 +68,10 @@ class MainActivity : Activity() {
     private lateinit var telaConfig: LinearLayout
     private lateinit var campoServidor: EditText
     private lateinit var textoErro: TextView
+    private lateinit var textoLog: TextView
+    private lateinit var telaEstado: LinearLayout
+    private lateinit var textoEstado: TextView
+    private lateinit var botaoTentarDeNovo: Button
 
     private var callbackArquivo: ValueCallback<Array<Uri>>? = null
     private lateinit var seloOrigem: TextView
@@ -126,6 +130,7 @@ class MainActivity : Activity() {
         }
 
         telaConfig = montarTelaConfig()
+        telaEstado = montarTelaEstado()
 
         // Botao discreto para trocar o endereco do servidor sem apagar
         // os dados do app. Fica sobre a pagina, sem barra nativa.
@@ -159,6 +164,7 @@ class MainActivity : Activity() {
         setContentView(
             FrameLayout(this).apply {
                 addView(webView)
+                addView(telaEstado)
                 addView(telaConfig)
                 addView(botaoConfig)
                 addView(seloOrigem)
@@ -247,11 +253,79 @@ class MainActivity : Activity() {
     }
 
     private fun mostrarConfig(erro: String?) {
+        esconderEstado()
+        textoLog.text = lerLog()
         campoServidor.setText(servidorSalvo())
         textoErro.text = erro ?: ""
         textoErro.visibility = if (erro.isNullOrEmpty()) View.GONE else View.VISIBLE
         telaConfig.visibility = View.VISIBLE
         webView.visibility = View.GONE
+    }
+
+    /**
+     * Nunca tela branca muda: carregando, erro com causa legivel e
+     * botao de tentar de novo ficam nesta camada sobre o WebView.
+     */
+    private fun montarTelaEstado(): LinearLayout {
+        val margem = (24 * resources.displayMetrics.density).toInt()
+        textoEstado = TextView(this).apply {
+            textSize = 16f
+            gravity = Gravity.CENTER
+        }
+        botaoTentarDeNovo = Button(this).apply {
+            text = "TENTAR DE NOVO"
+            visibility = View.GONE
+            setOnClickListener {
+                val servidor = servidorSalvo()
+                if (servidor.isNotEmpty()) decidirOrigem(servidor, "")
+            }
+        }
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setBackgroundColor(android.graphics.Color.WHITE)
+            setPadding(margem, margem, margem, margem)
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+            visibility = View.GONE
+            addView(textoEstado)
+            addView(botaoTentarDeNovo)
+        }
+    }
+
+    private fun mostrarEstado(mensagem: String, erro: Boolean = false) {
+        runOnUiThread {
+            textoEstado.text = mensagem
+            botaoTentarDeNovo.visibility = if (erro) View.VISIBLE else View.GONE
+            telaEstado.visibility = View.VISIBLE
+        }
+    }
+
+    private fun esconderEstado() {
+        runOnUiThread { telaEstado.visibility = View.GONE }
+    }
+
+    /** Log local sem segredo, visivel na tela de configuracao. */
+    private fun registrarLog(mensagem: String) {
+        try {
+            val arquivo = File(filesDir, "barsi_app.log")
+            val linha = java.text.SimpleDateFormat(
+                "yyyy-MM-dd HH:mm:ss", java.util.Locale.US
+            ).format(java.util.Date()) + " " + mensagem + "\n"
+            arquivo.appendText(linha)
+            if (arquivo.length() > 64_000) {
+                arquivo.writeText(arquivo.readText().takeLast(32_000))
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun lerLog(): String = try {
+        File(filesDir, "barsi_app.log").readText().takeLast(4000)
+    } catch (_: Exception) {
+        "(sem log ainda)"
     }
 
     private fun montarTelaConfig(): LinearLayout {
@@ -261,6 +335,10 @@ class MainActivity : Activity() {
             setSingleLine(true)
         }
         textoErro = TextView(this).apply { visibility = View.GONE }
+        textoLog = TextView(this).apply {
+            textSize = 11f
+            setTextIsSelectable(true)
+        }
         val botaoAbrir = Button(this).apply {
             text = "SALVAR E ABRIR"
             setOnClickListener {
@@ -301,6 +379,10 @@ class MainActivity : Activity() {
             addView(textoErro)
             addView(botaoAbrir)
             addView(botaoRecarregar)
+            addView(TextView(context).apply {
+                text = "Log do app (sem segredos):"
+            })
+            addView(textoLog)
         }
     }
 
@@ -358,11 +440,22 @@ class MainActivity : Activity() {
             // erro crua do WebView. Com cache, o service worker serve a
             // pagina guardada e este erro nem aparece para o investidor.
             if (request.isForMainFrame) {
-                mostrarConfig(
-                    "Nao consegui falar com o servidor. Se a TV Box estiver " +
-                        "desligada, abra o app uma vez com ela ligada para " +
-                        "guardar a copia offline; depois ele abre do cache."
-                )
+                registrarLog(
+                    "WebView erro ${error.errorCode} em ${request.url}: " +
+                        "${error.description}")
+                if (request.url.host == "127.0.0.1") {
+                    mostrarEstado(
+                        "O servidor local nao respondeu na pagina " +
+                            "(${error.description}). Toque em tentar de " +
+                            "novo; o log fica na engrenagem.",
+                        erro = true)
+                } else {
+                    mostrarConfig(
+                        "Nao consegui falar com o servidor. Se a TV Box estiver " +
+                            "desligada, abra o app uma vez com ela ligada para " +
+                            "guardar a copia offline; depois ele abre do cache."
+                    )
+                }
             }
         }
     }
@@ -396,6 +489,7 @@ class MainActivity : Activity() {
      */
     private fun decidirOrigem(servidor: String, rota: String) {
         seloOrigem.text = "Procurando a TV Box..."
+        mostrarEstado("Procurando a TV Box...")
         thread {
             val primarioNoAr = try {
                 val conn = URL("$servidor/health").openConnection()
@@ -411,6 +505,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 if (primarioNoAr) {
                     seloOrigem.text = "TV Box (primario)"
+                    esconderEstado()
                     webView.loadUrl("$servidor$rota")
                     thread { sincronizarComPrimario(servidor) }
                 } else {
@@ -434,6 +529,16 @@ class MainActivity : Activity() {
 
     private fun subirServidorLocal(rota: String) {
         val token = tokenLocal()
+        val semSnapshot = !File(filesDir, "snapshot.json").exists()
+        if (semSnapshot) {
+            seloOrigem.text = "Servidor local (sem snapshot ainda)"
+            mostrarEstado(
+                "Subindo o servidor local...\n\nAinda nao ha snapshot " +
+                    "guardado: a interface abre vazia. Abra o app uma " +
+                    "vez com a TV Box ligada para sincronizar seus dados.")
+        } else {
+            mostrarEstado("Subindo o servidor local...")
+        }
         if (!servidorLocalNoAr) {
             servidorLocalNoAr = true
             thread {
@@ -448,32 +553,47 @@ class MainActivity : Activity() {
                         try {
                             lite.callAttr("aplicar_snapshot_arquivo", db,
                                 snapshot.absolutePath)
-                        } catch (_: Exception) {
+                        } catch (e: Exception) {
+                            registrarLog("snapshot nao aplicado: ${e.message}")
                         }
                     }
+                    registrarLog("servidor local subindo")
                     // Bloqueia a thread: uvicorn servindo em 127.0.0.1.
                     lite.callAttr("iniciar", db, token, PORTA_LOCAL)
+                    registrarLog("servidor local encerrou")
+                    servidorLocalNoAr = false
                 } catch (e: Exception) {
                     servidorLocalNoAr = false
-                    runOnUiThread {
-                        mostrarConfig(
-                            "Servidor local nao subiu: ${e.message}. " +
-                                "Confira com a TV Box ligada.")
-                    }
+                    registrarLog("servidor local nao subiu: ${e.message}")
+                    mostrarEstado(
+                        "O servidor local nao subiu.\n\n${e.message}\n\n" +
+                            "Toque em tentar de novo; o log fica na " +
+                            "engrenagem.",
+                        erro = true)
                 }
             }
         }
-        // Espera a porta responder e entra ja autenticado pelo token.
+        // Espera o backend lite responder na rota dele e entra ja
+        // autenticado pelo token. Qualquer resposta HTTP prova que
+        // o servidor esta no ar; silencio ate o limite vira erro
+        // declarado com retry, nunca tela branca muda.
         thread {
-            repeat(60) {
+            var ultimoErro = "sem resposta"
+            for (tentativa in 1..180) {
                 try {
-                    val conn = URL("http://127.0.0.1:$PORTA_LOCAL/health")
+                    val conn = URL(
+                        "http://127.0.0.1:$PORTA_LOCAL/api/mobile/origem")
                         .openConnection() as HttpURLConnection
                     conn.connectTimeout = 1000
                     conn.readTimeout = 1000
-                    if (conn.responseCode in 200..499) {
-                        conn.disconnect()
+                    val codigo = conn.responseCode
+                    conn.disconnect()
+                    if (codigo in 200..599) {
+                        registrarLog(
+                            "servidor local respondeu $codigo " +
+                                "na tentativa $tentativa")
                         runOnUiThread {
+                            esconderEstado()
                             webView.loadUrl(
                                 "http://127.0.0.1:$PORTA_LOCAL/__mobile_auth" +
                                     "?token=$token")
@@ -486,11 +606,22 @@ class MainActivity : Activity() {
                         }
                         return@thread
                     }
-                    conn.disconnect()
-                } catch (_: Exception) {
+                } catch (e: Exception) {
+                    ultimoErro = e.message ?: e.javaClass.simpleName
+                }
+                if (tentativa % 20 == 0) {
+                    mostrarEstado(
+                        "Subindo o servidor local... " +
+                            "(${tentativa / 2}s, ainda sem resposta)")
                 }
                 Thread.sleep(500)
             }
+            registrarLog("servidor local sem resposta: $ultimoErro")
+            mostrarEstado(
+                "O servidor local nao respondeu em 90 segundos.\n\n" +
+                    "Ultimo erro: $ultimoErro\n\nToque em tentar de " +
+                    "novo; o log fica na engrenagem.",
+                erro = true)
         }
     }
 

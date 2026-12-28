@@ -363,7 +363,22 @@ async def health():
     mem = psutil.virtual_memory()
     proc = psutil.Process()
     uptime_sec = int(time.time() - START_TIME)
-    ml_detector = AnomalyDetector.get_instance()
+    # Health nunca pode cair por causa de um subsistema: no perfil
+    # lite do celular o detector usa numpy, que fica fora do APK, e
+    # o /health respondendo 500 travava o app esperando o servidor
+    # local subir (tela branca). Indisponivel e declarado, nao 500.
+    try:
+        ml_detector = AnomalyDetector.get_instance()
+        ml_info = {
+            "anomaly_detector_loaded": ml_detector.is_loaded,
+            "anomaly_threshold": ml_detector.anomaly_threshold,
+        }
+    except Exception as exc:
+        ml_info = {
+            "anomaly_detector_loaded": False,
+            "anomaly_threshold": None,
+            "indisponivel": str(exc),
+        }
     rss_mb = round(proc.memory_info().rss / (1024 * 1024), 2)
     sheets_info = AdapterFactory.resolve_sheets_provider_info(settings)
     schema_ver = BudgetRepository(settings.sqlite_db_path).get_schema_version()
@@ -387,9 +402,6 @@ async def health():
             "sheets_active": sheets_info["active"],
             "sheets_fallback": sheets_info["fallback"],
         },
-        "ml": {
-            "anomaly_detector_loaded": ml_detector.is_loaded,
-            "anomaly_threshold": ml_detector.anomaly_threshold,
-        }
+        "ml": ml_info
     }
 

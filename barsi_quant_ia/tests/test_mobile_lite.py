@@ -82,3 +82,43 @@ def test_fila_pendente_idempotente_e_ack(tmp_path):
     assert listar_fila_pendente(db) == [evento]
     assert confirmar_fila(db, [evento["uuid"]]) == 1
     assert listar_fila_pendente(db) == []
+
+
+def test_lite_sobe_sem_snapshot_e_health_responde(tmp_path):
+    """Regressao da tela branca: /health no lite respondia 500.
+
+    O detector de anomalia usa numpy, fora do APK; o health caia e
+    o app, esperando resposta 2xx-4xx, nunca carregava a interface.
+    Roda em subprocesso porque criar_app_local instala stubs e
+    middleware no app global, o que nao pode vazar para a suite.
+    """
+    import os
+    import subprocess
+    import sys
+
+    import barsi
+
+    db = str(tmp_path / "local.db")
+    codigo = (
+        "from fastapi.testclient import TestClient\n"
+        "from barsi.mobile_lite import criar_app_local\n"
+        f"c = TestClient(criar_app_local({db!r}, 'token-teste'),"
+        " raise_server_exceptions=False)\n"
+        "assert c.get('/health').status_code == 200, c.get('/health').text\n"
+        "origem = c.get('/api/mobile/origem')\n"
+        "assert origem.status_code == 200\n"
+        "assert origem.json()['snapshot_gerado_em'] is None\n"
+        "r = c.get('/__mobile_auth?token=token-teste',"
+        " follow_redirects=False)\n"
+        "assert r.status_code == 303\n"
+        "home = c.get('/', follow_redirects=False)\n"
+        "assert home.status_code == 200, home.text[:200]\n"
+        "print('lite ok')\n"
+    )
+    src = os.path.dirname(os.path.dirname(os.path.abspath(barsi.__file__)))
+    env = {**os.environ, "PYTHONPATH": src}
+    resultado = subprocess.run(
+        [sys.executable, "-c", codigo], env=env,
+        capture_output=True, text=True, timeout=120)
+    assert resultado.returncode == 0, resultado.stderr[-2000:]
+    assert "lite ok" in resultado.stdout
