@@ -125,6 +125,10 @@ jobs:
         run: dotnet build mcp-dotnet/BarsiMcp
       - name: Testes do MCP
         run: dotnet run --project mcp-dotnet/BarsiMcp.Tests
+        - name: Build do market-data (gRPC + Arrow)
+          run: dotnet build market-data-dotnet/src/MarketData.Server
+        - name: Testes do market-data
+          run: dotnet run --project market-data-dotnet/src/MarketData.Tests
 
   # ─────────────────────────────────────────────────────────────
   # Job 4: CI Success Gate (para Branch Protection)
