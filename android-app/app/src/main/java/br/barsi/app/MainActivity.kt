@@ -23,6 +23,13 @@ import android.widget.EditText
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import com.chaquo.python.Python
+import com.chaquo.python.android.AndroidPlatform
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.SecureRandom
+import kotlin.concurrent.thread
 
 /**
  * App = a mesma interface web, em tela cheia.
@@ -63,6 +70,8 @@ class MainActivity : Activity() {
     private lateinit var textoErro: TextView
 
     private var callbackArquivo: ValueCallback<Array<Uri>>? = null
+    private lateinit var seloOrigem: TextView
+    @Volatile private var servidorLocalNoAr = false
 
     private val atualizador by lazy { Atualizador(this) }
 
@@ -133,11 +142,26 @@ class MainActivity : Activity() {
             setOnClickListener { mostrarConfig(null) }
         }
 
+        // Selo de origem: TV Box (primario) ou servidor local lite,
+        // com a idade do dado quando local. Discreto, canto inferior.
+        seloOrigem = TextView(this).apply {
+            text = ""
+            textSize = 11f
+            alpha = 0.75f
+            val margem = (10 * resources.displayMetrics.density).toInt()
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                FrameLayout.LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.START
+            ).apply { setMargins(margem, margem, margem, margem) }
+        }
+
         setContentView(
             FrameLayout(this).apply {
                 addView(webView)
                 addView(telaConfig)
                 addView(botaoConfig)
+                addView(seloOrigem)
             }
         )
 
@@ -146,8 +170,8 @@ class MainActivity : Activity() {
             mostrarConfig(null)
         } else {
             mostrarWeb()
-            val rota = extrairRotaDeepLink(intent)
-            webView.loadUrl(if (rota != null) "$servidor$rota" else servidor)
+            val rota = extrairRotaDeepLink(intent) ?: ""
+            decidirOrigem(servidor, rota)
         }
 
         // Atualizador: verifica em segundo plano, sem travar a
@@ -311,7 +335,8 @@ class MainActivity : Activity() {
         ): Boolean {
             val url = request.url
             val hostServidor = Uri.parse(servidorSalvo()).host
-            val mesmoServidor = url.host != null && url.host == hostServidor &&
+            val mesmoServidor = url.host != null &&
+                (url.host == hostServidor || url.host == "127.0.0.1") &&
                 (url.scheme == "https" || url.scheme == "http")
             return if (mesmoServidor) {
                 false // carrega dentro do app, igual ao web
@@ -362,8 +387,190 @@ class MainActivity : Activity() {
         }
     }
 
+
+    /**
+     * TV Box responde: interface do primario, snapshot desce e a fila
+     * offline sobe. Nao responde: backend lite embutido (Chaquopy)
+     * serve a mesma interface em 127.0.0.1 a partir do snapshot
+     * guardado. O celular nunca vira primario.
+     */
+    private fun decidirOrigem(servidor: String, rota: String) {
+        seloOrigem.text = "Procurando a TV Box..."
+        thread {
+            val primarioNoAr = try {
+                val conn = URL("$servidor/health").openConnection()
+                    as HttpURLConnection
+                conn.connectTimeout = 2500
+                conn.readTimeout = 2500
+                val ok = conn.responseCode in 200..499
+                conn.disconnect()
+                ok
+            } catch (_: Exception) {
+                false
+            }
+            runOnUiThread {
+                if (primarioNoAr) {
+                    seloOrigem.text = "TV Box (primario)"
+                    webView.loadUrl("$servidor$rota")
+                    thread { sincronizarComPrimario(servidor) }
+                } else {
+                    seloOrigem.text = "Servidor local (TV Box fora)"
+                    subirServidorLocal(rota)
+                }
+            }
+        }
+    }
+
+    private fun tokenLocal(): String {
+        var token = prefs.getString("token_local", "") ?: ""
+        if (token.isEmpty()) {
+            val bytes = ByteArray(32)
+            SecureRandom().nextBytes(bytes)
+            token = bytes.joinToString("") { "%02x".format(it) }
+            prefs.edit().putString("token_local", token).apply()
+        }
+        return token
+    }
+
+    private fun subirServidorLocal(rota: String) {
+        val token = tokenLocal()
+        if (!servidorLocalNoAr) {
+            servidorLocalNoAr = true
+            thread {
+                try {
+                    if (!Python.isStarted()) {
+                        Python.start(AndroidPlatform(this))
+                    }
+                    val db = File(filesDir, "barsi_local.db").absolutePath
+                    val snapshot = File(filesDir, "snapshot.json")
+                    val lite = Python.getInstance().getModule("barsi.mobile_lite")
+                    if (snapshot.exists()) {
+                        try {
+                            lite.callAttr("aplicar_snapshot_arquivo", db,
+                                snapshot.absolutePath)
+                        } catch (_: Exception) {
+                        }
+                    }
+                    // Bloqueia a thread: uvicorn servindo em 127.0.0.1.
+                    lite.callAttr("iniciar", db, token, PORTA_LOCAL)
+                } catch (e: Exception) {
+                    servidorLocalNoAr = false
+                    runOnUiThread {
+                        mostrarConfig(
+                            "Servidor local nao subiu: ${e.message}. " +
+                                "Confira com a TV Box ligada.")
+                    }
+                }
+            }
+        }
+        // Espera a porta responder e entra ja autenticado pelo token.
+        thread {
+            repeat(60) {
+                try {
+                    val conn = URL("http://127.0.0.1:$PORTA_LOCAL/health")
+                        .openConnection() as HttpURLConnection
+                    conn.connectTimeout = 1000
+                    conn.readTimeout = 1000
+                    if (conn.responseCode in 200..499) {
+                        conn.disconnect()
+                        runOnUiThread {
+                            webView.loadUrl(
+                                "http://127.0.0.1:$PORTA_LOCAL/__mobile_auth" +
+                                    "?token=$token")
+                            if (rota.isNotEmpty()) {
+                                webView.postDelayed({
+                                    webView.loadUrl(
+                                        "http://127.0.0.1:$PORTA_LOCAL$rota")
+                                }, 800)
+                            }
+                        }
+                        return@thread
+                    }
+                    conn.disconnect()
+                } catch (_: Exception) {
+                }
+                Thread.sleep(500)
+            }
+        }
+    }
+
+    /**
+     * Com o primario no ar: sobe a fila offline guardada no banco
+     * local (idempotente por UUID no primario) e desce o snapshot
+     * novo para a proxima vez sem TV Box. Usa os cookies da sessao
+     * ja aberta no WebView; sem sessao, nao faz nada.
+     */
+    private fun sincronizarComPrimario(servidor: String) {
+        try {
+            val cookies = CookieManager.getInstance().getCookie(servidor)
+                ?: return
+            // 1) Fila pendente do servidor local, se ele ja subiu um dia.
+            try {
+                val filaConn = URL(
+                    "http://127.0.0.1:$PORTA_LOCAL/api/mobile/fila")
+                    .openConnection() as HttpURLConnection
+                filaConn.connectTimeout = 1500
+                filaConn.readTimeout = 1500
+                filaConn.setRequestProperty("X-Barsi-Token-Local", tokenLocal())
+                if (filaConn.responseCode == 200) {
+                    val corpo = filaConn.inputStream.bufferedReader().readText()
+                    if (corpo.contains("\"uuid\"")) {
+                        val envio = URL("$servidor/api/sync/eventos")
+                            .openConnection() as HttpURLConnection
+                        envio.requestMethod = "POST"
+                        envio.doOutput = true
+                        envio.setRequestProperty("Cookie", cookies)
+                        envio.setRequestProperty(
+                            "Content-Type", "application/json")
+                        envio.outputStream.use { it.write(corpo.toByteArray()) }
+                        if (envio.responseCode in 200..299) {
+                            val uuids = Regex("\"uuid\"\\s*:\\s*\"([^\"]+)\"")
+                                .findAll(corpo).map { it.groupValues[1] }.toList()
+                            val ack = URL(
+                                "http://127.0.0.1:$PORTA_LOCAL/api/mobile/fila/ack")
+                                .openConnection() as HttpURLConnection
+                            ack.requestMethod = "POST"
+                            ack.doOutput = true
+                            ack.setRequestProperty(
+                                "X-Barsi-Token-Local", tokenLocal())
+                            ack.setRequestProperty(
+                                "Content-Type", "application/json")
+                            val ackCorpo = "{\"uuids\":[" +
+                                uuids.joinToString(",") { "\"$it\"" } + "]}"
+                            ack.outputStream.use {
+                                it.write(ackCorpo.toByteArray())
+                            }
+                            ack.responseCode
+                            ack.disconnect()
+                        }
+                        envio.disconnect()
+                    }
+                }
+                filaConn.disconnect()
+            } catch (_: Exception) {
+                // Servidor local nunca subiu: nada na fila.
+            }
+            // 2) Snapshot novo para materializar offline depois.
+            val snap = URL("$servidor/api/sync/snapshot")
+                .openConnection() as HttpURLConnection
+            snap.connectTimeout = 5000
+            snap.readTimeout = 10000
+            snap.setRequestProperty("Cookie", cookies)
+            if (snap.responseCode == 200) {
+                val texto = snap.inputStream.bufferedReader().readText()
+                if (texto.contains("\"posicoes\"")) {
+                    File(filesDir, "snapshot.json").writeText(texto)
+                }
+            }
+            snap.disconnect()
+        } catch (_: Exception) {
+            // Sincronizacao e oportunista; a interface ja esta no ar.
+        }
+    }
+
     companion object {
         private const val CODIGO_ARQUIVO = 1001
+        private const val PORTA_LOCAL = 8765
         private val ROTAS_DEEP_LINK = setOf(
             "carteira", "metas", "aportes", "budget",
             "extratos", "insights", "quant", "analytics", "wrapped", "trader-sim"

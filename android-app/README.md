@@ -1,4 +1,4 @@
-# App Android (Rust + Kotlin)
+# App Android (Rust + Kotlin + Python lite embutido)
 
 O app é a **mesma interface web** do servidor, em tela cheia num
 WebView: mesmas páginas, mesmo visual e mesmo funcionamento do
@@ -24,8 +24,24 @@ O endereço do servidor é digitado uma vez (botão ⚙ discreto no canto
 para trocar) e fica guardado só no aparelho, na mesma chave das
 versões anteriores. Nenhum host, senha ou token vai embutido no APK
 nem neste repositório; login e sessão são os do próprio web, com
-cookies persistentes entre aberturas. Sem dependências de terceiros:
-só Android SDK, biblioteca padrão do Kotlin/Java e o núcleo Rust.
+cookies persistentes entre aberturas. Nenhum host ou segredo vai no APK.
+
+## Servidor local embutido (Chaquopy, interface inteira)
+
+Na abertura o app procura a TV Box: se ela responde, a interface é a
+do primário, o snapshot desce para o aparelho e a fila offline sobe
+(idempotente por UUID). Se não responde, o backend Python lite
+embutido via Chaquopy (`barsi/mobile_lite.py`, mesmo código do
+servidor) sobe em `127.0.0.1` e serve a mesma interface a partir do
+snapshot materializado no banco local, com selo de origem na tela.
+
+O celular nunca vira primário: coleta, scan das 9h, treino de ML e
+escrita autoritativa seguem na TV Box. Offline, escrita nova só pelo
+lançamento rápido, que entra na fila e sincroniza no retorno;
+simulador e curso rodam locais no banco isolado. Perfil lite sem
+pandas/numpy/sklearn/yfinance/boto3/gspread/openpyxl/Pillow/pypdf/
+diskcache/typer: essas rotas degradam com erro declarado no celular.
+O servidor local escuta só loopback e exige token gerado no aparelho.
 
 ## Build
 

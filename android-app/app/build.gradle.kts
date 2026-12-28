@@ -3,6 +3,7 @@ import java.util.Base64
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("com.chaquo.python")
 }
 
 android {
@@ -16,7 +17,7 @@ android {
         // versionCode cresce a cada run do workflow, para o Android
         // aceitar cada build novo como atualizacao do anterior.
         versionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0) + 100
-        versionName = "0.4.0"
+        versionName = "0.5.0"
 
         // Identidade deste build para o atualizador: commit e hora da
         // compilacao. A tag da release termina com o sha curto, entao
@@ -123,8 +124,34 @@ android {
     }
 }
 
-// Sem dependencias de terceiros: so o Android SDK e o nucleo Rust.
-// A tela e a propria interface web do servidor num WebView em tela
-// cheia (mesma aparencia e funcionamento do navegador/PWA).
+// Backend Python lite embutido (Chaquopy): o mesmo codigo do servidor
+// serve a mesma interface web em 127.0.0.1 quando a TV Box esta fora.
+// Perfil lite declarado: sem pandas/numpy/sklearn/yfinance/boto3/
+// gspread/openpyxl/Pillow/pypdf/diskcache/typer no APK; essas rotas
+// degradam com erro claro no celular e rodam na TV Box (primario).
+// O codigo-fonte e o proprio barsi_quant_ia/src do repositorio
+// (templates e estaticos viajam como data files do Chaquopy).
+chaquopy {
+    defaultConfig {
+        version = "3.12"
+        pip {
+            install("fastapi>=0.111.0")
+            install("uvicorn>=0.30.0")
+            install("pydantic>=2.7.0")
+            install("pydantic-settings>=2.2.0")
+            install("structlog>=24.1.0")
+            install("httpx>=0.27.0")
+            install("tenacity>=8.3.0")
+            install("python-multipart>=0.0.9")
+            install("websockets>=12.0")
+        }
+    }
+    sourceSets {
+        getByName("main") {
+            srcDir("../../barsi_quant_ia/src")
+        }
+    }
+}
+
 dependencies {
 }
