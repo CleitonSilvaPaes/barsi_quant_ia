@@ -1,7 +1,12 @@
 """Criterio de promocao do retreino com data corrigida e avaliacao de limiares de veto."""
 from datetime import date
 
-from barsi.training.point_in_time import Sample, avaliar_limiares_veto
+from barsi.training.point_in_time import (
+    Sample,
+    _tabela_limiares,
+    avaliar_limiares_veto,
+    estudo_limiar_veto_aninhado,
+)
 from barsi.training.treino_dss import _variante_vazada, criterio_promocao
 
 
@@ -59,3 +64,47 @@ def test_avaliar_limiares_veto_calcula_vetos_falsos_e_cortes_evitados():
     for item in res["limiares"]:
         assert item["vetados"] == item["cortes_evitados"] + item["vetos_falsos"]
         assert 0.0 <= item["acuracia"] <= 1.0
+
+
+def test_tabela_limiares_utilidade_lambda_meio():
+    # 4 amostras: probs/labels conhecidos, conta conferida a mao.
+    probs = [0.30, 0.50, 0.50, 0.90]
+    labels = [0, 0, 1, 1]
+    tab = {t["limiar"]: t for t in _tabela_limiares(probs, labels, (0.40, 0.60))}
+    # 0,40: veta 1 corte, 0 falsos -> utilidade 1/4*1000 = 250
+    assert tab[0.40]["cortes_evitados"] == 1
+    assert tab[0.40]["vetos_falsos"] == 0
+    assert tab[0.40]["utilidade_por_1000"] == 250.0
+    # 0,60: veta 2 cortes e 1 falso -> (2 - 0,5)/4*1000 = 375
+    assert tab[0.60]["cortes_evitados"] == 2
+    assert tab[0.60]["vetos_falsos"] == 1
+    assert tab[0.60]["utilidade_por_1000"] == 375.0
+    assert tab[0.60]["taxa_veto_falso"] == 0.5
+
+
+def test_estudo_limiar_veto_aninhado_selecao_e_avaliacao_separadas():
+    # Amostras mensais 2015-2024, feature 0 separa corte de sustentacao
+    # com ruido: a estrutura selecao/avaliacao e o purge tem que valer,
+    # e a decisao segue as checagens declaradas.
+    amostras = []
+    for i in range(120):
+        ano = 2015 + i // 12
+        mes = i % 12 + 1
+        for j in range(10):
+            corte = (i + j) % 4 == 0
+            base = 0.25 if corte else 0.80
+            feats = [base + ((i * 7 + j * 3) % 10) / 100.0,
+                     0.5, 0.5, 0.5, 0.8, 0.5, 0.5, 0.5, 0.5, 0.5, 1.0]
+            amostras.append(Sample(
+                ticker=f"T{j}3", as_of=date(ano, mes, 1),
+                features=feats, label=0 if corte else 1, missing=[]))
+    res = estudo_limiar_veto_aninhado(amostras, n_janelas=4)
+    assert res["janelas"] == 4
+    assert res["criterio"]["candidatos"] == [0.40, 0.60]
+    assert res["selecao"]["amostras"] > 0
+    assert res["avaliacao"]["amostras"] > 0
+    # Selecao menor que metade das amostras de teste: purge cortou.
+    assert res["selecao"]["amostras"] < res["avaliacao"]["amostras"]
+    assert res["trocar_limiar"] == all(res["checagens"].values())
+    if not res["trocar_limiar"]:
+        assert res["limiar_final"] == 0.40

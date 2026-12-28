@@ -355,3 +355,177 @@ def avaliar_limiares_veto(
         "total_sustentou": total_sustentou,
         "limiares": tabela,
     }
+
+
+# --- Estudo do limiar de veto (criterio declarado antes do numero) ---
+#
+# Candidatos: 0,40 (veto atual) e 0,60 (faixa de alerta virando veto).
+# A escolha entre eles usa SOMENTE as duas primeiras janelas
+# walk-forward, com purge de 12 meses (rotulo da selecao conhecido
+# antes de a avaliacao comecar); o julgamento usa as duas ultimas
+# janelas, travadas. Nada de escolher limiar na amostra que julga.
+#
+# Metrica primaria: utilidade por 1.000 amostras =
+#   cortes_evitados - 0,5 * vetos_falsos
+# (evitar um corte vale dois vetos falsos: veto falso adia um aporte
+# para outro candidato; corte nao evitado compra tese quebrada).
+# Troca o limiar somente se TODAS valerem na avaliacao:
+#   - a selecao escolheu o candidato diferente do atual;
+#   - utilidade do candidato >= atual + 2,0 por 1.000 amostras;
+#   - taxa de veto falso do candidato <= 15% dos que sustentaram;
+#   - recall de corte do candidato >= atual + 5 p.p.
+# Fora disso, producao fica como esta. Sensibilidade a lambda
+# 0,25/1,0 e reportada, mas nao decide.
+LIMIAR_VETO_ATUAL = 0.40
+CANDIDATOS_VETO = (0.40, 0.60)
+LAMBDA_VETO_FALSO = 0.5
+MARGEM_UTILIDADE_VETO = 2.0  # por 1.000 amostras
+TETO_TAXA_VETO_FALSO = 0.15
+MARGEM_RECALL_VETO = 0.05
+
+
+def _tabela_limiares(probs: Sequence[float], labels: Sequence[int],
+                     candidatos: Sequence[float],
+                     lam: float = LAMBDA_VETO_FALSO) -> List[Dict[str, Any]]:
+    total = len(labels)
+    total_cortes = sum(1 for y in labels if y == 0)
+    total_sustentou = total - total_cortes
+    tabela = []
+    for t in candidatos:
+        vetados = sum(1 for p in probs if p < t)
+        cortes_evitados = sum(1 for p, y in zip(probs, labels)
+                              if p < t and y == 0)
+        vetos_falsos = vetados - cortes_evitados
+        tabela.append({
+            "limiar": round(float(t), 4),
+            "vetados": vetados,
+            "cortes_evitados": cortes_evitados,
+            "vetos_falsos": vetos_falsos,
+            "precisao_corte": round(cortes_evitados / vetados, 4) if vetados else None,
+            "recall_corte": round(cortes_evitados / total_cortes, 4) if total_cortes else None,
+            "taxa_veto_falso": round(vetos_falsos / total_sustentou, 4) if total_sustentou else None,
+            "utilidade_por_1000": round(
+                (cortes_evitados - lam * vetos_falsos) / total * 1000.0, 4)
+            if total else None,
+        })
+    return tabela
+
+
+def estudo_limiar_veto_aninhado(
+    samples: Sequence[Sample],
+    candidatos: Sequence[float] = CANDIDATOS_VETO,
+    limiar_atual: float = LIMIAR_VETO_ATUAL,
+    n_janelas: int = 4,
+) -> Dict[str, Any]:
+    """Escolhe limiar nas janelas iniciais, julga nas finais (travadas).
+
+    Probabilidades sempre fora da amostra (GBM walk-forward, mesma
+    configuracao da avaliacao). Selecao = janelas 1-2 com purge de
+    365 dias antes do inicio da avaliacao (rotulo conhecido a tempo);
+    avaliacao = janelas 3-4. Empate na selecao mantem o atual.
+    """
+    splits = walk_forward_splits(samples, n_janelas=n_janelas)
+    if len(splits) < 4:
+        return {"janelas": len(splits),
+                "motivo": "janelas insuficientes para selecao + avaliacao"}
+
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    janelas: List[Tuple[List[float], List[int], List[date]]] = []
+    for treino, teste in splits:
+        X_tr = [s.features for s in treino]
+        y_tr = [s.label for s in treino]
+        if len(set(y_tr)) < 2:
+            return {"janelas": len(splits),
+                    "motivo": "treino com uma classe so"}
+        gbm = HistGradientBoostingClassifier(
+            max_iter=200, learning_rate=0.05, max_depth=3, random_state=42)
+        gbm.fit(X_tr, y_tr)
+        probs = gbm.predict_proba([s.features for s in teste])[
+            :, list(gbm.classes_).index(1)]
+        janelas.append(([float(p) for p in probs],
+                        [int(s.label) for s in teste],
+                        [s.as_of for s in teste]))
+
+    metade = len(janelas) // 2
+    inicio_avaliacao = min(d for _, _, datas in janelas[metade:] for d in datas)
+    sel_probs: List[float] = []
+    sel_labels: List[int] = []
+    for probs, labels, datas in janelas[:metade]:
+        for p, y, d in zip(probs, labels, datas):
+            # Purge: so entra na selecao quem ja teria o rotulo
+            # conhecido (12m depois) antes da avaliacao comecar.
+            if d + timedelta(days=365) <= inicio_avaliacao:
+                sel_probs.append(p)
+                sel_labels.append(y)
+    av_probs = [p for probs, _, _ in janelas[metade:] for p in probs]
+    av_labels = [y for _, labels, _ in janelas[metade:] for y in labels]
+    if not sel_labels or not av_labels:
+        return {"janelas": len(splits), "motivo": "selecao vazia apos purge"}
+
+    tabela_sel = _tabela_limiares(sel_probs, sel_labels, candidatos)
+    tabela_av = _tabela_limiares(av_probs, av_labels, candidatos)
+    por_limiar_sel = {t["limiar"]: t for t in tabela_sel}
+    por_limiar_av = {t["limiar"]: t for t in tabela_av}
+    atual = round(float(limiar_atual), 4)
+    escolhido = atual
+    for t in tabela_sel:
+        if (t["limiar"] != atual
+                and t["utilidade_por_1000"]
+                > por_limiar_sel[atual]["utilidade_por_1000"]):
+            escolhido = t["limiar"]
+
+    cand_av = por_limiar_av[escolhido]
+    atual_av = por_limiar_av[atual]
+    checagens = {
+        "selecao_escolheu_candidato": escolhido != atual,
+        "margem_utilidade": (
+            cand_av["utilidade_por_1000"]
+            >= atual_av["utilidade_por_1000"] + MARGEM_UTILIDADE_VETO),
+        "taxa_veto_falso_ok": (
+            cand_av["taxa_veto_falso"] is not None
+            and cand_av["taxa_veto_falso"] <= TETO_TAXA_VETO_FALSO),
+        "recall_ok": (
+            cand_av["recall_corte"] is not None
+            and atual_av["recall_corte"] is not None
+            and cand_av["recall_corte"]
+            >= atual_av["recall_corte"] + MARGEM_RECALL_VETO),
+    }
+    sensibilidade = {}
+    for lam in (0.25, 1.0):
+        tab = {t["limiar"]: t for t in
+               _tabela_limiares(av_probs, av_labels, candidatos, lam=lam)}
+        sensibilidade[str(lam)] = {
+            "utilidade_atual_por_1000": tab[atual]["utilidade_por_1000"],
+            "utilidade_candidato_por_1000":
+                tab[round(max(candidatos), 4)]["utilidade_por_1000"],
+        }
+    return {
+        "janelas": len(splits),
+        "criterio": {
+            "candidatos": [float(c) for c in candidatos],
+            "limiar_atual": atual,
+            "lambda_veto_falso": LAMBDA_VETO_FALSO,
+            "margem_utilidade_por_1000": MARGEM_UTILIDADE_VETO,
+            "teto_taxa_veto_falso": TETO_TAXA_VETO_FALSO,
+            "margem_recall": MARGEM_RECALL_VETO,
+            "selecao": "janelas 1-2 com purge de 365 dias",
+            "avaliacao": "janelas 3-4 travadas",
+        },
+        "selecao": {
+            "amostras": len(sel_labels),
+            "cortes": sum(1 for y in sel_labels if y == 0),
+            "limiares": tabela_sel,
+            "escolhido": escolhido,
+        },
+        "avaliacao": {
+            "amostras": len(av_labels),
+            "cortes": sum(1 for y in av_labels if y == 0),
+            "inicio": inicio_avaliacao.isoformat(),
+            "limiares": tabela_av,
+            "sensibilidade_lambda": sensibilidade,
+        },
+        "checagens": checagens,
+        "trocar_limiar": all(checagens.values()),
+        "limiar_final": escolhido if all(checagens.values()) else atual,
+    }

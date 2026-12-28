@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Tuple
 from barsi.training.point_in_time import (
     avaliar_limiares_veto,
     build_samples,
+    estudo_limiar_veto_aninhado,
     evaluate_walk_forward,
 )
 
@@ -168,6 +169,8 @@ def treinar_e_validar(db_bruto: str = None,
     resultado = evaluate_walk_forward(amostras, n_janelas=4)
     if avaliar_veto:
         resultado["avaliacao_veto"] = avaliar_limiares_veto(amostras, n_janelas=4)
+        resultado["estudo_limiar_veto"] = estudo_limiar_veto_aninhado(
+            amostras, n_janelas=4)
     if comparar_vazamento:
         # Mesmas amostras, features da variante com a data vazada
         # (snapshot de fim de mes datado no dia 1, como era).
