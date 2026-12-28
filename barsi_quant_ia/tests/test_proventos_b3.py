@@ -2,7 +2,8 @@
 from datetime import date
 
 from barsi.adapters.history.budget_repository import BudgetRepository
-from barsi.services.proventos_b3 import coletar, extrair_anunciados
+from barsi.services.proventos_b3 import (
+    coletar, extrair_anunciados, extrair_historico)
 
 HOJE = date(2026, 12, 21)
 
@@ -52,10 +53,21 @@ def test_coletar_grava_idempotente_e_isola_falha(tmp_path):
     resultado = coletar(repo, ["CMIG4", "PETR4", "MXRF11"],
                         hoje=HOJE, buscar=buscar,
                         buscar_fii=lambda codigo: {"cashDividends": []})
+    # Anunciado: so o pagamento futuro. Oficial: futuro + o passado
+    # que a fonte ainda lista (base de 12m do feedback do DSS).
     assert resultado == {"encontrados": 1, "gravados": 1,
+                         "oficiais_encontrados": 2,
+                         "oficiais_gravados": 2,
                          "falhas": ["PETR"]}
     de_novo = coletar(repo, ["CMIG4"], hoje=HOJE, buscar=buscar)
     assert de_novo["gravados"] == 0  # UNIQUE segura a duplicata
+    assert de_novo["oficiais_gravados"] == 0
+
+
+def test_extrair_historico_inclui_pagamento_passado_sem_duplicar():
+    registros = extrair_historico(PAYLOAD, ["CMIG4"])
+    assert [(r["tipo"], r["data_pagamento"]) for r in registros] == [
+        ("jcp", "2026-12-30"), ("dividendo", "2026-06-30")]
 
 
 # Fixture real capturada em 2026-12-26 do endpoint de fundos da B3
@@ -105,7 +117,10 @@ def test_coletar_fii_pelo_endpoint_de_fundos_idempotente(tmp_path):
     resultado = coletar(repo, ["KNCR11"], hoje=date(2026, 12, 1),
                         buscar_fii=buscar_fii)
     assert chamadas == ["KNCR"]
-    assert resultado == {"encontrados": 1, "gravados": 1, "falhas": []}
+    assert resultado == {"encontrados": 1, "gravados": 1,
+                         "oficiais_encontrados": 2,
+                         "oficiais_gravados": 2, "falhas": []}
     de_novo = coletar(repo, ["KNCR11"], hoje=date(2026, 12, 1),
                       buscar_fii=buscar_fii)
     assert de_novo["gravados"] == 0  # UNIQUE segura a duplicata
+    assert de_novo["oficiais_gravados"] == 0

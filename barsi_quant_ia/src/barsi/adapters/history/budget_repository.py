@@ -174,6 +174,10 @@ class BudgetRepository:
                 cols_divs = [r["name"] for r in conn.execute("PRAGMA table_info(dividends_received)").fetchall()]
                 if "user_id" not in cols_divs:
                     conn.execute("ALTER TABLE dividends_received ADD COLUMN user_id INTEGER DEFAULT 1")
+
+                cols_dss = [r["name"] for r in conn.execute("PRAGMA table_info(dss_previsoes)").fetchall()]
+                if cols_dss and "base_fonte" not in cols_dss:
+                    conn.execute("ALTER TABLE dss_previsoes ADD COLUMN base_fonte TEXT")
             except Exception:
                 pass
 
@@ -1553,6 +1557,30 @@ class BudgetRepository:
             )
             return cur.rowcount > 0
 
+    def registrar_provento_oficial(
+        self, ticker: str, tipo: str, valor_por_acao: float,
+        data_com: Optional[str] = None, data_pagamento: Optional[str] = None,
+        fonte: str = "b3",
+    ) -> bool:
+        """Grava provento oficial por acao (dado de mercado, idempotente).
+
+        Nao e dinheiro recebido pelo investidor: fica fora de
+        dividends_received. Serve de base/desfecho comparavel do
+        feedback do DSS quando nao ha recebimento local na janela.
+        Sem pagamento definido nao entra: a janela do rotulo e por
+        data de pagamento, igual ao treino.
+        """
+        if not data_pagamento or float(valor_por_acao or 0) <= 0:
+            return False
+        with self._conn() as c:
+            cur = c.execute(
+                "INSERT OR IGNORE INTO proventos_oficiais"
+                " (ticker, tipo, valor_por_acao, data_com, data_pagamento,"
+                "  fonte) VALUES (?, ?, ?, ?, ?, ?)",
+                (ticker.strip().upper(), tipo.strip().lower(),
+                 float(valor_por_acao), data_com, data_pagamento, fonte))
+            return cur.rowcount > 0
+
     def anuncio_oficial_visto(self, protocolo: str) -> bool:
         with self._conn() as c:
             row = c.execute(
@@ -1758,7 +1786,8 @@ class BudgetRepository:
     def registrar_previsao_dss(self, data: str, ticker: str, score: float,
                                decisao: str, modelo_versao: str,
                                features: Optional[Dict[str, Any]] = None,
-                               base_12m_por_cota: float = 0.0) -> bool:
+                               base_12m_por_cota: float = 0.0,
+                               base_fonte: Optional[str] = None) -> bool:
         """Grava a previsao do dia; True se entrou, False se ja existia.
 
         Idempotente por (usuario, dia, ticker, modelo): rodar o scan
@@ -1769,27 +1798,96 @@ class BudgetRepository:
             cur = c.execute(
                 "INSERT OR IGNORE INTO dss_previsoes"
                 " (user_id, data, ticker, score, decisao, modelo_versao,"
-                "  features_json, base_12m_por_cota)"
-                " VALUES (?,?,?,?,?,?,?,?)",
+                "  features_json, base_12m_por_cota, base_fonte)"
+                " VALUES (?,?,?,?,?,?,?,?,?)",
                 (self.user_id, data, ticker.upper(), round(float(score), 4),
                  decisao, modelo_versao,
                  json.dumps(features or {}, ensure_ascii=False),
-                 round(float(base_12m_por_cota or 0.0), 6)))
+                 round(float(base_12m_por_cota or 0.0), 6),
+                 base_fonte if float(base_12m_por_cota or 0.0) > 0 else None))
             return cur.rowcount > 0
 
     def base_proventos_12m(self, ticker: str, data: str) -> float:
         """Soma dos proventos por cota nos 12 meses ate a data (base)."""
+        return float(self.base_proventos_12m_detalhe(ticker, data)["valor"])
+
+    def base_proventos_12m_detalhe(self, ticker: str,
+                                   data: str) -> Dict[str, Any]:
+        """Base de 12m com a fonte declarada.
+
+        Recebimento local manda quando existe (comportamento de
+        sempre, sem trocar a definicao das previsoes que ja tem
+        base). Sem recebimento na janela -- posicao nova, como
+        CMIG4/SAPR4 em 2026-12 -- a base vem dos proventos oficiais
+        por acao que a B3 lista com pagamento na janela, e o
+        desfecho depois e conferido na mesma fonte oficial (bruto
+        contra bruto; misturar com recebido liquido enviesaria o
+        rotulo). Sem nenhuma das duas, valor zero e fonte None:
+        sem rotulo comparavel, declarado, nunca inventado.
+        """
         from datetime import date as _date, timedelta as _td
         fim = _date.fromisoformat(data)
         inicio = fim - _td(days=365)
         with self._conn() as c:
-            row = c.execute(
-                "SELECT COALESCE(SUM(valor_por_cota),0) AS total"
-                " FROM dividends_received WHERE ticker=?"
+            recebido = c.execute(
+                "SELECT COALESCE(SUM(valor_por_cota),0) AS total,"
+                " COUNT(*) AS n FROM dividends_received WHERE ticker=?"
+                " AND valor_por_cota > 0"
                 " AND data_pagamento > ? AND data_pagamento <= ?",
                 (ticker.upper(), inicio.isoformat(), fim.isoformat())
             ).fetchone()
-            return round(float(row["total"] or 0.0), 6)
+            if float(recebido["total"] or 0.0) > 0:
+                return {"valor": round(float(recebido["total"]), 6),
+                        "fonte": "recebidos",
+                        "registros": int(recebido["n"] or 0)}
+            oficial = c.execute(
+                "SELECT COALESCE(SUM(valor_por_acao),0) AS total,"
+                " COUNT(*) AS n FROM proventos_oficiais WHERE ticker=?"
+                " AND data_pagamento > ? AND data_pagamento <= ?",
+                (ticker.upper(), inicio.isoformat(), fim.isoformat())
+            ).fetchone()
+            if float(oficial["total"] or 0.0) > 0:
+                return {"valor": round(float(oficial["total"]), 6),
+                        "fonte": "b3_oficial",
+                        "registros": int(oficial["n"] or 0)}
+            return {"valor": 0.0, "fonte": None, "registros": 0}
+
+    def preencher_bases_dss_sem_base(self) -> int:
+        """Fecha retroativamente a base de previsoes com base zero.
+
+        So com provento oficial point-in-time: pagamento dentro dos
+        12 meses anteriores a data da previsao (nada que so passou a
+        existir depois dela). Score, decisao e desfecho nao sao
+        tocados; a fonte fica gravada como 'b3_oficial_retroativa'
+        para a tela declarar o preenchimento. Idempotente: previsao
+        com base positiva nunca e reescrita. Retorna quantas fecharam.
+        """
+        from datetime import date as _date, timedelta as _td
+        fechadas = 0
+        with self._conn() as c:
+            pendentes = c.execute(
+                "SELECT id, data, ticker FROM dss_previsoes"
+                " WHERE user_id=? AND desfecho IS NULL"
+                " AND COALESCE(base_12m_por_cota, 0) <= 0"
+                " ORDER BY data, ticker", (self.user_id,)).fetchall()
+            for prev in pendentes:
+                fim = _date.fromisoformat(prev["data"])
+                inicio = fim - _td(days=365)
+                row = c.execute(
+                    "SELECT COALESCE(SUM(valor_por_acao),0) AS total"
+                    " FROM proventos_oficiais WHERE ticker=?"
+                    " AND data_pagamento > ? AND data_pagamento <= ?",
+                    (prev["ticker"], inicio.isoformat(),
+                     fim.isoformat())).fetchone()
+                total = round(float(row["total"] or 0.0), 6)
+                if total > 0:
+                    c.execute(
+                        "UPDATE dss_previsoes SET base_12m_por_cota=?,"
+                        " base_fonte='b3_oficial_retroativa' WHERE id=?"
+                        " AND user_id=?",
+                        (total, prev["id"], self.user_id))
+                    fechadas += 1
+        return fechadas
 
     def conferir_desfechos_dss(self, hoje: Optional[str] = None) -> int:
         """Marca desfechos decidiveis contra os proventos reais.
@@ -1806,13 +1904,24 @@ class BudgetRepository:
                 " AND desfecho IS NULL ORDER BY data, ticker",
                 (self.user_id,)).fetchall()
             for prev in pendentes:
+                # Desfecho na mesma fonte da base: oficial (bruto por
+                # acao) contra oficial; recebido contra recebido.
+                if str(prev["base_fonte"] or "").startswith("b3_oficial"):
+                    consulta = (
+                        "SELECT data_pagamento,"
+                        " valor_por_acao AS valor_por_cota"
+                        " FROM proventos_oficiais WHERE ticker=?"
+                        " AND data_pagamento > ?")
+                else:
+                    consulta = (
+                        "SELECT data_pagamento, valor_por_cota"
+                        " FROM dividends_received WHERE ticker=?"
+                        " AND data_pagamento > ?")
                 proventos = [
                     (_date.fromisoformat(r["data_pagamento"]),
                      float(r["valor_por_cota"] or 0.0))
                     for r in c.execute(
-                        "SELECT data_pagamento, valor_por_cota"
-                        " FROM dividends_received WHERE ticker=?"
-                        " AND data_pagamento > ?",
+                        consulta,
                         (prev["ticker"], prev["data"])).fetchall()]
                 desfecho = conferir_desfecho(
                     _date.fromisoformat(prev["data"]),
@@ -1844,12 +1953,17 @@ class BudgetRepository:
                 " COALESCE(SUM(desfecho = 'cortou'), 0) AS cortou,"
                 " COALESCE(SUM(desfecho IS NOT NULL AND"
                 "   ((score >= ? AND desfecho = 'sustentou') OR"
-                "    (score < ? AND desfecho = 'cortou'))), 0) AS acertos"
+                "    (score < ? AND desfecho = 'cortou'))), 0) AS acertos,"
+                " COALESCE(SUM(desfecho IS NULL"
+                "   AND COALESCE(base_12m_por_cota, 0) <= 0), 0)"
+                "   AS sem_base,"
+                " COALESCE(SUM(base_fonte = 'b3_oficial_retroativa'), 0)"
+                "   AS bases_retroativas"
                 " FROM dss_previsoes WHERE user_id=?",
                 (VETO_THRESHOLD, VETO_THRESHOLD, self.user_id)).fetchone()
             previsoes = [dict(r) for r in c.execute(
                 "SELECT data, ticker, score, decisao, modelo_versao,"
-                " base_12m_por_cota, desfecho, conferido_em"
+                " base_12m_por_cota, base_fonte, desfecho, conferido_em"
                 " FROM dss_previsoes WHERE user_id=?"
                 " ORDER BY data DESC, ticker LIMIT ?",
                 (self.user_id, limite)).fetchall()]
@@ -1866,6 +1980,8 @@ class BudgetRepository:
                                 if conferidas else None),
             "sustentou": sustentou,
             "cortou": int(agg["cortou"] or 0),
+            "sem_base": int(agg["sem_base"] or 0),
+            "bases_retroativas": int(agg["bases_retroativas"] or 0),
             "janela_dias": JANELA_DIAS,
             "limiar_sustentacao": LIMIAR_SUSTENTACAO,
         }

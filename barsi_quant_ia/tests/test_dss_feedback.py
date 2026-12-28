@@ -139,3 +139,75 @@ def test_feedback_metricas_contam_tabela_inteira_nao_so_a_pagina():
     assert m["aguardando"] == m["total"] - m["conferidas"]
     assert m["acerto_dss"] == 1.0
     assert m["acerto_baseline"] == round(2 / 3, 4)
+
+
+def test_base_oficial_retroativa_point_in_time_e_desfecho_mesma_fonte():
+    # Regressao CMIG4/SAPR4 (2026-12-26): previsao com base zero por
+    # falta de recebimento local fecha com provento oficial B3 pago
+    # dentro dos 12m anteriores -- e so esse (point-in-time).
+    repo = _repo()
+    outro = _repo(uid=2)
+    assert repo.registrar_previsao_dss(
+        "2026-12-26", "CMIG4", 0.965, "livre", "gbm_walk_forward",
+        base_12m_por_cota=0.0) is True
+    assert outro.registrar_previsao_dss(
+        "2026-12-26", "CMIG4", 0.965, "livre", "gbm_walk_forward",
+        base_12m_por_cota=0.0) is True
+    # Fora da janela (antes de 2025-12-26): nao entra na base.
+    assert repo.registrar_provento_oficial(
+        ticker="CMIG4", tipo="jcp", valor_por_acao=9.99,
+        data_com="2025-12-10", data_pagamento="2025-12-20") is True
+    # Dentro da janela: e a base. Duplicado nao grava de novo.
+    assert repo.registrar_provento_oficial(
+        ticker="CMIG4", tipo="dividendo", valor_por_acao=0.118178,
+        data_com="2026-04-30", data_pagamento="2026-06-30") is True
+    assert repo.registrar_provento_oficial(
+        ticker="CMIG4", tipo="dividendo", valor_por_acao=0.118178,
+        data_com="2026-04-30", data_pagamento="2026-06-30") is False
+    # Sem pagamento definido nao entra (janela do rotulo e pagamento).
+    assert repo.registrar_provento_oficial(
+        ticker="CMIG4", tipo="jcp", valor_por_acao=0.22,
+        data_com="2026-12-22", data_pagamento=None) is False
+    # Parcela paga depois da previsao: desfecho, nunca base.
+    assert repo.registrar_provento_oficial(
+        ticker="CMIG4", tipo="dividendo", valor_por_acao=0.118178,
+        data_com="2026-04-30", data_pagamento="2026-12-30") is True
+
+    assert repo.preencher_bases_dss_sem_base() == 1
+    assert repo.preencher_bases_dss_sem_base() == 0  # idempotente
+    fb = repo.feedback_dss()
+    cmig = [p for p in fb["previsoes"] if p["ticker"] == "CMIG4"][0]
+    assert cmig["base_12m_por_cota"] == 0.118178
+    assert cmig["base_fonte"] == "b3_oficial_retroativa"
+    assert cmig["score"] == 0.965  # previsao nao foi reescrita
+    assert fb["metricas"]["bases_retroativas"] >= 1
+    # Isolamento: preencher o usuario 1 nao tocou o usuario 2.
+    fb2 = outro.feedback_dss()
+    cmig2 = [p for p in fb2["previsoes"] if p["ticker"] == "CMIG4"][0]
+    assert cmig2["base_12m_por_cota"] == 0.0
+    assert fb2["metricas"]["sem_base"] >= 1
+
+    # Desfecho na mesma fonte oficial: 0,118178 >= 80% da base.
+    assert repo.conferir_desfechos_dss("2026-12-31") >= 1
+    cmig = [p for p in repo.feedback_dss()["previsoes"]
+            if p["ticker"] == "CMIG4"][0]
+    assert cmig["desfecho"] == "sustentou"
+
+
+def test_base_recebido_manda_e_sem_base_e_declarado():
+    repo = _repo()
+    assert repo.registrar_provento_oficial(
+        ticker="SAPR4", tipo="jcp", valor_por_acao=0.112529,
+        data_com="2025-12-30", data_pagamento="2026-06-26") is True
+    detalhe = repo.base_proventos_12m_detalhe("SAPR4", "2026-12-26")
+    assert detalhe == {"valor": 0.112529, "fonte": "b3_oficial",
+                       "registros": 1}
+    # Com recebimento local na janela, a definicao nao troca.
+    _provento("SAPR4", "2026-08-10", 0.20)
+    detalhe = repo.base_proventos_12m_detalhe("SAPR4", "2026-12-26")
+    assert detalhe["fonte"] == "recebidos"
+    assert detalhe["valor"] == 0.20
+    # Sem nenhuma fonte: zero declarado, nenhum valor inventado.
+    assert repo.base_proventos_12m_detalhe("SEMBA3", "2026-12-26") == {
+        "valor": 0.0, "fonte": None, "registros": 0}
+    assert repo.base_proventos_12m("SEMBA3", "2026-12-26") == 0.0

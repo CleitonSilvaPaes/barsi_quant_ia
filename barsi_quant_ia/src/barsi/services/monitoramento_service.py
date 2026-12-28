@@ -85,6 +85,8 @@ class MonitoramentoService:
                 if dss.get("is_loaded") is False:
                     continue
                 score = float(dss.get("score", 0.5))
+                base = self.repo.base_proventos_12m_detalhe(
+                    posicao.ticker, hoje.isoformat())
                 entrou = self.repo.registrar_previsao_dss(
                     data=hoje.isoformat(), ticker=posicao.ticker,
                     score=score, decisao=decisao_do_score(score),
@@ -92,13 +94,17 @@ class MonitoramentoService:
                                       or "desconhecido"),
                     features={"label": dss.get("label"),
                               "features_reais": dss.get("features_reais")},
-                    base_12m_por_cota=self.repo.base_proventos_12m(
-                        posicao.ticker, hoje.isoformat()))
+                    base_12m_por_cota=base["valor"],
+                    base_fonte=base["fonte"])
                 registradas += 1 if entrou else 0
+            # Previsao antiga com base zero fecha com provento oficial
+            # point-in-time (fonte declarada), antes de conferir.
+            bases_fechadas = self.repo.preencher_bases_dss_sem_base()
             conferidas = self.repo.conferir_desfechos_dss(
                 hoje.isoformat())
         except Exception as exc:  # registro nao pode derrubar o scan
             logger.warning("dss_feedback_erro", error=str(exc))
             return {"registradas": registradas, "conferidas": 0,
                     "erro": str(exc)}
-        return {"registradas": registradas, "conferidas": conferidas}
+        return {"registradas": registradas, "conferidas": conferidas,
+                "bases_fechadas": bases_fechadas}

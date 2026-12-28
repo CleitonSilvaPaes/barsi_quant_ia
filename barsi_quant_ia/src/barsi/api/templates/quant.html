@@ -182,13 +182,27 @@
       } else {
         html += ' Nenhum desfecho conferido ainda: acerto só aparece quando a janela fechar.';
       }
+      if (m.bases_retroativas > 0) {
+        html += ' ' + m.bases_retroativas + ' base(s) de 12 meses preenchida(s) retroativamente'
+          + ' da fonte oficial B3 (só pagamentos até a data da previsão, fonte declarada na tabela).';
+      }
+      if (m.sem_base > 0) {
+        html += ' ' + m.sem_base + ' previsão(ões) sem base comparável (nem recebimento local,'
+          + ' nem provento oficial na janela): aguardando sem rótulo, nenhum valor inventado.';
+      }
+      const fonteBase = f => ({recebidos: 'recebidos', b3_oficial: 'oficial B3',
+        b3_oficial_retroativa: 'oficial B3 (retroativa)'}[f] || 'sem base');
       const recentes = (dados.previsoes || []).slice(0, 10);
       if (recentes.length) {
         html += '<div style="overflow-x:auto; margin-top:0.5rem;"><table><thead><tr>'
           + '<th>Data</th><th>Ativo</th><th style="text-align:right;">Score</th>'
-          + '<th>Decisão</th><th>Desfecho</th></tr></thead><tbody>'
+          + '<th>Decisão</th><th style="text-align:right;">Base 12m/ação</th>'
+          + '<th>Fonte da base</th><th>Desfecho</th></tr></thead><tbody>'
           + recentes.map(p => '<tr><td>' + p.data + '</td><td>' + p.ticker + '</td>'
             + '<td style="text-align:right;">' + pct(p.score) + '</td><td>' + p.decisao + '</td>'
+            + '<td style="text-align:right;">' + (Number(p.base_12m_por_cota) > 0
+                ? 'R$ ' + Number(p.base_12m_por_cota).toFixed(4) : '—') + '</td>'
+            + '<td>' + fonteBase(p.base_fonte) + '</td>'
             + '<td>' + (p.desfecho || 'aguardando janela') + '</td></tr>').join('')
           + '</tbody></table></div>';
       }

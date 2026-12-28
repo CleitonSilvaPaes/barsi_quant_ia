@@ -55,6 +55,23 @@ def _valor(texto: Optional[str]) -> Optional[float]:
 def extrair_anunciados(payload: Any, tickers: List[str],
                        hoje: Optional[date] = None) -> List[Dict[str, Any]]:
     """Filtra cashDividends da B3 para os tickers pedidos, pagamento futuro."""
+    return _extrair(payload, tickers, hoje=hoje, somente_futuros=True)
+
+
+def extrair_historico(payload: Any, tickers: List[str]) -> List[Dict[str, Any]]:
+    """Todos os cashDividends que a B3 lista para a classe, sem corte.
+
+    Inclui pagamento passado: e a materia-prima da base de 12 meses do
+    feedback do DSS (proventos_oficiais). Limite medido em 2026-12-28:
+    o endpoint lista deliberacoes vigentes/recentes, nao anos de
+    historico -- o que ele nao lista, nao e inventado aqui.
+    """
+    return _extrair(payload, tickers, somente_futuros=False)
+
+
+def _extrair(payload: Any, tickers: List[str],
+             hoje: Optional[date] = None,
+             somente_futuros: bool = True) -> List[Dict[str, Any]]:
     hoje = hoje or date.today()
     desejados = {t.strip().upper() for t in tickers}
     registros: List[Dict[str, Any]] = []
@@ -83,7 +100,7 @@ def extrair_anunciados(payload: Any, tickers: List[str],
             tipo = LABEL_PARA_TIPO.get((item.get("label") or "").upper())
             if pagamento is None or valor is None or valor <= 0 or tipo is None:
                 continue
-            if pagamento < hoje:
+            if somente_futuros and pagamento < hoje:
                 continue
             data_com = _data(item.get("lastDatePrior"))
             chave = (ticker, tipo, valor,
@@ -124,11 +141,17 @@ def coletar(repo: Any, tickers: List[str], hoje: Optional[date] = None,
             buscar_fii: Callable[[str], Any] = buscar_fundo) -> Dict[str, Any]:
     """Coleta e grava (idempotente) os anunciados de acoes e FIIs.
 
+    Da mesma resposta grava tambem proventos_oficiais (passado e
+    futuro que a fonte lista): e o que fecha a base de 12 meses do
+    feedback do DSS para posicao sem recebimento local na janela.
     Falha de um emissor nao derruba os outros nem o scan que chama isto.
     """
+    hoje = hoje or date.today()
     todos = [t.strip().upper() for t in tickers]
     gravados = 0
     encontrados = 0
+    oficiais_gravados = 0
+    oficiais_encontrados = 0
     falhas: List[str] = []
     for codigo in sorted({t[:4] for t in todos}):
         do_codigo = [t for t in todos if t.startswith(codigo)]
@@ -140,12 +163,19 @@ def coletar(repo: Any, tickers: List[str], hoje: Optional[date] = None,
         except Exception:
             falhas.append(codigo)
             continue
-        registros = extrair_anunciados(payload, do_codigo, hoje=hoje)
-        encontrados += len(registros)
-        for r in registros:
-            if repo.registrar_provento_anunciado(**r):
-                gravados += 1
+        historico = extrair_historico(payload, do_codigo)
+        oficiais_encontrados += len(historico)
+        for r in historico:
+            if repo.registrar_provento_oficial(**r):
+                oficiais_gravados += 1
+            # Anunciado (alerta de pagamento) so o que ainda vai pagar.
+            if r["data_pagamento"] >= hoje.isoformat():
+                encontrados += 1
+                if repo.registrar_provento_anunciado(**r):
+                    gravados += 1
     return {"encontrados": encontrados, "gravados": gravados,
+            "oficiais_encontrados": oficiais_encontrados,
+            "oficiais_gravados": oficiais_gravados,
             "falhas": falhas}
 
 

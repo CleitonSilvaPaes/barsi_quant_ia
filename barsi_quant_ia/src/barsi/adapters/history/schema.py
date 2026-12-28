@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 9
+SCHEMA_VERSION: int = 10
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -102,6 +102,7 @@ INIT_BUDGET_SCHEMA_SQL = """
         modelo_versao     TEXT NOT NULL,
         features_json     TEXT,
         base_12m_por_cota REAL NOT NULL DEFAULT 0,
+        base_fonte        TEXT,           -- 'recebidos'|'b3_oficial'|'b3_oficial_retroativa'|NULL (sem base)
         desfecho          TEXT,           -- NULL|'sustentou'|'cortou'
         conferido_em      TEXT,
         created_at        TEXT NOT NULL DEFAULT (datetime('now')),
@@ -402,6 +403,34 @@ INIT_BUDGET_SCHEMA_SQL = """
     );
     CREATE INDEX IF NOT EXISTS idx_precos_brutos_lookup
         ON precos_brutos_b3(ticker, data_pregao);
+
+    -- 26. Proventos oficiais por acao (dado de mercado, sem user_id):
+    -- tudo que o endpoint publico da B3 lista para a classe, passado
+    -- e futuro, nao so o pagamento futuro de proventos_anunciados.
+    -- E a base comparavel do feedback do DSS quando o investidor nao
+    -- tem recebimento local nos 12m anteriores a previsao (posicao
+    -- nova): sem isso a previsao nasce com base zero e nunca ganha
+    -- rotulo. Separado de dividends_received de proposito: provento
+    -- que o investidor nao recebeu nao entra no dinheiro dele.
+    -- Limite da fonte, medido em 2026-12-28: o endpoint lista as
+    -- deliberacoes vigentes/recentes, nao o historico completo de
+    -- anos; a base soma o que a fonte oficial ainda lista com
+    -- pagamento na janela, e a fonte fica declarada na previsao.
+    CREATE TABLE IF NOT EXISTS proventos_oficiais (
+        id              INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticker          TEXT NOT NULL,
+        tipo            TEXT NOT NULL, -- 'dividendo'|'jcp'|'rendimento'
+        valor_por_acao  REAL NOT NULL CHECK (valor_por_acao > 0),
+        data_com        TEXT,          -- 'YYYY-MM-DD', ultimo dia com direito
+        data_pagamento  TEXT NOT NULL, -- 'YYYY-MM-DD'
+        fonte           TEXT NOT NULL DEFAULT 'b3',
+        created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE UNIQUE INDEX IF NOT EXISTS idx_proventos_oficiais_chave
+        ON proventos_oficiais(ticker, tipo, valor_por_acao,
+                              COALESCE(data_com, ''), data_pagamento);
+    CREATE INDEX IF NOT EXISTS idx_proventos_oficiais_lookup
+        ON proventos_oficiais(ticker, data_pagamento);
     CREATE TABLE IF NOT EXISTS cotahist_importacoes (
         ano             INTEGER PRIMARY KEY,
         linhas_lidas    INTEGER NOT NULL,
