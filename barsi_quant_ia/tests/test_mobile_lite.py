@@ -219,3 +219,79 @@ def test_cockpit_local_com_snapshot_e_aporte(tmp_path):
         capture_output=True, text=True, timeout=120)
     assert resultado.returncode == 0, resultado.stderr[-2000:]
     assert "cockpit local ok" in resultado.stdout
+
+
+def test_cockpit_local_sobre_replica_sem_rede(tmp_path):
+    """Replica sincronizada e a fonte do cockpit local, sem rede.
+
+    Regressao de 2026-12-28: replica baixada no aparelho, primario
+    fora, cockpit zerado com Failed to fetch. O lite tem que ler a
+    copia guardada e mostrar os mesmos numeros da origem, com selo
+    de servidor local, mesmo se barsi.config ja tiver sido importado
+    antes de criar_app_local (settings e singleton de importacao).
+    """
+    import gzip
+    import os
+    import subprocess
+    import sys
+
+    import barsi
+    from barsi.adapters.history.budget_repository import BudgetRepository
+    from barsi.adapters.history.user_repository import UserRepository
+    from barsi.domain.models import Position
+    from barsi.services.replica_sqlite import gerar_replica
+
+    origem_db = str(tmp_path / "origem.db")
+    repo = BudgetRepository(origem_db, user_id=1)
+    repo.save_positions([
+        Position(row_index=10, ticker="EXEMPLO3", empresa="Exemplo",
+                 setor="Energia", qtd_antes=100, qtd_aporte=0,
+                 preco_atual=20.0, div_proj=2.4, preco_teto=40.0,
+                 margem_seguranca=50.0, custo_medio=18.0),
+        Position(row_index=11, ticker="EXEMPLO11", empresa="Exemplo FII",
+                 setor="FII", qtd_antes=50, qtd_aporte=0,
+                 preco_atual=100.0, div_proj=12.0, preco_teto=133.0,
+                 margem_seguranca=25.0, custo_medio=90.0),
+    ])
+    repo.definir_aporte_mensal(750.0, "2026-12-26")
+    UserRepository(origem_db).create_user(
+        "investidor", "senha-teste-123", role="admin")
+
+    conteudo, meta = gerar_replica(origem_db)
+    replica_db = str(tmp_path / "replica.db")
+    with open(replica_db, "wb") as fh:
+        fh.write(gzip.decompress(conteudo))
+
+    codigo = (
+        # Config importada ANTES do lite: a ordem nao pode importar.
+        "import barsi.config\n"
+        "from fastapi.testclient import TestClient\n"
+        "from barsi.mobile_lite import criar_app_local\n"
+        f"c = TestClient(criar_app_local({replica_db!r}, 'token-teste'),"
+        " raise_server_exceptions=False)\n"
+        "r = c.get('/__mobile_auth?token=token-teste',"
+        " follow_redirects=False)\n"
+        "assert r.status_code == 303, r.text\n"
+        "s = c.get('/api/home/summary')\n"
+        "assert s.status_code == 200, s.text\n"
+        "s = s.json()\n"
+        "assert s['patrimonio_total'] == 7000.0, s\n"
+        "assert s['cotas_totais'] == 150, s\n"
+        "assert s['aporte_mensal_configurado'] == 750.0, s\n"
+        "assert s['aporte_programado'] > 0, s\n"
+        "a = c.get('/api/analytics/data')\n"
+        "assert a.status_code == 200, a.text\n"
+        "assert a.json()['patrimonio_atual'] == 7000.0, a.json()\n"
+        "snap = c.get('/api/sync/snapshot').json()\n"
+        "assert snap['origem'] == 'servidor_local', snap\n"
+        f"assert snap['gerado_em'] == {meta['gerado_em']!r}, snap\n"
+        "assert snap['resumo']['patrimonio_bolsa'] == 7000.0, snap\n"
+        "print('cockpit replica ok')\n"
+    )
+    src = os.path.dirname(os.path.dirname(os.path.abspath(barsi.__file__)))
+    env = {**os.environ, "PYTHONPATH": src}
+    resultado = subprocess.run(
+        [sys.executable, "-c", codigo], env=env,
+        capture_output=True, text=True, timeout=120)
+    assert resultado.returncode == 0, resultado.stderr[-2000:]
+    assert "cockpit replica ok" in resultado.stdout

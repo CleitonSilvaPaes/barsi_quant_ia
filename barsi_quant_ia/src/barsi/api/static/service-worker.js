@@ -3,11 +3,11 @@
  * Versão do Cache: barsi-pwa-v1.0
  */
 
-const CACHE_NAME = 'barsi-pwa-v1.8';
+const CACHE_NAME = 'barsi-pwa-v1.9';
 const IDB_NAME = 'barsi-offline-db';
 const IDB_VERSION = 2;
 const IDB_STORE = 'api_cache';
-const OFFLINE_API_PATHS = ['/api/carteira', '/api/home/summary', '/api/sync/snapshot'];
+const OFFLINE_API_PATHS = ['/api/carteira', '/api/home/summary', '/api/analytics/data', '/api/sync/snapshot'];
 
 function openOfflineDB() {
   return new Promise((resolve, reject) => {

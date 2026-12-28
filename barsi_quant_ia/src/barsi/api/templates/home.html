@@ -146,14 +146,29 @@
   });
 
   async function carregarHome() {
+    // Resumo e grafico sao independentes: se o grafico falhar sem
+    // rede (primario fora, pagina servida do cache), o cockpit nao
+    // pode zerar os cartoes que ja tem dado bom. Antes Promise.all
+    // rejeitava inteiro e a tela ficava nos zeros do HTML.
+    const [rSummary, rAnalytics] = await Promise.allSettled([
+      fetch("/api/home/summary").then(r => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }),
+      fetch("/api/analytics/data").then(r => {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      })
+    ]);
+    if (rAnalytics.status === "fulfilled") {
+      renderChartPatrimonio(rAnalytics.value.snapshots || []);
+    }
+    if (rSummary.status !== "fulfilled") {
+      showToast("Erro ao carregar dados do Cockpit: " + rSummary.reason, "error");
+      return;
+    }
     try {
-      const [resSummary, resSnapshots] = await Promise.all([
-        fetch("/api/home/summary"),
-        fetch("/api/analytics/data")
-      ]);
-
-      const summary = await resSummary.json();
-      const analytics = await resSnapshots.json();
+      const summary = rSummary.value;
 
       document.getElementById("card-patrimonio").innerText = formatBRL(summary.patrimonio_total);
       document.getElementById("card-cotas").innerText = `${summary.cotas_totais} cotas em carteira`;
@@ -185,10 +200,6 @@
         `;
       });
       tbody.innerHTML = rowsHtml;
-
-      // Renderiza Gráfico
-      renderChartPatrimonio(analytics.snapshots || []);
-
     } catch (err) {
       showToast("Erro ao carregar dados do Cockpit: " + err, "error");
     }

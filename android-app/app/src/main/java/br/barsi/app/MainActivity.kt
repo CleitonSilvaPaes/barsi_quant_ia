@@ -210,6 +210,44 @@ class MainActivity : Activity() {
         super.onResume()
         // Voltou da tela de permissao de instalacao: continua daqui.
         atualizador.retomarSePendente()
+        // Primario caiu com o app aberto (caixa desligada depois da
+        // sincronizacao): a pagina guardada no cache continuava na
+        // origem do primario, buscava dado fora, falhava e zerava o
+        // cockpit mesmo com a replica no aparelho. Ao voltar para
+        // o app, se a pagina atual e do primario e ele nao responde
+        // mais, troca para o servidor local sobre a replica.
+        val servidor = servidorSalvo()
+        val urlAtual = webView.url ?: ""
+        if (servidor.isNotEmpty() && urlAtual.startsWith(servidor) &&
+            telaConfig.visibility != View.VISIBLE
+        ) {
+            val rota = Uri.parse(urlAtual).path ?: ""
+            thread {
+                val primarioNoAr = try {
+                    val conn = URL("$servidor/health").openConnection()
+                        as HttpURLConnection
+                    conn.connectTimeout = 2500
+                    conn.readTimeout = 2500
+                    val ok = conn.responseCode in 200..499
+                    conn.disconnect()
+                    ok
+                } catch (_: Exception) {
+                    false
+                }
+                if (!primarioNoAr) {
+                    registrarLog(
+                        "primario fora ao retomar: trocando para o " +
+                            "servidor local sobre a replica")
+                    runOnUiThread {
+                        seloOrigem.text = "Servidor local (TV Box fora)"
+                        subirServidorLocal(
+                            if (rota in ROTAS_DEEP_LINK.map { "/$it" } ||
+                                rota == "/"
+                            ) rota else "")
+                    }
+                }
+            }
+        }
     }
 
     @Deprecated("Activity classica sem AndroidX: voltar navega no historico web")
@@ -470,11 +508,18 @@ class MainActivity : Activity() {
                             "novo; o log fica na engrenagem.",
                         erro = true)
                 } else {
-                    mostrarConfig(
-                        "Nao consegui falar com o servidor. Se a TV Box estiver " +
-                            "desligada, abra o app uma vez com ela ligada para " +
-                            "guardar a copia offline; depois ele abre do cache."
-                    )
+                    // Primario fora no meio da sessao: em vez da tela
+                    // de configuracao, o servidor local assume sobre
+                    // a replica guardada, com a mesma interface.
+                    registrarLog(
+                        "primario fora na navegacao: trocando para o " +
+                            "servidor local sobre a replica")
+                    seloOrigem.text = "Servidor local (TV Box fora)"
+                    val rota = request.url.path ?: ""
+                    subirServidorLocal(
+                        if (rota in ROTAS_DEEP_LINK.map { "/$it" } ||
+                            rota == "/"
+                        ) rota else "")
                 }
             }
         }

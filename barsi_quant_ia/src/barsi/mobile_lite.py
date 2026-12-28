@@ -268,9 +268,20 @@ def criar_app_local(db_path, token_local):
     from fastapi import Request
     from fastapi.responses import JSONResponse, RedirectResponse
 
+    from barsi.api.common import invalidate_canonical_positions_cache
     from barsi.api.http import app
     from barsi.config import settings
     from barsi.infra.security import create_session_token
+
+    # Aponta o app inteiro para a replica guardada, sem depender da
+    # ordem de importacao: settings e singleton lido na importacao
+    # de barsi.config, e a variavel de ambiente acima so vale se a
+    # config ainda nao tiver sido importada neste processo. Sem
+    # isto o lite lia o banco padrao vazio e o cockpit zerava (ou a
+    # sessao local era recusada como usuario inexistente) mesmo com
+    # a replica sincronizada no aparelho.
+    settings.sqlite_db_path = db_path
+    invalidate_canonical_positions_cache()
 
     estado = {"usuario": _garantir_usuario_local(db_path),
               "db_path": db_path}
@@ -342,6 +353,7 @@ def criar_app_local(db_path, token_local):
         estado["usuario"] = _garantir_usuario_local(novo)
         os.environ["BARSI_SQLITE_DB_PATH"] = novo
         settings.sqlite_db_path = novo
+        invalidate_canonical_positions_cache()
         return {"ok": True, "usuario_id": int(estado["usuario"]["id"])}
 
     @app.get("/api/mobile/fila")

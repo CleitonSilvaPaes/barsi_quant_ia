@@ -184,6 +184,11 @@
           });
         }
         if (!resp.ok) throw new Error('HTTP ' + resp.status);
+        // Snapshot servido pelo cache do service worker (primario
+        // fora) nao e ONLINE: o selo tem que dizer offline com a
+        // idade do dado, nunca verde igual ao primario.
+        var doCacheOffline =
+          resp.headers.get('x-barsi-offline') === '1';
         return resp.json().then(function (dados) {
           var snapshot = fila.length ? dados.snapshot : dados;
           var remocoes = [];
@@ -204,7 +209,8 @@
             })
             .then(filaListar)
             .then(function (restantes) {
-              atualizarSelo('online', snapshot, restantes.length);
+              atualizarSelo(doCacheOffline ? 'offline' : 'online',
+                snapshot, restantes.length);
             });
         });
       }).catch(function () {
