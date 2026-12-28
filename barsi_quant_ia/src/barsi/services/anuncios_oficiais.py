@@ -24,6 +24,7 @@ da data-com (fim do mes), sem anuncio oficial futuro com valor. Para
 eles o alerta e a data-com esperada pelo calendario (domain/alertas).
 """
 import base64
+import hashlib
 import io
 import json
 import re
@@ -33,6 +34,7 @@ from datetime import date, timedelta
 from typing import Any, Callable, Dict, List, Optional
 
 from barsi.domain.calendario_b3 import eh_dia_pregao
+from barsi.services import cobertura_coletores as cobertura
 from barsi.services.proventos_b3 import buscar_empresa
 
 URL_INFORMES = ("https://sistemaswebb3-listados.b3.com.br/"
@@ -241,6 +243,34 @@ def extrair_proventos_anuncio(texto: str, ticker: str,
     return registros
 
 
+def diagnosticar_motivo_sem_extracao(texto: str, ticker: str,
+                                     hoje: Optional[date] = None) -> str:
+    """Por que o extrator conservador nao tirou registro deste aviso.
+
+    So diagnostico para o relatorio de cobertura: nao afrouxa a
+    extracao. Formato incomum vira motivo visivel em vez de silencio.
+    """
+    hoje = hoje or date.today()
+    sem = _sem_acento(_plano(texto))
+    if _tipo(sem) is None:
+        return "sem_tipo_provento"
+    valor = _valor_por_acao(texto, ticker)
+    if valor is None or valor <= 0:
+        return "sem_valor_por_acao"
+    datas = _datas_com(texto)
+    if not datas:
+        # Cronograma em tabela sem linha futura tambem cai aqui se as
+        # datas da tabela ja passaram: distingue pelo padrao da linha.
+        if re.search(r"(?:janeiro|fevereiro|marco|abril|maio|junho|"
+                     r"julho|agosto|setembro|outubro|novembro|dezembro)"
+                     r"\s+" + DATA_NUM, sem):
+            return "data_com_passada"
+        return "sem_data_com"
+    if all(d < hoje for d in datas):
+        return "data_com_passada"
+    return "sem_registro_extraido"
+
+
 def buscar_informes(categoria: str, inicio: date, fim: date,
                     timeout: int = 30) -> List[Dict[str, Any]]:
     payload = base64.b64encode(json.dumps({
@@ -279,13 +309,16 @@ def coletar_anuncios(repo: Any, tickers: List[str],
     """Coleta anuncios oficiais futuros das acoes da carteira.
 
     Falha de categoria, companhia ou documento nao derruba os outros
-    nem o scan que chama isto.
+    nem o scan que chama isto. Cada documento de emissor da carteira
+    registra o desfecho na cobertura (extraido/ignorado/falha com
+    motivo): formato incomum deixa de falhar em silencio.
     """
     hoje = hoje or date.today()
     acoes = [t.strip().upper() for t in tickers
              if not t.strip().upper().endswith("11")]
     por_codigo: Dict[str, List[str]] = {}
     falhas: List[str] = []
+    ignorados = 0
     for codigo in sorted({t[:4] for t in acoes}):
         try:
             if codigo_cvm is not None:
@@ -296,20 +329,38 @@ def coletar_anuncios(repo: Any, tickers: List[str],
                 cvm = str(empresa.get("codeCVM") or "").zfill(6)
         except Exception:
             falhas.append(codigo)
+            cobertura.registrar(
+                repo, "anuncios_oficiais", codigo,
+                f"falha_busca:{codigo}:{hoje.isoformat()}", "falha",
+                motivo="falha_busca_emissor",
+                detalhe="codigo CVM do emissor")
             continue
         if cvm and cvm.strip("0"):
             por_codigo.setdefault(cvm.zfill(6), []).extend(
                 t for t in acoes if t.startswith(codigo))
+        else:
+            ignorados += 1
+            cobertura.registrar(
+                repo, "anuncios_oficiais", codigo,
+                f"sem_codigo_cvm:{codigo}", "ignorado",
+                motivo="sem_codigo_cvm",
+                detalhe="emissor fora do filtro por codigo CVM")
 
     documentos = 0
     encontrados = 0
     gravados = 0
+    chaves_na_coleta = set()
     inicio = hoje - timedelta(days=JANELA_DIAS)
     for categoria in CATEGORIAS:
         try:
             informes = buscar(categoria, inicio, hoje)
         except Exception:
             falhas.append(f"categoria{categoria}")
+            cobertura.registrar(
+                repo, "anuncios_oficiais", "B3",
+                f"falha_categoria:{categoria}:{hoje.isoformat()}",
+                "falha", motivo="falha_listagem_categoria",
+                detalhe=f"categoria {categoria} do Plantao de Noticias")
             continue
         for informe in informes:
             companhia = informe.get("company") or {}
@@ -317,28 +368,78 @@ def coletar_anuncios(repo: Any, tickers: List[str],
             tickers_cia = por_codigo.get(cvm)
             if not tickers_cia:
                 continue
-            assunto = _sem_acento(str(informe.get("subject") or ""))
-            if not ASSUNTO_PROVENTO.search(assunto):
-                continue
+            assunto_bruto = str(informe.get("subject") or "")
+            assunto = _sem_acento(assunto_bruto)
             url = informe.get("urlDownload") or ""
-            if not url:
-                continue
             m = re.search(r"numProtocolo=(\d+)", url)
-            protocolo = m.group(1) if m else url
+            if m:
+                protocolo = m.group(1)
+            elif url:
+                protocolo = url
+            else:
+                protocolo = "sem-url:" + hashlib.sha1(
+                    (cvm + "|" + assunto_bruto).encode()).hexdigest()[:16]
+            # Mesmo documento listado em mais de uma categoria conta
+            # uma vez nesta coleta (a cobertura ja e idempotente).
+            if protocolo in chaves_na_coleta:
+                continue
+            chaves_na_coleta.add(protocolo)
+            if not ASSUNTO_PROVENTO.search(assunto):
+                for ticker in tickers_cia:
+                    ignorados += 1
+                    cobertura.registrar(
+                        repo, "anuncios_oficiais", ticker,
+                        f"{protocolo}:{ticker}", "ignorado",
+                        motivo="assunto_sem_provento",
+                        detalhe=assunto_bruto)
+                continue
+            if not url:
+                for ticker in tickers_cia:
+                    ignorados += 1
+                    cobertura.registrar(
+                        repo, "anuncios_oficiais", ticker,
+                        f"{protocolo}:{ticker}", "ignorado",
+                        motivo="sem_url_download", detalhe=assunto_bruto)
+                continue
             if repo.anuncio_oficial_visto(protocolo):
+                cobertura.tocar(
+                    repo, "anuncios_oficiais", f"{protocolo}:")
                 continue
             documentos += 1
             try:
                 texto = baixar(url)
             except Exception:
                 falhas.append(cvm)
+                for ticker in tickers_cia:
+                    ignorados += 1
+                    cobertura.registrar(
+                        repo, "anuncios_oficiais", ticker,
+                        f"{protocolo}:{ticker}", "falha",
+                        motivo="falha_download_pdf",
+                        detalhe=assunto_bruto)
                 continue
             repo.registrar_anuncio_oficial_visto(
                 protocolo, tickers_cia[0])
             for ticker in tickers_cia:
-                for registro in extrair_proventos_anuncio(texto, ticker, hoje):
+                registros = extrair_proventos_anuncio(texto, ticker, hoje)
+                if registros:
+                    cobertura.registrar(
+                        repo, "anuncios_oficiais", ticker,
+                        f"{protocolo}:{ticker}", "extraido",
+                        detalhe=assunto_bruto,
+                        registros=len(registros))
+                else:
+                    ignorados += 1
+                    cobertura.registrar(
+                        repo, "anuncios_oficiais", ticker,
+                        f"{protocolo}:{ticker}", "ignorado",
+                        motivo=diagnosticar_motivo_sem_extracao(
+                            texto, ticker, hoje),
+                        detalhe=assunto_bruto)
+                for registro in registros:
                     encontrados += 1
                     if repo.registrar_provento_anunciado(**registro):
                         gravados += 1
     return {"documentos": documentos, "encontrados": encontrados,
-            "gravados": gravados, "falhas": falhas}
+            "gravados": gravados, "ignorados": ignorados,
+            "falhas": falhas}

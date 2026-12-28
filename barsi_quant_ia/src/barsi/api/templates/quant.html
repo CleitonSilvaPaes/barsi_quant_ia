@@ -51,6 +51,11 @@
   <div id="quant-alertas" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando alertas ativos...</div>
 </div>
 <div class="card">
+  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🛰️ Cobertura dos coletores</h3>
+  <p style="font-size: 0.9rem; color: var(--text-muted);">O que os coletores de proventos viram, extraíram e ignoraram — com o motivo de cada ignorado, por emissor. Anúncio em formato incomum não some mais em silêncio: aparece aqui para conferência.</p>
+  <div id="quant-cobertura-coletores" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando cobertura dos coletores...</div>
+</div>
+<div class="card">
   <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🔎 Trade Score (ai-trading-claude adaptado)</h3>
   <div style="display:flex; gap:0.5rem; align-items:end; flex-wrap:wrap;">
     <label style="font-size:0.8rem; color:var(--text-muted);">Ticker
@@ -211,6 +216,62 @@
       el.textContent = 'Feedback do DSS indisponível agora.';
     }
   }
+  async function carregarCoberturaColetores() {
+    const el = document.getElementById('quant-cobertura-coletores');
+    try {
+      const res = await fetch('/api/coletores/cobertura');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json();
+      const t = d.totais || {};
+      if (!t.vistos) {
+        el.textContent = 'Nenhuma coleta registrada ainda: a cobertura começa na próxima varredura das 9h.'
+          + (t.documentos_antes_do_relatorio
+            ? ' Documentos já processados antes do relatório: ' + t.documentos_antes_do_relatorio + ' (sem motivo registrado).'
+            : '');
+        return;
+      }
+      let html = '<strong style="color: var(--text);">' + t.vistos + ' documentos/itens vistos</strong> — '
+        + t.extraidos + ' extraídos (' + t.registros_extraidos + ' proventos), '
+        + t.ignorados + ' ignorados, ' + t.falhas + ' falhas.'
+        + (t.ultima_coleta ? ' Última coleta registrada: ' + esc(String(t.ultima_coleta).replace('T', ' ').slice(0, 16)) + ' UTC.' : '')
+        + (t.documentos_antes_do_relatorio
+          ? ' Mais ' + t.documentos_antes_do_relatorio + ' documento(s) processado(s) antes do relatório, sem motivo registrado.'
+          : '');
+      const emissores = d.por_emissor || [];
+      if (emissores.length) {
+        html += '<div style="overflow-x:auto; margin-top:0.5rem;"><table><thead><tr>'
+          + '<th>Coletor</th><th>Emissor</th><th style="text-align:right;">Vistos</th>'
+          + '<th style="text-align:right;">Extraídos</th><th style="text-align:right;">Ignorados</th>'
+          + '<th style="text-align:right;">Falhas</th></tr></thead><tbody>'
+          + emissores.map(e => '<tr><td>' + esc(e.coletor_rotulo || e.coletor) + '</td>'
+            + '<td><strong>' + esc(e.emissor) + '</strong></td>'
+            + '<td style="text-align:right;">' + e.vistos + '</td>'
+            + '<td style="text-align:right;">' + e.extraidos + '</td>'
+            + '<td style="text-align:right;">' + e.ignorados + '</td>'
+            + '<td style="text-align:right;">' + e.falhas + '</td></tr>').join('')
+          + '</tbody></table></div>';
+      }
+      const motivos = d.motivos || [];
+      if (motivos.length) {
+        html += '<div style="margin-top:0.5rem;"><strong style="color: var(--text);">Motivos:</strong> '
+          + motivos.map(m => esc(m.motivo_rotulo || m.motivo) + ' (' + m.total + ')').join(' · ')
+          + '</div>';
+      }
+      const recentes = d.ignorados_recentes || [];
+      if (recentes.length) {
+        html += '<div style="margin-top:0.5rem;"><strong style="color: var(--text);">Ignorados/falhas recentes:</strong><br>'
+          + recentes.slice(0, 10).map(r => '• ' + esc(r.emissor) + ' — '
+            + esc(r.motivo_rotulo || r.motivo || r.status)
+            + (r.detalhe ? ' <span style="font-size:0.8rem;">(' + esc(r.detalhe) + ')</span>' : '')
+            + ' <span style="font-size:0.8rem;">' + esc(String(r.ultima_vez || '').slice(0, 10)) + '</span>').join('<br>')
+          + '</div>';
+      }
+      html += '<div style="font-size:0.8rem; margin-top:0.5rem;">' + esc(d.nota || '') + '</div>';
+      el.innerHTML = html;
+    } catch (e) {
+      el.textContent = 'Cobertura dos coletores indisponível agora (offline ou réplica).';
+    }
+  }
   async function carregarCotahist() {
     const el = document.getElementById('quant-cotahist');
     try {
@@ -231,7 +292,7 @@
       el.textContent = 'Histórico oficial COTAHIST indisponível agora.';
     }
   }
-  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); carregarFeedbackDss(); carregarCotahist(); });
+  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); carregarFeedbackDss(); carregarCotahist(); carregarCoberturaColetores(); });
   async function carregarMarketMaker() {
     const el = document.getElementById('quant-mm');
     try {

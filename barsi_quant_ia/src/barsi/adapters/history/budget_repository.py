@@ -1595,6 +1595,144 @@ class BudgetRepository:
                 "INSERT OR IGNORE INTO anuncios_oficiais_vistos "
                 "(protocolo, ticker) VALUES (?, ?)", (protocolo, ticker))
 
+    # ------------------------------------------------------------------ #
+    # Cobertura dos coletores: visto / extraido / ignorado com motivo
+    # ------------------------------------------------------------------ #
+    def registrar_cobertura_coletor(
+            self, coletor: str, emissor: str, chave: str, status: str,
+            motivo: Optional[str] = None, detalhe: Optional[str] = None,
+            registros: int = 0) -> None:
+        """Upsert idempotente do desfecho de um documento/item coletado.
+
+        A mesma identidade vista de novo nao duplica a contagem: atualiza
+        desfecho/motivo, carimba ultima_vez e soma em vezes. Falha que
+        depois da certo vira extraido/ignorado na mesma linha.
+        """
+        if status not in ("extraido", "ignorado", "falha"):
+            raise ValueError(f"status de cobertura invalido: {status}")
+        with self._conn() as c:
+            c.execute(
+                """
+                INSERT INTO cobertura_coletores
+                    (coletor, emissor, chave, status, motivo, detalhe,
+                     registros)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(coletor, chave) DO UPDATE SET
+                    emissor = excluded.emissor,
+                    status = excluded.status,
+                    motivo = excluded.motivo,
+                    detalhe = excluded.detalhe,
+                    registros = excluded.registros,
+                    vezes = cobertura_coletores.vezes + 1,
+                    ultima_vez = datetime('now')
+                """,
+                (str(coletor)[:60], str(emissor)[:20], str(chave)[:300],
+                 status, (str(motivo)[:80] if motivo else None),
+                 (str(detalhe)[:200] if detalhe else None),
+                 int(registros or 0)))
+
+    def tocar_cobertura_coletor(self, coletor: str,
+                                 prefixo_chave: str) -> None:
+        """Documento ja processado visto de novo: so carimba a revisita.
+
+        Nao sobrescreve o desfecho original (extraido continua extraido,
+        ignorado continua com o motivo da primeira leitura).
+        """
+        with self._conn() as c:
+            c.execute(
+                "UPDATE cobertura_coletores"
+                " SET vezes = vezes + 1, ultima_vez = datetime('now')"
+                " WHERE coletor = ? AND chave LIKE ?",
+                (coletor, prefixo_chave + "%"))
+
+    def cobertura_coletores(self, limite_recentes: int = 20
+                            ) -> Dict[str, Any]:
+        """Relatorio de cobertura: totais, por coletor/emissor/motivo.
+
+        Conta documentos/itens distintos (a chave idempotente), nao
+        revisitas. Documentos processados antes do schema v11 nao tem
+        motivo registrado: aparecem a parte, sem inventar desfecho.
+        """
+        limite = max(1, min(int(limite_recentes or 20), 100))
+        with self._conn() as c:
+            totais = c.execute(
+                """
+                SELECT COUNT(*) AS vistos,
+                       COALESCE(SUM(status = 'extraido'), 0) AS extraidos,
+                       COALESCE(SUM(status = 'ignorado'), 0) AS ignorados,
+                       COALESCE(SUM(status = 'falha'), 0) AS falhas,
+                       COALESCE(SUM(registros), 0) AS registros_extraidos,
+                       MAX(ultima_vez) AS ultima_coleta
+                FROM cobertura_coletores
+                """).fetchone()
+            por_coletor = [dict(r) for r in c.execute(
+                """
+                SELECT coletor, COUNT(*) AS vistos,
+                       COALESCE(SUM(status = 'extraido'), 0) AS extraidos,
+                       COALESCE(SUM(status = 'ignorado'), 0) AS ignorados,
+                       COALESCE(SUM(status = 'falha'), 0) AS falhas,
+                       COALESCE(SUM(registros), 0) AS registros_extraidos,
+                       MAX(ultima_vez) AS ultima_coleta
+                FROM cobertura_coletores
+                GROUP BY coletor ORDER BY coletor
+                """).fetchall()]
+            por_emissor = [dict(r) for r in c.execute(
+                """
+                SELECT coletor, emissor, COUNT(*) AS vistos,
+                       COALESCE(SUM(status = 'extraido'), 0) AS extraidos,
+                       COALESCE(SUM(status = 'ignorado'), 0) AS ignorados,
+                       COALESCE(SUM(status = 'falha'), 0) AS falhas,
+                       COALESCE(SUM(registros), 0) AS registros_extraidos,
+                       MAX(ultima_vez) AS ultima_coleta
+                FROM cobertura_coletores
+                GROUP BY coletor, emissor
+                ORDER BY coletor, emissor
+                """).fetchall()]
+            motivos = [dict(r) for r in c.execute(
+                """
+                SELECT coletor, status, motivo, COUNT(*) AS total
+                FROM cobertura_coletores
+                WHERE motivo IS NOT NULL
+                GROUP BY coletor, status, motivo
+                ORDER BY total DESC, coletor, motivo
+                """).fetchall()]
+            recentes = [dict(r) for r in c.execute(
+                """
+                SELECT coletor, emissor, status, motivo, detalhe,
+                       registros, vezes, primeira_vez, ultima_vez
+                FROM cobertura_coletores
+                WHERE status != 'extraido'
+                ORDER BY ultima_vez DESC, id DESC
+                LIMIT ?
+                """, (limite,)).fetchall()]
+            try:
+                antes = c.execute(
+                    """
+                    SELECT COUNT(*) FROM anuncios_oficiais_vistos v
+                    WHERE NOT EXISTS (
+                        SELECT 1 FROM cobertura_coletores cc
+                        WHERE cc.coletor = 'anuncios_oficiais'
+                          AND cc.chave LIKE v.protocolo || ':%')
+                    """).fetchone()[0]
+            except Exception:
+                antes = 0
+        resultado = dict(totais)
+        for campo in ("vistos", "extraidos", "ignorados", "falhas",
+                      "registros_extraidos"):
+            resultado[campo] = int(resultado.get(campo) or 0)
+        resultado["documentos_antes_do_relatorio"] = int(antes or 0)
+        return {
+            "totais": resultado,
+            "por_coletor": por_coletor,
+            "por_emissor": por_emissor,
+            "motivos": motivos,
+            "ignorados_recentes": recentes,
+            "nota": (
+                "Conta documentos/itens distintos desde o schema v11; "
+                "revisita nao duplica. Documento processado antes do "
+                "relatorio nao tem motivo registrado e aparece a parte."),
+        }
+
     def list_proventos_anunciados(self) -> List[Dict[str, Any]]:
         """Proventos anunciados com data-com ou pagamento de hoje em diante."""
         with self._conn() as c:

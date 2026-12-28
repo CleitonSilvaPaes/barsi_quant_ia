@@ -22,7 +22,9 @@ import base64
 import json
 import urllib.request
 from datetime import date, datetime
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
+
+from barsi.services import cobertura_coletores as cobertura
 
 URL = ("https://sistemaswebb3-listados.b3.com.br/listedCompaniesProxy/"
        "CompanyCall/GetListedSupplementCompany/{payload}")
@@ -72,9 +74,26 @@ def extrair_historico(payload: Any, tickers: List[str]) -> List[Dict[str, Any]]:
 def _extrair(payload: Any, tickers: List[str],
              hoje: Optional[date] = None,
              somente_futuros: bool = True) -> List[Dict[str, Any]]:
+    registros, _ignorados = _extrair_detalhado(
+        payload, tickers, hoje=hoje, somente_futuros=somente_futuros)
+    return registros
+
+
+def _extrair_detalhado(
+        payload: Any, tickers: List[str],
+        hoje: Optional[date] = None,
+        somente_futuros: bool = True
+        ) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Registros extraidos + itens ignorados com motivo (cobertura).
+
+    Mesma regra conservadora de sempre; o que mudava em silencio
+    (recibo de subscricao, outra classe, tipo desconhecido, duplicado)
+    agora sai nomeado para o relatorio de cobertura por emissor.
+    """
     hoje = hoje or date.today()
     desejados = {t.strip().upper() for t in tickers}
     registros: List[Dict[str, Any]] = []
+    ignorados: List[Dict[str, Any]] = []
     vistos = set()
     empresas = payload if isinstance(payload, list) else [payload]
     for empresa in empresas:
@@ -82,7 +101,19 @@ def _extrair(payload: Any, tickers: List[str],
             continue
         for item in empresa.get("cashDividends") or []:
             isin = (item.get("isinCode") or "").upper()
+            rotulo = str(item.get("label") or "")
+            detalhe = (f"{rotulo} {item.get('rate') or ''} "
+                       f"pag. {item.get('paymentDate') or ''}").strip()
+            chave = ":".join([isin, rotulo, str(item.get("rate") or ""),
+                              str(item.get("lastDatePrior") or ""),
+                              str(item.get("paymentDate") or "")])
+
+            def ignorar(emissor: str, motivo: str) -> None:
+                ignorados.append({"emissor": emissor, "chave": chave,
+                                  "motivo": motivo, "detalhe": detalhe})
+
             if len(isin) < 12:
+                ignorar(isin[2:6] or "desconhecido", "isin_invalido")
                 continue
             codigo, classe = isin[2:6], isin[6:11]
             # Cota principal de FII (CTF..) -> ticker 11; recibos de
@@ -91,30 +122,41 @@ def _extrair(payload: Any, tickers: List[str],
             if sufixo is None and classe.startswith("CTF"):
                 sufixo = "11"
             if sufixo is None:
+                ignorar(codigo, "classe_nao_principal")
                 continue
             ticker = codigo + sufixo
             if ticker not in desejados:
+                ignorar(ticker, "ticker_fora_da_carteira")
                 continue
             pagamento = _data(item.get("paymentDate"))
             valor = _valor(item.get("rate"))
-            tipo = LABEL_PARA_TIPO.get((item.get("label") or "").upper())
-            if pagamento is None or valor is None or valor <= 0 or tipo is None:
+            tipo = LABEL_PARA_TIPO.get(rotulo.upper())
+            if pagamento is None:
+                ignorar(ticker, "sem_data_pagamento")
+                continue
+            if valor is None or valor <= 0:
+                ignorar(ticker, "sem_valor")
+                continue
+            if tipo is None:
+                ignorar(ticker, "tipo_desconhecido")
                 continue
             if somente_futuros and pagamento < hoje:
+                ignorar(ticker, "pagamento_passado")
                 continue
             data_com = _data(item.get("lastDatePrior"))
-            chave = (ticker, tipo, valor,
-                     data_com.isoformat() if data_com else None,
-                     pagamento.isoformat())
-            if chave in vistos:
+            chave_registro = (ticker, tipo, valor,
+                              data_com.isoformat() if data_com else None,
+                              pagamento.isoformat())
+            if chave_registro in vistos:
+                ignorar(ticker, "duplicado_na_fonte")
                 continue
-            vistos.add(chave)
+            vistos.add(chave_registro)
             registros.append({
                 "ticker": ticker, "tipo": tipo, "valor_por_acao": valor,
                 "data_com": data_com.isoformat() if data_com else None,
                 "data_pagamento": pagamento.isoformat(), "fonte": "b3",
             })
-    return registros
+    return registros, ignorados
 
 
 def buscar_empresa(codigo: str, timeout: int = 20) -> Any:
@@ -162,8 +204,29 @@ def coletar(repo: Any, tickers: List[str], hoje: Optional[date] = None,
             payload = fonte(codigo)
         except Exception:
             falhas.append(codigo)
+            cobertura.registrar(
+                repo, "proventos_b3", codigo,
+                f"falha_busca:{codigo}:{hoje.isoformat()}", "falha",
+                motivo="falha_busca_emissor",
+                detalhe="endpoint oficial da B3")
             continue
-        historico = extrair_historico(payload, do_codigo)
+        historico, ignorados = _extrair_detalhado(
+            payload, do_codigo, hoje=hoje, somente_futuros=False)
+        for item in ignorados:
+            cobertura.registrar(
+                repo, "proventos_b3", item["emissor"], item["chave"],
+                "ignorado", motivo=item["motivo"],
+                detalhe=item["detalhe"])
+        for r in historico:
+            cobertura.registrar(
+                repo, "proventos_b3", r["ticker"],
+                ":".join([r["ticker"], r["tipo"],
+                          str(r["valor_por_acao"]),
+                          str(r["data_com"] or ""),
+                          r["data_pagamento"]]),
+                "extraido",
+                detalhe=f"{r['tipo']} pag. {r['data_pagamento']}",
+                registros=1)
         oficiais_encontrados += len(historico)
         for r in historico:
             if repo.registrar_provento_oficial(**r):

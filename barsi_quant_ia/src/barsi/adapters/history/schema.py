@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 10
+SCHEMA_VERSION: int = 11
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -118,6 +118,32 @@ INIT_BUDGET_SCHEMA_SQL = """
         ticker      TEXT,
         created_at  TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    -- Cobertura dos coletores (schema v11): cada documento/item visto
+    -- pelos coletores de proventos vira uma linha idempotente por
+    -- (coletor, chave), com desfecho extraido/ignorado/falha e o motivo
+    -- do ignorado. Sem isto, anuncio em formato incomum falhava em
+    -- silencio conservador e ninguem via o que foi descartado, nem por
+    -- que. Nao guarda URL, host nem segredo: so emissor, assunto/tipo
+    -- resumido e contagens.
+    CREATE TABLE IF NOT EXISTS cobertura_coletores (
+        id            INTEGER PRIMARY KEY AUTOINCREMENT,
+        coletor       TEXT NOT NULL,  -- 'anuncios_oficiais'|'proventos_b3'
+        emissor       TEXT NOT NULL,  -- ticker ou codigo do emissor
+        chave         TEXT NOT NULL,  -- identidade do documento/item
+        status        TEXT NOT NULL CHECK (status IN ('extraido','ignorado','falha')),
+        motivo        TEXT,           -- codigo do motivo (NULL se extraido)
+        detalhe       TEXT,           -- assunto do documento / tipo do item
+        registros     INTEGER NOT NULL DEFAULT 0,  -- proventos extraidos
+        vezes         INTEGER NOT NULL DEFAULT 1,  -- coletas que viram de novo
+        primeira_vez  TEXT NOT NULL DEFAULT (datetime('now')),
+        ultima_vez    TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(coletor, chave)
+    );
+    CREATE INDEX IF NOT EXISTS idx_cobertura_coletor_emissor
+        ON cobertura_coletores(coletor, emissor, status);
+    CREATE INDEX IF NOT EXISTS idx_cobertura_ultima_vez
+        ON cobertura_coletores(ultima_vez DESC);
 
     -- 4. Snapshot mensal de budget (auditoria + consulta rápida)
     CREATE TABLE IF NOT EXISTS budget_entries (

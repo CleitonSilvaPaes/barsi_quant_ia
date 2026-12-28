@@ -199,6 +199,21 @@ async def dss_feedback(request: Request):
     repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     return JSONResponse(content=repo.feedback_dss())
 
+@router.get("/api/coletores/cobertura")
+async def coletores_cobertura(request: Request):
+    """Cobertura dos coletores: visto/extraido/ignorado com motivo.
+
+    Autenticado; a resposta nao traz URL, host nem segredo, so
+    emissor, assunto/tipo resumido e contagens por coletor.
+    """
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.services.cobertura_coletores import relatorio
+    repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
+    return JSONResponse(content=relatorio(repo))
+
+
 @router.get("/api/cotahist/resumo")
 async def cotahist_resumo(request: Request):
     """COTAHIST importado: anos, tickers, linhas e periodo (preco bruto)."""
