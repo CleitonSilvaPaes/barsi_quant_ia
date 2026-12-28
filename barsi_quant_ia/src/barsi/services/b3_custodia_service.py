@@ -209,7 +209,7 @@ class B3CustodiaService:
                 novos_count += 1
 
         # Salva atomicamente no SQLite
-        self.repo.save_positions(posicoes_atualizadas)
+        self.repo.save_positions(posicoes_atualizadas, fonte="custodia_b3")
 
         logger.info(
             "b3_custodia_synced",

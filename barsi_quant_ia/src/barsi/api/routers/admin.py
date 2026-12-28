@@ -346,7 +346,7 @@ async def health_sync_reconcile(request: Request, master: str = "sqlite"):
         positions = await sheets.load_positions()
         if not positions:
             raise HTTPException(status_code=400, detail="Sheets está vazio para ser usado como master")
-        repo.save_positions(positions)
+        repo.save_positions(positions, fonte="sheets_master")
         invalidate_canonical_positions_cache(user_id=repo.user_id)
         return {
             "ok": True,

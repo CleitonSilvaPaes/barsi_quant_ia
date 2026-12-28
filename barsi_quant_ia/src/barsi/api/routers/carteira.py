@@ -1,7 +1,10 @@
 """Rotas de carteira, custódia B3, DRIP, exportações (Sheets/Excel) e sincronização histórica."""
 import os
+from typing import Optional
+
 from fastapi import APIRouter, Request, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.responses import JSONResponse, FileResponse
+from pydantic import BaseModel, Field
 
 from barsi.config import settings
 from barsi.infra.logging import logger
@@ -13,6 +16,7 @@ from barsi.services.drip_service import DripService
 from barsi.services.b3_custodia_service import B3CustodiaService
 from barsi.api.common import (
     get_current_user,
+    get_user_budget_repo,
     require_role_action,
     get_canonical_positions,
     invalidate_canonical_positions_cache,
@@ -155,7 +159,7 @@ async def save_carteira_edits(req: SaveEditsRequest, request: Request):
             pos_map[p.ticker] = p
 
     # SQLite como FONTE DA VERDADE ÚNICA (Persistência atômica local em <5ms)
-    budget_repo.save_positions(positions)
+    budget_repo.save_positions(positions, fonte="manual")
     invalidate_canonical_positions_cache(user_id=budget_repo.user_id)
 
     return {
@@ -180,6 +184,47 @@ async def delete_carteira_position(ticker: str, request: Request):
         raise HTTPException(status_code=404, detail=f"Ativo {ticker} não encontrado na carteira.")
     invalidate_canonical_positions_cache(user_id=budget_repo.user_id)
     return {"status": "ok", "message": f"Ativo {ticker} excluído com sucesso."}
+
+class PosicaoEventoRequest(BaseModel):
+    ticker: str = Field(min_length=1, max_length=12)
+    tipo: str = Field(pattern="^(compra|venda|quantidade)$")
+    quantidade_apos: int = Field(ge=0)
+    data: Optional[str] = None
+    nota: Optional[str] = Field(default=None, max_length=200)
+
+
+@router.get("/api/carteira/posicao-eventos")
+async def get_posicao_eventos(request: Request):
+    """Cobertura do historico de posicao por data-com (roadmap 2.5).
+
+    Autenticado e isolado por usuario: eventos, fontes e cobertura
+    da carteira de quem pede, sem dado de outro tenant.
+    """
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    repo = get_user_budget_repo(request)
+    return JSONResponse(content=repo.cobertura_historico_posicao())
+
+
+@router.post("/api/carteira/posicao-eventos")
+async def post_posicao_evento(req: PosicaoEventoRequest, request: Request):
+    """Registra compra/venda/quantidade declarada pelo investidor.
+
+    A fonte fica 'manual_declarado': a data pode ser a do pregao
+    quando ele a informa; sem data, vale a do registro. Nao altera a
+    posicao atual — divergencia aparece na cobertura para conferencia.
+    """
+    require_role_action(request, action_type="edit")
+    repo = get_user_budget_repo(request)
+    try:
+        evento = repo.registrar_evento_posicao(
+            req.ticker, req.tipo, req.quantidade_apos, data=req.data,
+            fonte="manual_declarado", nota=req.nota)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {"status": "ok", "evento": evento}
+
 
 @router.post("/api/carteira/import-b3")
 async def import_b3_custodia_endpoint(

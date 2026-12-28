@@ -2,6 +2,15 @@
 
 Fecha o ciclo entre `proventos_anunciados`, `transacoes` (OFX) e
 `dividends_received` sem duplicidade e respeitando retenção de 15% de IR em JCP.
+
+Quantidade esperada (roadmap 2.5): onde houver evento de posição
+registrado até a data-com (`posicao_eventos`), o esperado é exato
+(quantidade da data-com x valor por ação, IR de JCP à parte) e a
+tolerância aperta para o maior entre R$ 0,02 e 0,5% — margem para o
+arredondamento do valor por ação na fonte e do crédito em centavos,
+não para quantidade errada. Sem evento até a data-com (ou sem
+data-com no anúncio), mantém a limitação declarada de sempre:
+quantidade atual, tolerância de 10%, fonte declarada no resultado.
 """
 
 from __future__ import annotations
@@ -14,6 +23,12 @@ from barsi.domain.calendario_b3 import eh_dia_pregao
 from barsi.infra.logging import logger
 
 IR_JCP_LIQUIDO = 0.85
+# Sem historico na data-com: quantidade atual pode ter mudado entre
+# data-com e pagamento, tolerancia larga declarada.
+TOLERANCIA_SEM_HISTORICO = 0.10
+# Com quantidade exata da data-com: so arredondamento de fonte/centavo.
+TOLERANCIA_EXATA_PCT = 0.005
+TOLERANCIA_EXATA_MIN = 0.02
 
 
 def _parse_date(val: Optional[str]) -> Optional[date]:
@@ -83,13 +98,19 @@ def reconciliar_anunciados_com_ofx(
             "ja_existentes": 0,
             "pendentes_sem_credito": [],
             "detalhes": [],
+            "sem_direito_data_com": [],
+            "cobertura_quantidade": {
+                "com_historico_data_com": 0, "sem_historico_data_com": 0},
         }
 
     positions = {p.ticker.upper(): int(p.qtd_antes or 0) for p in repo.load_positions()}
     # proventos_anunciados e dado de mercado compartilhado (sem user_id):
-    # o isolamento vem de so reconciliar tickers que o usuario detem e de
-    # filtrar transacoes pelo tenant, como o restante do repositorio.
-    anunciados = [a for a in anunciados if (a.get("ticker") or "").strip().upper() in positions]
+    # o isolamento vem de so reconciliar tickers que o usuario detem
+    # (ou deteve, com evento registrado: venda depois da data-com nao
+    # apaga o direito) e de filtrar transacoes/recebidos pelo tenant.
+    elegiveis = set(positions) | set(repo.tickers_com_historico_posicao())
+    anunciados = [a for a in anunciados
+                  if (a.get("ticker") or "").strip().upper() in elegiveis]
     existentes = repo.list_dividends_received(limit=5000)
 
     with repo._conn() as c:
@@ -111,6 +132,8 @@ def reconciliar_anunciados_com_ofx(
     ja_existentes = 0
     pendentes_sem_credito: List[Dict[str, Any]] = []
     detalhes: List[Dict[str, Any]] = []
+    sem_direito_data_com: List[Dict[str, Any]] = []
+    cobertura = {"com_historico_data_com": 0, "sem_historico_data_com": 0}
 
     for an in anunciados:
         ticker = (an.get("ticker") or "").strip().upper()
@@ -120,27 +143,58 @@ def reconciliar_anunciados_com_ofx(
 
         tipo_norm = _normalizar_tipo(an.get("tipo", ""))
         vpa = float(an.get("valor_por_acao") or 0.0)
-        qtd = positions.get(ticker, 0)
+        dt_com = _parse_date(an.get("data_com"))
+        historico = (repo.quantidade_na_data(ticker, dt_com.isoformat())
+                     if dt_com is not None else None)
+        if historico is not None:
+            # Quantidade exata da data-com, com a fonte do evento.
+            qtd = int(historico["quantidade"])
+            quantidade_fonte = f"historico_data_com:{historico['fonte']}"
+            tolerancia = "exata_max_0.5pct_ou_2_centavos"
+            cobertura["com_historico_data_com"] += 1
+        elif ticker in positions:
+            # Sem registro ate a data-com: quantidade ATUAL, limitacao
+            # declarada (compra/venda entre data-com e pagamento
+            # desloca o esperado) e tolerancia de 10%.
+            qtd = positions.get(ticker, 0)
+            quantidade_fonte = (
+                "atual_sem_historico_data_com" if dt_com is not None
+                else "atual_sem_data_com_no_anuncio")
+            tolerancia = "10pct_sem_historico_data_com"
+            cobertura["sem_historico_data_com"] += 1
+        else:
+            # Nem posicao atual nem evento ate a data-com: sem base
+            # para afirmar direito, nao reconcilia nem cobra credito.
+            continue
         janela_ini = _deslocar_pregoes(dt_pag, -3)
         janela_fim = _deslocar_pregoes(dt_pag, 3)
 
-        # Esperado pela quantidade ATUAL: nao ha historico de posicao na
-        # data-com, entao compra/venda entre data-com e pagamento desloca
-        # o esperado. Limitacao declarada no resultado e tolerancia
-        # apertada (10%) para nao conciliar credito errado em silencio.
         esperado_bruto = vpa * qtd if qtd > 0 else None
         esperado_liquido = (
             esperado_bruto * IR_JCP_LIQUIDO
             if (esperado_bruto is not None and tipo_norm == "JCP")
             else esperado_bruto
         )
+        exato = historico is not None
 
         def _valor_compativel(valor: float) -> bool:
+            if exato and qtd == 0:
+                # Sem posicao na data-com nao ha credito compativel:
+                # qualquer valor positivo e de outra parcela/direito.
+                return valor <= TOLERANCIA_EXATA_MIN
             if esperado_liquido is None or esperado_liquido <= 0:
                 return True
-            diff_liq = abs(valor - esperado_liquido) / esperado_liquido
-            diff_bru = abs(valor - esperado_bruto) / esperado_bruto if esperado_bruto else 1.0
-            return min(diff_liq, diff_bru) <= 0.10
+            candidatos = [esperado_liquido]
+            if esperado_bruto and esperado_bruto != esperado_liquido:
+                candidatos.append(esperado_bruto)
+            if exato:
+                return any(
+                    abs(valor - esp) <= max(
+                        TOLERANCIA_EXATA_MIN, TOLERANCIA_EXATA_PCT * esp)
+                    for esp in candidatos)
+            return any(
+                abs(valor - esp) / esp <= TOLERANCIA_SEM_HISTORICO
+                for esp in candidatos)
 
         # Ja existe exige valor compativel: duas parcelas proximas do
         # mesmo ticker/tipo com valores distintos nao se engolem.
@@ -207,19 +261,37 @@ def reconciliar_anunciados_com_ofx(
             detalhes.append({
                 "ticker": ticker,
                 "tipo": tipo_norm,
+                "data_com": dt_com.isoformat() if dt_com else None,
                 "data_pagamento": data_efetiva,
                 "valor_total": val_tx,
+                "esperado_liquido": (
+                    round(esperado_liquido, 2) if esperado_liquido else None),
+                "quantidade": qtd,
+                "quantidade_fonte": quantidade_fonte,
+                "tolerancia": tolerancia,
                 "fitid": melhor_tx.get("fitid"),
-                "quantidade_fonte": "atual_sem_historico_data_com",
+            })
+        elif exato and qtd == 0:
+            # Posicao zero na data-com: sem direito, nao e pendencia.
+            sem_direito_data_com.append({
+                "ticker": ticker,
+                "tipo": tipo_norm,
+                "data_com": dt_com.isoformat() if dt_com else None,
+                "data_pagamento": dt_pag.isoformat(),
+                "quantidade": 0,
+                "quantidade_fonte": quantidade_fonte,
             })
         elif hoje > janela_fim:
             pendentes_sem_credito.append({
                 "ticker": ticker,
                 "tipo": tipo_norm,
+                "data_com": dt_com.isoformat() if dt_com else None,
                 "data_pagamento": dt_pag.isoformat(),
                 "valor_por_acao": vpa,
                 "esperado_liquido": round(esperado_liquido, 2) if esperado_liquido else None,
-                "quantidade_fonte": "atual_sem_historico_data_com",
+                "quantidade": qtd,
+                "quantidade_fonte": quantidade_fonte,
+                "tolerancia": tolerancia,
             })
 
     if conciliados > 0:
@@ -230,4 +302,6 @@ def reconciliar_anunciados_com_ofx(
         "ja_existentes": ja_existentes,
         "pendentes_sem_credito": pendentes_sem_credito,
         "detalhes": detalhes,
+        "sem_direito_data_com": sem_direito_data_com,
+        "cobertura_quantidade": cobertura,
     }

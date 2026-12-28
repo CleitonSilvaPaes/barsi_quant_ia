@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 11
+SCHEMA_VERSION: int = 12
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -467,6 +467,34 @@ INIT_BUDGET_SCHEMA_SQL = """
         bytes_zip       INTEGER,
         importado_em    TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    -- 27. Historico de posicao por data (schema v12, roadmap 2.5):
+    -- cada mudanca de quantidade vira um evento com fonte declarada,
+    -- para a reconciliacao de proventos usar a quantidade da
+    -- data-com em vez da quantidade atual. quantidade_apos e a
+    -- verdade consultada (ultimo evento com data <= data-com);
+    -- quantidade_delta e informativo e fica NULL quando a
+    -- quantidade anterior e desconhecida (primeiro registro/base),
+    -- nunca inventado. Eventos passados so nascem de fonte real:
+    -- a base inicial vem da posicao vigente registrada em
+    -- positions.updated_at; nada de reconstruir compra antiga sem
+    -- documento. Isolamento por user_id em toda leitura/escrita.
+    CREATE TABLE IF NOT EXISTS posicao_eventos (
+        id                INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id           INTEGER NOT NULL DEFAULT 1,
+        ticker            TEXT NOT NULL,
+        data              TEXT NOT NULL,  -- 'YYYY-MM-DD' do evento/registro
+        tipo              TEXT NOT NULL CHECK (tipo IN ('compra','venda','quantidade')),
+        quantidade_delta  INTEGER,        -- NULL = anterior desconhecida
+        quantidade_apos   INTEGER NOT NULL CHECK (quantidade_apos >= 0),
+        fonte             TEXT NOT NULL,  -- 'manual'|'custodia_b3'|'ofx'|...
+        nota              TEXT,
+        chave             TEXT,           -- idempotencia (base inicial)
+        created_at        TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(user_id, chave)
+    );
+    CREATE INDEX IF NOT EXISTS idx_posicao_eventos_lookup
+        ON posicao_eventos(user_id, ticker, data DESC, id DESC);
 """
 
 DEFAULT_GOAL_SEEDS: List[Dict[str, Any]] = [

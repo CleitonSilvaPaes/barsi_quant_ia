@@ -352,7 +352,7 @@ async def get_canonical_positions(user_id: int = 1, use_cache: bool = True) -> L
             sheets = AdapterFactory.create_sheets_adapter(settings)
             positions = await sheets.load_positions()
             if positions:
-                budget_repo.save_positions(positions)
+                budget_repo.save_positions(positions, fonte="sheets")
                 logger.info("sqlite_test_seeded_from_sheets", count=len(positions))
         except Exception as e:
             logger.warning("sheets_test_seed_failed", error=str(e))

@@ -124,6 +124,203 @@ class BudgetRepository:
             row = conn.execute("PRAGMA user_version").fetchone()
             return int(row[0]) if row else 0
 
+    # ------------------------------------------------------------------ #
+    # Historico de posicao por data (roadmap 2.5)
+    # ------------------------------------------------------------------ #
+    @staticmethod
+    def _backfill_posicao_eventos(conn) -> int:
+        """Base inicial honesta: posicao vigente de cada ticker vira um
+        evento 'quantidade' na data de positions.updated_at (ultimo
+        registro daquela quantidade no banco). Sem evento anterior
+        conhecido, quantidade_delta fica NULL e nenhuma compra antiga
+        e reconstruida. Idempotente: ticker que ja tem evento (de
+        qualquer fonte) nao ganha base nova."""
+        try:
+            rows = conn.execute(
+                """
+                SELECT p.ticker, COALESCE(p.qtd_antes, 0) AS qtd,
+                       COALESCE(p.user_id, 1) AS uid,
+                       substr(COALESCE(p.updated_at, ''), 1, 10) AS data
+                  FROM positions p
+                 WHERE NOT EXISTS (
+                       SELECT 1 FROM posicao_eventos e
+                        WHERE e.user_id = COALESCE(p.user_id, 1)
+                          AND e.ticker = UPPER(p.ticker))
+                """
+            ).fetchall()
+        except Exception:
+            return 0
+        inseridos = 0
+        for r in rows:
+            ticker = str(r["ticker"]).strip().upper()
+            data = str(r["data"] or "")
+            try:
+                datetime.strptime(data, "%Y-%m-%d")
+            except ValueError:
+                data = datetime.now().strftime("%Y-%m-%d")
+            cur = conn.execute(
+                """
+                INSERT OR IGNORE INTO posicao_eventos
+                    (user_id, ticker, data, tipo, quantidade_delta,
+                     quantidade_apos, fonte, nota, chave)
+                VALUES (?, ?, ?, 'quantidade', NULL, ?, 'posicao_registrada',
+                        ?, ?)
+                """,
+                (int(r["uid"]), ticker, data, int(r["qtd"]),
+                 "quantidade vigente registrada na criacao do historico; "
+                 "sem reconstrucao anterior",
+                 f"base:{ticker}:{data}:{int(r['qtd'])}"),
+            )
+            inseridos += cur.rowcount
+        return inseridos
+
+    def _registrar_evento_posicao_conn(
+        self, conn, ticker: str, tipo: str, quantidade_apos: int,
+        data: Optional[str] = None, fonte: str = "manual",
+        nota: Optional[str] = None, chave: Optional[str] = None,
+    ) -> int:
+        ticker = str(ticker).strip().upper()
+        tipo = str(tipo).strip().lower()
+        if tipo not in ("compra", "venda", "quantidade"):
+            raise ValueError(f"tipo de evento invalido: {tipo!r}")
+        qtd_apos = int(quantidade_apos)
+        if qtd_apos < 0:
+            raise ValueError("quantidade_apos nao pode ser negativa")
+        data_evento = (data or datetime.now().strftime("%Y-%m-%d"))[:10]
+        try:
+            dt = datetime.strptime(data_evento, "%Y-%m-%d").date()
+        except ValueError:
+            raise ValueError(f"data invalida (esperado YYYY-MM-DD): {data!r}")
+        if dt > datetime.now().date():
+            raise ValueError("evento de posicao no futuro nao e registro, e previsao")
+        anterior = conn.execute(
+            """
+            SELECT quantidade_apos FROM posicao_eventos
+             WHERE user_id = ? AND ticker = ? AND data <= ?
+             ORDER BY data DESC, id DESC LIMIT 1
+            """,
+            (self.user_id, ticker, data_evento),
+        ).fetchone()
+        delta = (qtd_apos - int(anterior["quantidade_apos"])
+                 if anterior is not None else None)
+        cur = conn.execute(
+            """
+            INSERT OR IGNORE INTO posicao_eventos
+                (user_id, ticker, data, tipo, quantidade_delta,
+                 quantidade_apos, fonte, nota, chave)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (self.user_id, ticker, data_evento, tipo, delta, qtd_apos,
+             str(fonte).strip() or "manual", nota, chave),
+        )
+        return cur.lastrowid if cur.rowcount else 0
+
+    def registrar_evento_posicao(
+        self, ticker: str, tipo: str, quantidade_apos: int,
+        data: Optional[str] = None, fonte: str = "manual",
+        nota: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Registra compra/venda/quantidade declarada, com fonte.
+
+        A data pode ser a do pregao quando o investidor a declara
+        (fonte 'manual_declarado'); sem data, vale a data do registro.
+        Nao altera a posicao atual: evento e historico, posicao e a
+        foto vigente; divergencia entre os dois aparece na cobertura.
+        """
+        with self._conn() as c:
+            evento_id = self._registrar_evento_posicao_conn(
+                c, ticker, tipo, quantidade_apos, data=data,
+                fonte=fonte, nota=nota)
+            row = c.execute(
+                "SELECT * FROM posicao_eventos WHERE id = ? AND user_id = ?",
+                (evento_id, self.user_id)).fetchone()
+        return dict(row) if row else {}
+
+    def quantidade_na_data(self, ticker: str, data: str) -> Optional[Dict[str, Any]]:
+        """Quantidade registrada na data (ex.: data-com) ou None.
+
+        None significa sem registro ate aquela data: quem chama deve
+        declarar a limitacao, nao tratar como zero nem como atual.
+        """
+        with self._conn() as c:
+            row = c.execute(
+                """
+                SELECT ticker, data, tipo, quantidade_apos, fonte
+                  FROM posicao_eventos
+                 WHERE user_id = ? AND ticker = ? AND data <= ?
+                 ORDER BY data DESC, id DESC LIMIT 1
+                """,
+                (self.user_id, str(ticker).strip().upper(), str(data)[:10]),
+            ).fetchone()
+        if row is None:
+            return None
+        return {
+            "ticker": row["ticker"],
+            "quantidade": int(row["quantidade_apos"]),
+            "data_evento": row["data"],
+            "tipo": row["tipo"],
+            "fonte": row["fonte"],
+        }
+
+    def tickers_com_historico_posicao(self) -> List[str]:
+        with self._conn() as c:
+            rows = c.execute(
+                "SELECT DISTINCT ticker FROM posicao_eventos "
+                "WHERE user_id = ? ORDER BY ticker",
+                (self.user_id,)).fetchall()
+        return [r["ticker"] for r in rows]
+
+    def cobertura_historico_posicao(self, limite_eventos: int = 30) -> Dict[str, Any]:
+        """Cobertura do historico na carteira atual, com fonte por ticker."""
+        posicoes = {p.ticker.upper(): int(p.qtd_antes or 0)
+                    for p in self.load_positions()}
+        with self._conn() as c:
+            resumo = [dict(r) for r in c.execute(
+                """
+                SELECT ticker, COUNT(*) AS eventos, MIN(data) AS desde,
+                       MAX(data) AS ultimo_evento
+                  FROM posicao_eventos WHERE user_id = ?
+                 GROUP BY ticker ORDER BY ticker
+                """, (self.user_id,)).fetchall()]
+            recentes = [dict(r) for r in c.execute(
+                """
+                SELECT ticker, data, tipo, quantidade_delta,
+                       quantidade_apos, fonte, nota
+                  FROM posicao_eventos WHERE user_id = ?
+                 ORDER BY data DESC, id DESC LIMIT ?
+                """, (self.user_id, int(limite_eventos))).fetchall()]
+        por_ticker = []
+        for item in resumo:
+            atual = posicoes.get(item["ticker"])
+            ultimo = self.quantidade_na_data(
+                item["ticker"], datetime.now().strftime("%Y-%m-%d"))
+            por_ticker.append({
+                **item,
+                "quantidade_atual": atual,
+                "ultima_quantidade_registrada": (
+                    ultimo["quantidade"] if ultimo else None),
+                "ultima_fonte": ultimo["fonte"] if ultimo else None,
+                "divergente": bool(
+                    atual is not None and ultimo
+                    and ultimo["quantidade"] != atual),
+            })
+        com_historico = [t for t in posicoes
+                         if any(r["ticker"] == t for r in resumo)]
+        return {
+            "tickers_carteira": len(posicoes),
+            "tickers_com_historico": len(com_historico),
+            "eventos": sum(int(r["eventos"]) for r in resumo),
+            "desde": min((r["desde"] for r in resumo), default=None),
+            "por_ticker": por_ticker,
+            "eventos_recentes": recentes,
+            "nota": (
+                "A reconciliacao usa a quantidade do ultimo evento ate a "
+                "data-com, com a fonte declarada; sem evento ate a "
+                "data-com, usa a quantidade atual com a limitacao "
+                "declarada. A base inicial e a posicao vigente "
+                "registrada, sem reconstruir compra antiga sem fonte."),
+        }
+
     def _init_tables(self) -> None:
         with self._conn() as conn:
             prev_ver_row = conn.execute("PRAGMA user_version").fetchone()
@@ -180,6 +377,8 @@ class BudgetRepository:
                     conn.execute("ALTER TABLE dss_previsoes ADD COLUMN base_fonte TEXT")
             except Exception:
                 pass
+
+            self._backfill_posicao_eventos(conn)
 
             if prev_ver != SCHEMA_VERSION:
                 conn.execute(f"PRAGMA user_version = {int(SCHEMA_VERSION)}")
@@ -572,11 +771,26 @@ class BudgetRepository:
     # ------------------------------------------------------------------ #
     # Posições da Carteira (desacoplamento total do Google Sheets & Multi-tenancy)
     # ------------------------------------------------------------------ #
-    def persist_positions(self, positions: List[Position]) -> int:
-        """Persiste ou atualiza posições da carteira no SQLite com isolamento multi-tenancy."""
+    def persist_positions(
+        self, positions: List[Position], fonte: str = "registro_posicao",
+    ) -> int:
+        """Persiste posições com isolamento multi-tenancy.
+
+        Mudanca de quantidade (ou primeiro registro do ticker) vira
+        evento em posicao_eventos na data do registro, com a fonte de
+        quem gravou; preco/teto sem mudanca de quantidade nao gera
+        evento. A data e a do registro: compra antiga registrada hoje
+        nao cobre data-com passada.
+        """
         count = 0
         with self._conn() as c:
             for p in positions:
+                anterior = c.execute(
+                    "SELECT COALESCE(qtd_antes, 0) AS qtd FROM positions "
+                    "WHERE UPPER(ticker) = UPPER(?) "
+                    "AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
+                    (p.ticker.strip(), self.user_id, self.user_id),
+                ).fetchone()
                 c.execute(
                     "DELETE FROM positions WHERE UPPER(ticker) = UPPER(?) AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
                     (p.ticker.strip(), self.user_id, self.user_id)
@@ -607,20 +821,45 @@ class BudgetRepository:
                     ),
                 )
                 count += cur.rowcount
+                qtd_nova = int(p.qtd_antes or 0)
+                if anterior is None:
+                    self._registrar_evento_posicao_conn(
+                        c, p.ticker, "quantidade", qtd_nova, fonte=fonte,
+                        nota="primeiro registro da posicao")
+                elif int(anterior["qtd"]) != qtd_nova:
+                    self._registrar_evento_posicao_conn(
+                        c, p.ticker,
+                        "compra" if qtd_nova > int(anterior["qtd"]) else "venda",
+                        qtd_nova, fonte=fonte)
         return count
 
-    def save_positions(self, positions: List[Position]) -> int:
+    def save_positions(
+        self, positions: List[Position], fonte: str = "registro_posicao",
+    ) -> int:
         """Alias para persist_positions para compatibilidade de interface."""
-        return self.persist_positions(positions)
+        return self.persist_positions(positions, fonte=fonte)
 
     def delete_position(self, ticker: str) -> bool:
-        """Exclui uma posição da carteira de forma definitiva no SQLite para o usuário atual."""
+        """Exclui a posição do usuário atual e registra a saída no
+        histórico (venda até zero na data do registro, fonte manual):
+        sem isso, provento com data-com anterior à venda perderia a
+        quantidade que tinha direito."""
         with self._conn() as c:
+            anterior = c.execute(
+                "SELECT COALESCE(qtd_antes, 0) AS qtd FROM positions "
+                "WHERE UPPER(ticker) = UPPER(?) "
+                "AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
+                (ticker.strip(), self.user_id, self.user_id),
+            ).fetchone()
             cur = c.execute(
                 "DELETE FROM positions WHERE UPPER(ticker) = UPPER(?) AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
                 (ticker.strip(), self.user_id, self.user_id)
             )
             c.execute("DELETE FROM sheets_positions_cache WHERE UPPER(ticker) = UPPER(?)", (ticker.strip(),))
+            if cur.rowcount > 0 and anterior is not None:
+                self._registrar_evento_posicao_conn(
+                    c, ticker, "venda", 0, fonte="manual",
+                    nota="posicao excluida da carteira")
             return cur.rowcount > 0
 
     def load_positions(self) -> List[Position]:
@@ -819,7 +1058,7 @@ class BudgetRepository:
                     )
 
         if updated_tickers:
-            self.save_positions(list(positions.values()))
+            self.save_positions(list(positions.values()), fonte="ofx")
             logger.info("ofx_positions_reconciled", count=len(updated_tickers), tickers=list(updated_tickers))
 
         return len(updated_tickers)
@@ -1483,19 +1722,22 @@ class BudgetRepository:
                 """
                 INSERT INTO dividends_received (
                     ticker, data_pagamento, mes_ano, valor_total, valor_por_cota,
-                    quantidade, tipo, fonte, created_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
+                    quantidade, tipo, fonte, user_id, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))
             """,
-                (ticker, dp, mes_ano, val, valor_por_cota, quantidade, tipo, fonte),
+                (ticker, dp, mes_ano, val, valor_por_cota, quantidade,
+                 tipo, fonte, self.user_id),
             )
             return cur.lastrowid
 
     def list_dividends_received(
         self, ticker: Optional[str] = None, mes_ano: Optional[str] = None, year: Optional[int] = None, limit: int = 100
     ) -> List[Dict[str, Any]]:
-        """Lista registros de proventos reais recebidos com filtros flexíveis."""
-        query = "SELECT * FROM dividends_received WHERE 1=1"
-        params = []
+        """Lista proventos recebidos do usuário atual (isolamento por
+        tenant, como transacoes: linha legada sem user_id so do dono 1)."""
+        query = ("SELECT * FROM dividends_received "
+                 "WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))")
+        params = [self.user_id, self.user_id]
         if ticker:
             query += " AND ticker = ?"
             params.append(ticker.strip().upper())

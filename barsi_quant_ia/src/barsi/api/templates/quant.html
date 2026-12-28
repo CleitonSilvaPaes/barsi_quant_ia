@@ -57,6 +57,11 @@
   <div id="quant-cobertura-coletores" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando cobertura dos coletores...</div>
 </div>
 <div class="card">
+  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🧾 Histórico de posição por data-com</h3>
+  <p style="font-size: 0.9rem; color: var(--text-muted);">Cada mudança de quantidade vira evento com fonte declarada. A reconciliação de proventos usa a quantidade da data-com onde houver registro (esperado exato, tolerância de 0,5% ou 2 centavos) e declara onde não houver (quantidade atual, tolerância de 10%). A base inicial é a posição vigente registrada, sem reconstruir compra antiga sem fonte.</p>
+  <div id="quant-posicao-eventos" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando histórico de posição...</div>
+</div>
+<div class="card">
   <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🔎 Trade Score (ai-trading-claude adaptado)</h3>
   <div style="display:flex; gap:0.5rem; align-items:end; flex-wrap:wrap;">
     <label style="font-size:0.8rem; color:var(--text-muted);">Ticker
@@ -293,7 +298,49 @@
       el.textContent = 'Histórico oficial COTAHIST indisponível agora.';
     }
   }
-  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); carregarFeedbackDss(); carregarCotahist(); carregarCoberturaColetores(); });
+  async function carregarPosicaoEventos() {
+    const el = document.getElementById('quant-posicao-eventos');
+    try {
+      const res = await fetch('/api/carteira/posicao-eventos');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json();
+      if (!d.eventos) {
+        el.textContent = 'Nenhum evento de posição registrado ainda: a base nasce da posição vigente e cada mudança de quantidade passa a ser registrada com a fonte.';
+        return;
+      }
+      let html = '<strong style="color: var(--text);">' + d.eventos + ' eventos</strong> · cobertura '
+        + d.tickers_com_historico + ' de ' + d.tickers_carteira + ' ativos da carteira'
+        + (d.desde ? ' · histórico desde ' + esc(d.desde) : '') + '.';
+      const linhas = d.por_ticker || [];
+      if (linhas.length) {
+        html += '<div style="overflow-x:auto; margin-top:0.5rem;"><table><thead><tr>'
+          + '<th>Ativo</th><th style="text-align:right;">Qtd atual</th>'
+          + '<th>Histórico desde</th><th style="text-align:right;">Eventos</th>'
+          + '<th>Fonte do último evento</th></tr></thead><tbody>'
+          + linhas.map(r => '<tr><td><strong>' + esc(r.ticker) + '</strong>'
+            + (r.divergente ? ' <span title="Último evento difere da quantidade atual">⚠️</span>' : '')
+            + '</td><td style="text-align:right;">'
+            + (r.quantidade_atual === null ? '— (fora da carteira)' : r.quantidade_atual)
+            + '</td><td>' + esc(r.desde || '—') + '</td>'
+            + '<td style="text-align:right;">' + r.eventos + '</td>'
+            + '<td>' + esc(r.ultima_fonte || '—') + '</td></tr>').join('')
+          + '</tbody></table></div>';
+      }
+      const recentes = d.eventos_recentes || [];
+      if (recentes.length) {
+        html += '<div style="margin-top:0.5rem;"><strong style="color: var(--text);">Eventos recentes:</strong><br>'
+          + recentes.slice(0, 8).map(e => '• ' + esc(e.data) + ' — <strong>' + esc(e.ticker)
+            + '</strong> ' + esc(e.tipo) + ' → ' + e.quantidade_apos
+            + ' <span style="font-size:0.8rem;">(fonte: ' + esc(e.fonte) + ')</span>').join('<br>')
+          + '</div>';
+      }
+      html += '<div style="font-size:0.8rem; margin-top:0.5rem;">' + esc(d.nota || '') + '</div>';
+      el.innerHTML = html;
+    } catch (e) {
+      el.textContent = 'Histórico de posição indisponível agora (offline ou réplica).';
+    }
+  }
+  window.addEventListener("DOMContentLoaded", () => { carregarQuant(); carregarAlertasQuant(); carregarFronteiraQuant(); carregarMarketMaker(); carregarFeedbackDss(); carregarCotahist(); carregarCoberturaColetores(); carregarPosicaoEventos(); });
   async function carregarMarketMaker() {
     const el = document.getElementById('quant-mm');
     try {

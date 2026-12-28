@@ -224,7 +224,7 @@ class DripService:
                 total_reinvestido += float(ord.get("valor_gasto", qtd * pos.preco_atual))
 
         if aplicadas > 0:
-            self.repo.save_positions(list(pos_by_ticker.values()))
+            self.repo.save_positions(list(pos_by_ticker.values()), fonte="drip")
             logger.info("drip_orders_applied", aplicadas=aplicadas, total_reinvestido=total_reinvestido)
 
         return {

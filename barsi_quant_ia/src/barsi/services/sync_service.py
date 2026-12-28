@@ -116,7 +116,7 @@ class SyncService:
                 try:
                     all_positions = await self.sheets.load_positions()
                     if all_positions:
-                        repo.save_positions(all_positions)
+                        repo.save_positions(all_positions, fonte="sheets")
                 except Exception as exc:
                     logger.warning("sheets_load_fallback_failed", error=str(exc))
         else:
@@ -150,7 +150,7 @@ class SyncService:
         # 3. Salva no SQLite PRIMEIRO (Fonte Canônica da Verdade)
         if not dry_run and valid_positions and repo:
             try:
-                repo.save_positions(valid_positions)
+                repo.save_positions(valid_positions, fonte="sincronizacao")
             except Exception as exc:
                 errors.append(f"SQLite save error: {str(exc)}")
                 logger.error("sqlite_save_failed", error=str(exc))
