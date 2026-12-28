@@ -448,6 +448,17 @@ class TraderSimService:
             "estatisticas": stats,
             "trades": trades,
             "executados_agora": ultimos_trades or [],
+            "margem": {
+                "regra": "Sem alavancagem: exposição máxima de 100% do patrimônio; "
+                         "liquidação ao atingir 20% de margem de manutenção.",
+                "exposicao_atual": round(
+                    abs(int(estado["posicao"].get("quantidade", 0)))
+                    * float(candle_atual["close"]), 2
+                ),
+                "patrimonio_liquido": float(estado.get("patrimonio_liquido", estado["saldo_atual"])),
+            },
+            "ultimo_alerta": estado.get("ultimo_alerta"),
+            "candle_diario": row["modo_fonte"] == "historico",
         }
 
     def criar_sessao(
@@ -476,6 +487,9 @@ class TraderSimService:
             candles = carregar_candles_historicos(self.canonical_sqlite_path, ticker_norm, limit=qtd)
             if len(candles) >= 60:
                 fonte_efetiva = "historico"
+                # COTAHIST/price_history são diários: o timeframe real é D1,
+                # nunca rotular candle diário como intradiário (M5 etc.).
+                tf_norm = "D1"
             else:
                 fonte_efetiva = "sintetico_fallback"
                 candles = gerar_candles_sinteticos(ticker_norm, tf_norm, qtd=qtd, seed=seed_val)

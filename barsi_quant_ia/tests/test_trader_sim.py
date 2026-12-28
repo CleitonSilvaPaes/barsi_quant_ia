@@ -261,3 +261,67 @@ def test_api_trader_sim_ciclo_completo_e_auth(tmp_path, monkeypatch):
     t2 = create_session_token(u2["id"], u2["username"], u2["role"], settings.secret_key, jti="ts_u2_jti")
     client.cookies.set("barsi_session", t2)
     assert client.get(f"/api/trader-sim/sessions/{sid}").status_code == 404
+
+
+def test_margem_recusa_exposicao_maior_que_patrimonio():
+    estado = novo_estado_inicial(10000.0)
+    candle = {"ts": 1, "label": "10:00", "open": 20.0, "high": 20.2, "low": 19.9, "close": 20.0, "volume": 1000}
+    book = {"best_bid": 19.99, "best_ask": 20.00}
+    # 1.000.000 x R$ 20 = R$ 20 mi de exposição com R$ 10 mil: recusado
+    try:
+        TraderSimEngine.executar_ordem_mercado(estado, "BUY", 1_000_000, book, candle, ticker="BBAS3")
+        assert False, "ordem sem margem deveria ser recusada"
+    except ValueError as exc:
+        assert "Margem insuficiente" in str(exc)
+    assert estado["posicao"]["quantidade"] == 0
+    # Ordem pendente também valida margem no registro
+    try:
+        TraderSimEngine.registrar_ordem_pendente(estado, "SELL", "LIMIT", 100_000, preco_gatilho=20.0)
+        assert False, "pendente sem margem deveria ser recusada"
+    except ValueError:
+        pass
+    # Dentro do patrimônio executa; fechar é sempre permitido
+    TraderSimEngine.executar_ordem_mercado(estado, "BUY", 400, book, candle, ticker="BBAS3")
+    assert estado["posicao"]["quantidade"] == 400
+    TraderSimEngine.executar_ordem_mercado(estado, "SELL", 400, book, candle, ticker="BBAS3")
+    assert estado["posicao"]["quantidade"] == 0
+
+
+def test_liquidacao_por_margem_de_manutencao():
+    # Short de 400 @ 20 com saldo 10.000: liquida quando o preço sobe ao
+    # ponto em que o patrimônio cai a 20% da exposição.
+    estado = novo_estado_inicial(10000.0)
+    candle = {"ts": 1, "label": "10:00", "open": 20.0, "high": 20.2, "low": 19.9, "close": 20.0, "volume": 1000}
+    book = {"best_bid": 20.00, "best_ask": 20.01}
+    TraderSimEngine.executar_ordem_mercado(estado, "SELL", 400, book, candle, ticker="BBAS3")
+    assert estado["posicao"]["quantidade"] == -400
+    # Candle de alta forte cruza o preço de liquidação (~37,50)
+    c_alta = {"ts": 2, "label": "10:05", "open": 30.0, "high": 40.0, "low": 29.0, "close": 39.0, "volume": 5000}
+    fechados = TraderSimEngine.processar_candle(estado, c_alta, ticker="BBAS3")
+    assert len(fechados) == 1
+    assert fechados[0]["motivo_saida"] == "liquidacao_margem"
+    assert estado["posicao"]["quantidade"] == 0
+    # Patrimônio não fica profundamente negativo: liquidação preserva ~20%
+    assert estado["saldo_atual"] > 0
+
+
+def test_historico_forca_timeframe_d1(tmp_path):
+    canonical_db = str(tmp_path / "barsi_memory.db")
+    conn = sqlite3.connect(canonical_db)
+    conn.execute(
+        "CREATE TABLE precos_brutos_b3 (ticker TEXT, data_pregao TEXT, abertura REAL,"
+        " maxima REAL, minima REAL, fechamento REAL, volume REAL)"
+    )
+    for i in range(80):
+        conn.execute(
+            "INSERT INTO precos_brutos_b3 VALUES ('BBAS3', ?, 20.0, 20.5, 19.5, 20.2, 100000)",
+            (f"2026-01-{(i % 28) + 1:02d}",),
+        )
+    conn.commit()
+    conn.close()
+    svc = TraderSimService(canonical_db)
+    s = svc.criar_sessao(user_id=1, ticker="BBAS3", timeframe="M5", modo_fonte="historico", seed=1)
+    assert s["modo_fonte"] == "historico"
+    assert s["timeframe"] == "D1"
+    assert s["candle_diario"] is True
+    assert "Sem alavancagem" in s["margem"]["regra"]

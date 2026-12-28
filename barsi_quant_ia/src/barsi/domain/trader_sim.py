@@ -14,6 +14,10 @@ from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence
 
 TAXA_B3_PCT = 0.0003  # 0,03% de emolumentos/liquidação por ponta
+# Margem do treino: sem alavancagem. A exposição (|qtd| x preço) não pode
+# passar do patrimônio líquido, e a posição é liquidada quando o patrimônio
+# cai a 20% da exposição (margem de manutenção), como numa corretora.
+MARGEM_MANUTENCAO_PCT = 0.20
 
 TIMEFRAME_MINUTOS: Dict[str, int] = {
     "M1": 1,
@@ -318,6 +322,57 @@ class TraderSimEngine:
     def _calcular_taxa(preco: float, quantidade: int) -> float:
         return round(abs(float(preco) * int(quantidade)) * TAXA_B3_PCT, 2)
 
+    @classmethod
+    def _patrimonio_em(cls, estado: Dict[str, Any], preco: float) -> float:
+        pos = estado["posicao"]
+        qtd = int(pos.get("quantidade", 0))
+        pm = float(pos.get("preco_medio", 0.0))
+        if qtd > 0:
+            pnl = (float(preco) - pm) * qtd
+        elif qtd < 0:
+            pnl = (pm - float(preco)) * abs(qtd)
+        else:
+            pnl = 0.0
+        return round(float(estado["saldo_atual"]) + pnl, 2)
+
+    @classmethod
+    def validar_margem(cls, estado: Dict[str, Any], lado: str, quantidade: int, preco: float) -> None:
+        """Recusa ordem que abriria/aumentaria exposição além do patrimônio.
+
+        Fechar ou reduzir posição é sempre permitido, mesmo sem margem.
+        """
+        signed = int(quantidade) if lado.strip().upper() == "BUY" else -int(quantidade)
+        qtd_atual = int(estado["posicao"].get("quantidade", 0))
+        projetada = qtd_atual + signed
+        if abs(projetada) <= abs(qtd_atual):
+            return
+        patrimonio = cls._patrimonio_em(estado, preco)
+        exposicao = round(abs(projetada) * float(preco), 2)
+        if exposicao > patrimonio:
+            raise ValueError(
+                f"Margem insuficiente: exposição de R$ {exposicao:,.2f} maior que o "
+                f"patrimônio de R$ {patrimonio:,.2f} (sem alavancagem no treino). "
+                "Reduza a quantidade."
+            )
+
+    @classmethod
+    def _preco_liquidacao(cls, estado: Dict[str, Any]) -> Optional[float]:
+        """Preço em que o patrimônio atinge a margem de manutenção, se houver."""
+        pos = estado["posicao"]
+        qtd = int(pos.get("quantidade", 0))
+        if qtd == 0:
+            return None
+        pm = float(pos.get("preco_medio", 0.0))
+        saldo = float(estado["saldo_atual"])
+        m = MARGEM_MANUTENCAO_PCT
+        if qtd > 0:
+            # saldo + (p - pm)*q = m*p*q  ->  p = (pm*q - saldo) / ((1-m)*q)
+            p = (pm * qtd - saldo) / ((1.0 - m) * qtd)
+            return p if p > 0 else None
+        q = abs(qtd)
+        # saldo + (pm - p)*q = m*p*q  ->  p = (saldo + pm*q) / ((1+m)*q)
+        return (saldo + pm * q) / ((1.0 + m) * q)
+
     @staticmethod
     def _atualizar_metricas_patrimonio(estado: Dict[str, Any], preco_marcacao: float) -> None:
         pos = estado["posicao"]
@@ -463,6 +518,7 @@ class TraderSimEngine:
             preco_exec = float(book.get("best_bid") or candle["close"])
         else:
             raise ValueError("Lado inválido. Use BUY ou SELL.")
+        cls.validar_margem(estado, lado_up, int(quantidade), preco_exec)
 
         trades = cls._aplicar_execucao(
             estado=estado,
@@ -501,6 +557,7 @@ class TraderSimEngine:
             raise ValueError("Quantidade deve ser maior que zero.")
         if preco_gatilho is None or float(preco_gatilho) <= 0:
             raise ValueError("Preço gatilho deve ser maior que zero.")
+        cls.validar_margem(estado, lado_up, int(quantidade), float(preco_gatilho))
 
         ordem = {
             "id": uuid.uuid4().hex[:10],
@@ -554,6 +611,12 @@ class TraderSimEngine:
                 acionou = True
 
             if acionou:
+                try:
+                    cls.validar_margem(estado, lado, int(ordem["quantidade"]), gatilho)
+                except ValueError:
+                    # Sem margem no acionamento: ordem cancelada, não executa.
+                    estado["ultimo_alerta"] = "Ordem pendente cancelada: margem insuficiente no acionamento."
+                    continue
                 trades_fechados.extend(
                     cls._aplicar_execucao(
                         estado=estado,
@@ -603,7 +666,27 @@ class TraderSimEngine:
                     )
                 )
 
-        # 3. Atualiza marcação a mercado
+        # 3. Liquidação por margem de manutenção (antes da marcação final):
+        # se o candle cruzou o preço de liquidação, zera nele e cancela pendentes.
+        pos = estado["posicao"]
+        qtd = int(pos.get("quantidade", 0))
+        preco_liq = cls._preco_liquidacao(estado)
+        if qtd != 0 and preco_liq is not None:
+            cruzou = (qtd > 0 and low_p <= preco_liq) or (qtd < 0 and high_p >= preco_liq)
+            if cruzou:
+                lado_fecho = "SELL" if qtd > 0 else "BUY"
+                trades_fechados.extend(
+                    cls._aplicar_execucao(
+                        estado, lado_fecho, abs(qtd), round(preco_liq, 4), label,
+                        motivo_saida="liquidacao_margem", ticker=ticker,
+                    )
+                )
+                estado["ordens_pendentes"] = []
+                estado["ultimo_alerta"] = (
+                    "Posição liquidada: patrimônio atingiu a margem de manutenção de 20% da exposição."
+                )
+
+        # 4. Atualiza marcação a mercado
         cls._atualizar_metricas_patrimonio(estado, close_p)
         return trades_fechados
 
