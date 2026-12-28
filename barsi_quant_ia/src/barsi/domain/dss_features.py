@@ -20,7 +20,7 @@ valor nao-nulo mais recente de cada campo, como no treino.
 """
 import sqlite3
 from datetime import date, timedelta
-from typing import Any, Dict, List, Sequence, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 Registro = Tuple[date, float]  # (data, valor_por_cota ou preco)
 
@@ -29,12 +29,63 @@ def _soma(registros: Sequence[Registro], inicio: date, fim: date) -> float:
     return sum(v for d, v in registros if inicio < d <= fim)
 
 
+# Coeficiente da volatilidade diaria casado com a escala mensal do
+# treino atual: la, f_vol = 1/(1 + 10*sd_mensal) e sd_mensal ~=
+# vol_anual/sqrt(12), logo o equivalente diario e 10/sqrt(12) sobre a
+# volatilidade anualizada. A formula anterior do treino diario usava
+# 4,0 -- escala ~38% mais punitiva que a da inferencia mensal, ou
+# seja, treino e inferencia mediam coisas diferentes.
+COEF_VOL_DIARIA = 10.0 / (12.0 ** 0.5)
+
+
+def metricas_preco_diarias(
+    fechamentos: Sequence[float],
+    janela_pregoes: int = 252,
+) -> Tuple[Optional[float], Optional[float]]:
+    """Tendencia 12m e volatilidade em janela diaria (formula canonica).
+
+    Unica definicao para treino (snapshots COTAHIST) e inferencia
+    (price_history diario): mesma serie de fechamentos ajustados so
+    por desdobramento entra, mesmos numeros saem. Exige ao menos 60
+    pregoes; sem isso retorna (None, None) -- neutro declarado, nunca
+    inventado. Tendencia = razao para ~252 pregoes atras, teto 2,
+    dividida por 2, como a mensal. Volatilidade = desvio dos retornos
+    diarios da janela, anualizado por sqrt(252), mapeado por
+    1/(1 + COEF_VOL_DIARIA * vol_anual).
+    """
+    serie = [float(p) for p in fechamentos if p and float(p) > 0]
+    if len(serie) < 60:
+        return None, None
+    janela = serie[-(janela_pregoes + 1):]
+    p_atual, p_inicio = janela[-1], janela[0]
+    if p_inicio <= 0:
+        return None, None
+    tendencia = min(max(p_atual / p_inicio, 0.0), 2.0) / 2.0
+    retornos = [janela[i] / janela[i - 1] - 1.0
+                for i in range(1, len(janela)) if janela[i - 1] > 0]
+    if not retornos:
+        return round(tendencia, 4), None
+    media = sum(retornos) / len(retornos)
+    var = sum((r - media) ** 2 for r in retornos) / len(retornos)
+    vol_anual = (var ** 0.5) * (252.0 ** 0.5)
+    f_vol = 1.0 / (1.0 + COEF_VOL_DIARIA * vol_anual)
+    return round(tendencia, 4), round(f_vol, 4)
+
+
 def extras_de_historico(
     proventos: Sequence[Registro],
     precos: Sequence[Registro],
     hoje: date,
+    usar_preco_diario: bool = False,
 ) -> Dict[str, float]:
-    """Extras do DSS calculados do historico real ate `hoje` (puro)."""
+    """Extras do DSS calculados do historico real ate `hoje` (puro).
+
+    `usar_preco_diario` troca tendencia/volatilidade mensais pela
+    formula diaria canonica (`metricas_preco_diarias`, a mesma do
+    treino). Padrao False: o modelo em producao foi treinado na
+    escala mensal e a inferencia nao muda de escala sem promocao
+    aprovada no criterio do estudo de features diarias.
+    """
     extras: Dict[str, float] = {}
     divs = sorted((d, v) for d, v in proventos if d <= hoje and v > 0)
     ano = timedelta(days=365)
@@ -59,6 +110,16 @@ def extras_de_historico(
                 sem_corte = 0.0
                 break
         extras["sem_corte"] = sem_corte
+
+    if usar_preco_diario:
+        diarios = [p for d, p in sorted(precos) if d <= hoje and p > 0]
+        tend_d, vol_d = metricas_preco_diarias(diarios)
+        if tend_d is not None and vol_d is not None:
+            extras["preco_tendencia"] = tend_d
+            extras["volatilidade"] = vol_d
+            return extras
+        # Sem pregoes suficientes cai para a mensal abaixo, declarada
+        # pela ausencia da diaria -- nunca numero inventado.
 
     # Preco: fechamento mensal (ultimo pregao de cada mes), como no treino.
     mensais: Dict[Tuple[int, int], Registro] = {}

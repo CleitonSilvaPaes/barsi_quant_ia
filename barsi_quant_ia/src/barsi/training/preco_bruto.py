@@ -117,31 +117,19 @@ def metricas_janela_diaria(
     idx_fim: int,
     janela_pregoes: int = 252,
 ) -> Tuple[Optional[float], Optional[float]]:
-    """Tendencia 12m e volatilidade anualizada em janela diaria ate idx_fim (inclusive).
+    """Tendencia 12m e volatilidade diaria ate idx_fim (inclusive).
 
-    Usa somente pregoes <= idx_fim (sem look-ahead). Exige ao menos 60 pregoes
-    para volatilidade/tendencia minimamente estaveis; caso contrario retorna (None, None).
+    Delega para a formula canonica do dominio
+    (`dss_features.metricas_preco_diarias`), a mesma que a inferencia
+    usa: treino e inferencia nao podem medir escalas diferentes.
+    Usa somente pregoes <= idx_fim (sem look-ahead).
     """
-    if idx_fim < 59 or idx_fim >= len(ajustados):
+    from barsi.domain.dss_features import metricas_preco_diarias
+
+    if idx_fim < 0 or idx_fim >= len(ajustados):
         return None, None
-    inicio = max(0, idx_fim - janela_pregoes)
-    p_atual = ajustados[idx_fim][1]
-    p_inicio = ajustados[inicio][1]
-    if p_atual <= 0 or p_inicio <= 0:
-        return None, None
-    tendencia = min(max(p_atual / p_inicio, 0.0), 2.0) / 2.0
-    retornos = [
-        ajustados[k][1] / ajustados[k - 1][1] - 1.0
-        for k in range(inicio + 1, idx_fim + 1)
-        if ajustados[k - 1][1] > 0
-    ]
-    if not retornos:
-        return tendencia, None
-    media = sum(retornos) / len(retornos)
-    var = sum((r - media) ** 2 for r in retornos) / len(retornos)
-    vol_anual = (var ** 0.5) * (252.0 ** 0.5)
-    f_vol = 1.0 / (1.0 + vol_anual * 4.0)
-    return round(tendencia, 4), round(f_vol, 4)
+    fechamentos = [preco for _, preco in ajustados[:idx_fim + 1]]
+    return metricas_preco_diarias(fechamentos, janela_pregoes=janela_pregoes)
 
 
 def snapshots_mensais_brutos(

@@ -108,3 +108,66 @@ def test_estudo_limiar_veto_aninhado_selecao_e_avaliacao_separadas():
     assert res["trocar_limiar"] == all(res["checagens"].values())
     if not res["trocar_limiar"]:
         assert res["limiar_final"] == 0.40
+
+
+def test_criterio_features_diarias_exige_bater_baseline_e_mensal():
+    from barsi.training.treino_dss import criterio_features_diarias
+
+    mensal = {"gbm_accuracy": 0.7541, "baseline_accuracy": 0.7630,
+              "gbm_auc": 0.728}
+    # Caso historico da diaria antiga: perde do baseline e da mensal.
+    antiga = {"gbm_accuracy": 0.7410, "baseline_accuracy": 0.7630,
+              "gbm_auc": 0.715}
+    c = criterio_features_diarias(antiga, mensal)
+    assert c["promover"] is False
+    assert c["checagens"]["bate_baseline"] is False
+    # Empate com baseline nao promove (estrito).
+    empate = {"gbm_accuracy": 0.7630, "baseline_accuracy": 0.7630,
+              "gbm_auc": 0.740}
+    assert criterio_features_diarias(empate, mensal)["promover"] is False
+    # Bate baseline, melhora mensal em 0,3 p.p. e AUC ok: promove.
+    boa = {"gbm_accuracy": 0.7650, "baseline_accuracy": 0.7630,
+           "gbm_auc": 0.730}
+    assert criterio_features_diarias(boa, mensal)["promover"] is True
+
+
+def test_variante_diaria_troca_so_features_de_preco():
+    from barsi.training.treino_dss import _variante_diaria
+
+    def amostra(ticker, feats, label=1):
+        return Sample(ticker=ticker, as_of=date(2024, 1, 1),
+                      features=feats, label=label, missing=[])
+
+    mensais = [amostra("AAAA3", [0.5] * 8 + [0.60, 0.70, 1.0]),
+               amostra("BBBB3", [0.5] * 8 + [0.60, 0.70, 1.0])]
+    diarias = [amostra("AAAA3", [0.1] * 8 + [0.55, 0.65, 0.0])]
+    comuns, variante = _variante_diaria(mensais, diarias)
+    assert [a.ticker for a in comuns] == ["AAAA3"]
+    assert variante[0].features[:8] == [0.5] * 8
+    assert variante[0].features[8:10] == [0.55, 0.65]
+    assert variante[0].features[10] == 1.0
+
+
+def test_paridade_formula_diaria_treino_e_inferencia():
+    # Mesma serie: snapshot de treino (preco_bruto) e extras de
+    # inferencia (dss_features) produzem os mesmos numeros.
+    from datetime import timedelta
+
+    from barsi.domain.dss_features import extras_de_historico, metricas_preco_diarias
+    from barsi.training.preco_bruto import metricas_janela_diaria
+
+    fechamentos = [10.0 * (1.001 ** i) * (1 + 0.01 * ((i % 7) - 3) / 3)
+                   for i in range(300)]
+    tend_treino, vol_treino = metricas_janela_diaria(
+        [(f"2024-01-{(i % 28) + 1:02d}", p) for i, p in enumerate(fechamentos)],
+        len(fechamentos) - 1)
+    assert (tend_treino, vol_treino) == metricas_preco_diarias(fechamentos)
+    hoje = date(2024, 12, 31)
+    precos = [(hoje - timedelta(days=len(fechamentos) - 1 - i), p)
+              for i, p in enumerate(fechamentos)]
+    extras = extras_de_historico([], precos, hoje, usar_preco_diario=True)
+    assert extras["preco_tendencia"] == tend_treino
+    assert extras["volatilidade"] == vol_treino
+    # Sem o parametro, inferencia segue mensal (paridade producao).
+    extras_mensal = extras_de_historico([], precos, hoje)
+    assert extras_mensal.get("volatilidade") != vol_treino

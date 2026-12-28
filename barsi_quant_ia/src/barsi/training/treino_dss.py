@@ -118,16 +118,67 @@ def criterio_promocao(corrigido: Dict[str, Any],
     (empate honesto favorece o corrigido, porque o atual carrega
     vazamento) e AUC >= 0,70. Fora disso, producao fica como esta.
     """
-    acc = corrigido.get("gbm_accuracy") or 0.0
-    base = corrigido.get("baseline_accuracy") or 1.0
-    acc_vaz = vazado.get("gbm_accuracy") or 0.0
-    auc = corrigido.get("gbm_auc") or 0.0
+    acc = float(corrigido.get("gbm_accuracy") or 0.0)
+    base = float(corrigido.get("baseline_accuracy") or 1.0)
+    acc_vaz = float(vazado.get("gbm_accuracy") or 0.0)
+    auc = float(corrigido.get("gbm_auc") or 0.0)
     checagens = {
         "perto_do_baseline": acc >= base - 0.003,
         "nao_pior_que_vazado": acc >= acc_vaz - 0.010,
         "auc_minimo": auc >= 0.70,
     }
     return {"promover": all(checagens.values()), "checagens": checagens}
+
+
+def criterio_features_diarias(diaria: Dict[str, Any],
+                              mensal: Dict[str, Any]) -> Dict[str, Any]:
+    """Criterio declarado ANTES de ver o numero das features diarias.
+
+    Promove a variante diaria somente se, no walk-forward nas mesmas
+    amostras: acuracia GBM acima do baseline trivial (estrito, sem
+    empate), pelo menos 0,3 p.p. acima da variante mensal atual,
+    AUC >= 0,70 e a no maximo 0,005 abaixo da AUC mensal. Fora
+    disso, modelo, veto, feedback e inferencia mensal ficam como
+    estao -- as tentativas anteriores (preco bruto, retreino
+    corrigido) nao passaram e a trave nao se move depois do numero.
+    """
+    acc = float(diaria.get("gbm_accuracy") or 0.0)
+    base = float(diaria.get("baseline_accuracy") or 1.0)
+    acc_mensal = float(mensal.get("gbm_accuracy") or 0.0)
+    auc = float(diaria.get("gbm_auc") or 0.0)
+    auc_mensal = float(mensal.get("gbm_auc") or 0.0)
+    checagens = {
+        "bate_baseline": acc > base,
+        "melhora_mensal": acc >= acc_mensal + 0.003,
+        "auc_minimo": auc >= 0.70,
+        "auc_nao_piora": auc >= auc_mensal - 0.005,
+    }
+    return {"promover": all(checagens.values()), "checagens": checagens}
+
+
+def _variante_diaria(amostras_mensais, amostras_diarias):
+    """Mesmas amostras mensais, so features 8/9 trocadas pelas diarias.
+
+    Isola o efeito das features de preco: DY, payout, fundamentos e
+    rotulo vem da variante mensal nas duas; a diaria so muda
+    preco_tendencia/volatilidade (formula canonica, ajuste so por
+    desdobramento). Retorna (mensais_comuns, diarias) alinhadas.
+    """
+    from dataclasses import replace
+
+    diarias_por_chave = {(a.ticker, a.as_of, a.label): a
+                         for a in amostras_diarias}
+    mensais_comuns, variante = [], []
+    for a in amostras_mensais:
+        d = diarias_por_chave.get((a.ticker, a.as_of, a.label))
+        if d is None:
+            continue
+        feats = list(a.features)
+        feats[8] = d.features[8]
+        feats[9] = d.features[9]
+        mensais_comuns.append(a)
+        variante.append(replace(a, features=feats))
+    return mensais_comuns, variante
 
 
 def _variante_vazada(snapshots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -144,8 +195,10 @@ def _variante_vazada(snapshots: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
 def treinar_e_validar(db_bruto: str = None,
                       comparar_vazamento: bool = False,
                       incluir_proventos_bruto: bool = True,
-                      avaliar_veto: bool = False) -> Dict[str, Any]:
+                      avaliar_veto: bool = False,
+                      comparar_diarias: bool = False) -> Dict[str, Any]:
     dividendos, fundamentos = coletar(sorted(UNIVERSO))
+    fundamentos_mensais = fundamentos
     eventos_bruto = None
     if db_bruto:
         # Features de preco dos tickers BR vem do bruto oficial tratado
@@ -191,6 +244,42 @@ def treinar_e_validar(db_bruto: str = None,
             "vazado": res_vaz,
             "criterio": criterio_promocao(res_corr, res_vaz),
         }
+    if comparar_diarias:
+        # Estudo de features diarias: mesmas amostras BR mensais,
+        # trocando so preco_tendencia/volatilidade pela formula
+        # diaria canonica (COTAHIST, ajuste so por desdobramento --
+        # provento no retorno duplicaria a tendencia de proventos).
+        if not db_bruto:
+            resultado["comparacao_diarias"] = {
+                "motivo": "--comparar-features-diarias exige --db-bruto"}
+        else:
+            from barsi.training.preco_bruto import snapshots_mensais_brutos
+            br = sorted(tk for tk in UNIVERSO if tk not in SEM_SUFIXO_SA)
+            snaps_d, eventos_d = snapshots_mensais_brutos(
+                db_bruto, br, dividendos, UNIVERSO,
+                incluir_proventos=False)
+            com_bruto_d = {s["ticker"] for s in snaps_d}
+            amostras_mensais = [a for a in build_samples(
+                dividendos, fundamentos_mensais + fundamentos_cvm, cortes)
+                if a.ticker in com_bruto_d]
+            amostras_diarias = build_samples(
+                dividendos, snaps_d + fundamentos_cvm, cortes)
+            mensais_comuns, variante_d = _variante_diaria(
+                amostras_mensais, amostras_diarias)
+            res_mensal = evaluate_walk_forward(mensais_comuns, n_janelas=4)
+            res_diaria = evaluate_walk_forward(variante_d, n_janelas=4)
+            resultado["comparacao_diarias"] = {
+                "amostras_comuns": len(mensais_comuns),
+                "tickers": sorted({a.ticker for a in mensais_comuns}),
+                "rotulos_positivos": round(
+                    sum(a.label for a in mensais_comuns)
+                    / len(mensais_comuns), 4) if mensais_comuns else None,
+                "mensal": res_mensal,
+                "diaria": res_diaria,
+                "criterio": criterio_features_diarias(res_diaria, res_mensal),
+                "eventos_corporativos_tratados": eventos_d,
+                "fonte_diaria": "cotahist_b3_so_desdobramento_formula_canonica",
+            }
     resultado["dividendos_coletados"] = len(dividendos)
     resultado["snapshots_preco"] = len(fundamentos) - len(fundamentos_cvm)
     resultado["fundamentos_cvm"] = len(fundamentos_cvm)
@@ -259,12 +348,16 @@ def main() -> None:
                              "no retorno) e calcula metricas em janela diaria")
     parser.add_argument("--avaliar-veto", action="store_true",
                         help="avalia grade de limiares de veto fora da amostra")
+    parser.add_argument("--comparar-features-diarias", action="store_true",
+                        help="compara features diarias canonicas contra "
+                             "mensais nas mesmas amostras BR (exige --db-bruto)")
     args = parser.parse_args()
     resultado = treinar_e_validar(
         db_bruto=args.db_bruto,
         comparar_vazamento=args.comparar_vazamento,
         incluir_proventos_bruto=not args.so_desdobramento,
         avaliar_veto=args.avaliar_veto,
+        comparar_diarias=args.comparar_features_diarias,
     )
     texto = json.dumps(resultado, ensure_ascii=False, indent=2)
     print(texto)
