@@ -61,6 +61,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      - uses: actions/setup-python@v5
+        if: steps.android.outputs.existe == 'true'
+        with:
+        python-version: "3.12"
+
       - uses: dtolnay/rust-toolchain@stable
         if: steps.android.outputs.existe == 'true'
         with:
