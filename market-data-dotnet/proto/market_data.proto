@@ -1,0 +1,62 @@
+syntax = "proto3";
+
+// Contrato gRPC do estudo. Ensino: o .proto e a interface publica estavel.
+// Trocar o transporte (JSON -> gRPC/Arrow) nao muda quem consome, igual ao
+// desenho da vaga: reimplementar o wrapper mantendo a interface.
+// Dominio: candles = quotes/historico; corporate actions = proventos com
+// data-com; calendario = dias de pregao reais derivados do COTAHIST.
+option csharp_namespace = "MarketData.Grpc";
+
+package marketdata.v1;
+
+service MarketData {
+  // Lote colunar: resposta e um RecordBatch Arrow serializado (IPC).
+  rpc GetCandlesBatch(CandleRequest) returns (ArrowBatch);
+  // Mesmo dado em JSON, so para a comparacao honesta de tamanho/tempo.
+  rpc GetCandlesJson(CandleRequest) returns (JsonBatch);
+  // Streaming server-side: um candle por mensagem, como um feed.
+  rpc StreamCandles(CandleRequest) returns (stream Candle);
+  // Corporate actions (amostra anonimizada declarada) em Arrow.
+  rpc GetCorporateActions(CorporateActionRequest) returns (ArrowBatch);
+  // Calendario de pregao derivado das datas reais dos candles, em Arrow.
+  rpc GetTradingCalendar(CalendarRequest) returns (ArrowBatch);
+}
+
+message CandleRequest {
+  string ticker = 1;        // ex.: PETR4; "*" = todos os tickers da fonte
+  string data_inicio = 2;   // AAAA-MM-DD, vazio = desde o inicio
+  string data_fim = 3;      // AAAA-MM-DD, vazio = ate o fim
+}
+
+message CorporateActionRequest {
+  string ticker = 1;
+}
+
+message CalendarRequest {
+  string data_inicio = 1;
+  string data_fim = 2;
+}
+
+message ArrowBatch {
+  bytes arrow_ipc = 1;      // RecordBatch Arrow em formato IPC (stream)
+  int64 linhas = 2;
+  string fonte = 3;         // origem declarada do dado, nunca disfarcada
+}
+
+message JsonBatch {
+  string json = 1;
+  int64 linhas = 2;
+  string fonte = 3;
+}
+
+message Candle {
+  string ticker = 1;
+  string data_pregao = 2;   // AAAA-MM-DD; fuso nao se aplica a candle diario
+  double abertura = 3;
+  double maxima = 4;
+  double minima = 5;
+  double fechamento = 6;
+  int64 negocios = 7;
+  int64 quantidade = 8;
+  double volume = 9;
+}

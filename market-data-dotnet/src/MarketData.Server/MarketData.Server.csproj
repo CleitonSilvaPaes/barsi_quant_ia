@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Grpc.AspNetCore" Version="2.71.0" />
+    <Protobuf Include="../../proto/market_data.proto" GrpcServices="Server" />
+    <ProjectReference Include="../MarketData.Core/MarketData.Core.csproj" />
+  </ItemGroup>
+</Project>
