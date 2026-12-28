@@ -31,13 +31,30 @@
   </div>
 </div>
 
+<!-- Saude da caixa: mesmo card no web e no app (mesma interface) -->
+<div class="card" id="card-saude-caixa">
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+    <h3 style="color: var(--accent); font-size: 1.05rem; margin: 0;">🩺 Saúde da caixa</h3>
+    <span id="saude-estado" style="font-size: 0.8rem; color: var(--text-muted);">Carregando...</span>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; font-size: 0.85rem;">
+    <div><div style="color: var(--text-muted);">Serviço</div><strong id="saude-servico">—</strong></div>
+    <div><div style="color: var(--text-muted);">Schema</div><strong id="saude-schema">—</strong></div>
+    <div><div style="color: var(--text-muted);">Memória livre</div><strong id="saude-memoria">—</strong></div>
+    <div><div style="color: var(--text-muted);">Disco livre</div><strong id="saude-disco">—</strong></div>
+    <div><div style="color: var(--text-muted);">Última varredura (9h)</div><strong id="saude-scan">—</strong></div>
+    <div><div style="color: var(--text-muted);">Dados de preço</div><strong id="saude-dados">—</strong></div>
+  </div>
+  <div id="saude-alertas" style="font-size: 0.82rem; color: var(--amber, #f59e0b); margin-top: 0.6rem;"></div>
+</div>
+
 <div class="actions-bar">
   <button class="btn btn-primary" onclick="executarSync()">🚀 Rodar Análise Completa B3 & IA</button>
   <a href="/carteira" class="btn">💼 Ver Carteira & Custódia</a>
   <a href="/aportes" class="btn btn-green">📊 Simulador de Aportes</a>
   <a href="/insights" class="btn btn-amber">🧠 Validar Insights (RLHF)</a>
   <a href="/api/reports/monthly-closing" class="btn btn-outline" style="border-color: var(--accent); color: var(--accent);" download>📄 Fechamento Mensal (PDF)</a>
-  <button class="btn btn-outline" onclick="carregarHome()">🔄 Recarregar Dados</button>
+  <button class="btn btn-outline" onclick="carregarHome(); carregarSaudeCaixa()">🔄 Recarregar Dados</button>
 </div>
 
 <div id="log-output" style="display:none; background:#090d16; border:1px solid var(--border); border-radius:6px; padding:0.75rem 1rem; font-family:monospace; font-size:0.8rem; color:#38bdf8; margin-bottom:1.5rem;"></div>
@@ -381,8 +398,55 @@
     carregarProjecaoQuant();
   }
 
+  function fmtMB(mb) {
+    if (mb === null || mb === undefined) return '—';
+    return mb >= 1024 ? (mb / 1024).toFixed(1).replace('.', ',') + ' GB'
+                      : Math.round(mb) + ' MB';
+  }
+
+  function fmtIdadeHoras(h) {
+    if (h === null || h === undefined) return 'sem registro';
+    if (h < 1) return 'há menos de 1h';
+    if (h < 48) return 'há ' + Math.round(h) + 'h';
+    return 'há ' + Math.round(h / 24) + ' dias';
+  }
+
+  async function carregarSaudeCaixa() {
+    const estado = document.getElementById('saude-estado');
+    try {
+      const res = await fetch('/api/saude-caixa');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json();
+      const upH = Math.floor((d.servico.uptime_sec || 0) / 3600);
+      document.getElementById('saude-servico').textContent =
+        'Online há ' + (upH >= 1 ? upH + 'h' : Math.floor((d.servico.uptime_sec || 0) / 60) + 'min');
+      document.getElementById('saude-schema').textContent =
+        'v' + d.schema_version + ' · banco ' + fmtMB(d.banco_mb);
+      document.getElementById('saude-memoria').textContent =
+        fmtMB(d.memoria.disponivel_mb) + ' de ' + fmtMB(d.memoria.total_mb) +
+        ' (' + d.memoria.uso_pct + '% em uso)';
+      document.getElementById('saude-disco').textContent =
+        fmtMB(d.disco.livre_mb) + ' de ' + fmtMB(d.disco.total_mb) +
+        ' (' + d.disco.uso_pct + '% em uso)';
+      document.getElementById('saude-scan').textContent =
+        fmtIdadeHoras(d.ultima_varredura.idade_horas);
+      document.getElementById('saude-dados').textContent = d.dados.ultimo_pregao
+        ? 'pregão de ' + d.dados.ultimo_pregao.split('-').reverse().join('/') +
+          (d.dados.idade_dias > 0 ? ' (' + d.dados.idade_dias + 'd)' : ' (hoje)')
+        : 'sem histórico de preços';
+      estado.textContent = d.estado === 'ok' ? '✅ Tudo certo' : '⚠️ Atenção';
+      estado.style.color = d.estado === 'ok' ? 'var(--green)' : 'var(--amber, #f59e0b)';
+      document.getElementById('saude-alertas').textContent =
+        (d.alertas || []).join(' · ');
+    } catch (e) {
+      // Replica/offline: declara indisponivel, nao inventa numero.
+      estado.textContent = 'Indisponível agora (offline ou réplica)';
+    }
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     carregarHome();
+    carregarSaudeCaixa();
     carregarQuant();
     carregarArtefatosHome();
   });

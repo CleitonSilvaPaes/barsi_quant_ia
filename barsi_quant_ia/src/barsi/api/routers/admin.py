@@ -405,3 +405,17 @@ async def health():
         "ml": ml_info
     }
 
+@router.get("/api/saude-caixa")
+async def saude_caixa(request: Request):
+    """Painel de saude da caixa para a tela (autenticado).
+
+    Diferente do /health publico de sondagem, expoe disco, memoria,
+    schema, ultima varredura e idade dos dados so para quem esta
+    logado, sem caminho, host nem segredo na resposta.
+    """
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autenticado")
+    from barsi.services.saude_caixa import coletar_saude_caixa
+    return coletar_saude_caixa(settings.sqlite_db_path, START_TIME)
+

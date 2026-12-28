@@ -50,6 +50,15 @@ class MonitoramentoService:
                           "mensagem": alerta.mensagem})
             logger.info("alerta_carteira", ticker=alerta.ticker, tipo=alerta.tipo)
         feedback = self._registrar_feedback_dss(hoje)
+        # Carimbo de sucesso para o card de saude da caixa; registro
+        # nunca derruba a varredura que ja concluiu.
+        try:
+            from barsi.services.saude_caixa import registrar_scan_alertas
+            registrar_scan_alertas(self.repo.db_path,
+                                   alertas_ativos=len(alertas),
+                                   novos=len(novos))
+        except Exception as exc:
+            logger.warning("scan_alertas_registro_erro", error=str(exc))
         return {"alertas_ativos": len(alertas), "novos": novos,
                 "data": hoje.isoformat(), "dss_feedback": feedback}
 
