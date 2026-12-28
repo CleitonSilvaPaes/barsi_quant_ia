@@ -39,6 +39,11 @@ def _dy(preco: float, div_proj: float) -> float:
     return round(div_proj / preco * 100, 2) if preco else 0.0
 
 
+def _plano_meta(repo: BudgetRepository) -> Dict[str, Any]:
+    from barsi.services.plano_meta import montar_plano
+    return montar_plano(repo)
+
+
 def montar_snapshot(repo: BudgetRepository, orcamento: float = None,
                     dy_minimo: float = DY_MINIMO_PADRAO) -> Dict[str, Any]:
     """Snapshot completo para a replica: um JSON so, sem credencial nem
@@ -166,6 +171,10 @@ def montar_snapshot(repo: BudgetRepository, orcamento: float = None,
         "proventos_anunciados": anunciados,
         "alertas_ativos": alertas,
         "alocacao_sugerida": alocacao,
+        # Plano ligado ao caixa e a meta (roadmap 3.3) com as
+        # premissas padrao declaradas; a tela recalcula com premissas
+        # editadas pelo endpoint quando o primario responde.
+        "plano_meta": _plano_meta(repo),
     }
 
 

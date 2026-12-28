@@ -50,6 +50,20 @@
   <div id="alocacao-ia" style="font-size: 0.9rem; color: var(--text-muted);">Calculando com a carteira atual...</div>
 </div>
 
+<div class="card">
+  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">🏁 Aporte do mês, caixa e trajetória até a meta</h3>
+  <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 0.75rem;">Liga a sugestão acima ao caixa confirmado e ao plano: se o aporte deste mês fecha a trajetória no prazo ou precisa de reforço. Simulação declarada, sem ordem e sem promessa.</p>
+  <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; margin-bottom: 0.75rem;">
+    <label style="font-size: 0.78rem; color: var(--text-muted);">Meta (R$)<br><input type="number" id="pm-meta" value="100000" min="1" step="1000" style="width: 120px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
+    <label style="font-size: 0.78rem; color: var(--text-muted);">Rentabilidade premissa (% a.a.)<br><input type="number" id="pm-rentabilidade" value="10" min="-50" max="100" step="0.5" style="width: 110px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
+    <label style="font-size: 0.78rem; color: var(--text-muted);">Aporte cresce (% a.a.)<br><input type="number" id="pm-crescimento" value="5.38" min="0" max="50" step="0.01" style="width: 110px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
+    <label style="font-size: 0.78rem; color: var(--text-muted);">Reforço de dezembro (R$)<br><input type="number" id="pm-reforco" value="6167" min="0" step="100" style="width: 130px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
+    <label style="font-size: 0.78rem; color: var(--text-muted);">Prazo (meses)<br><input type="number" id="pm-prazo" value="48" min="1" max="600" step="1" style="width: 90px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
+    <button class="btn btn-outline" onclick="carregarPlanoMeta()">Recalcular trajetória</button>
+  </div>
+  <div id="plano-meta" style="font-size: 0.9rem; color: var(--text-muted);">Calculando com caixa e aporte configurados...</div>
+</div>
+
 <div class="card" style="padding:0; overflow:hidden;">
   <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
     <h3 style="font-size: 1rem; color: #fff;">📋 Distribuição Sugerida de Ordens Fracionárias</h3>
@@ -112,6 +126,75 @@
   const _setSliderOriginal = setSlider;
   setSlider = function (val) { _setSliderOriginal(val); carregarAlocacao(); };
   carregarAlocacao();
+
+  function _pmLinha(rotulo, valor) {
+    return `<div style="display:flex; justify-content:space-between; gap:1rem; padding:0.35rem 0; border-bottom:1px solid var(--border);"><span>${rotulo}</span><span style="text-align:right;">${valor}</span></div>`;
+  }
+  function _pmChegada(c) {
+    return c ? `<strong>${esc(c.ano_mes)}</strong> (em ${c.meses} meses)` : "fora do horizonte simulado";
+  }
+  function renderPlanoMeta(d, origem) {
+    const el = document.getElementById("plano-meta");
+    const sug = d.sugestao || {};
+    let html = "";
+    if (origem) html += `<div style="color:var(--amber); font-size:0.8rem; padding-bottom:0.5rem;">${esc(origem)}</div>`;
+    html += _pmLinha("Bolsa hoje", `<strong>${formatBRL(d.bolsa)}</strong>`);
+    if (d.caixa === null || d.caixa === undefined) {
+      html += _pmLinha("Caixa confirmado", `<strong style="color:var(--amber);">sem registro</strong>`);
+      html += `<div style="padding-top:0.6rem; color:var(--amber);">${esc(d.motivo || "Sem caixa confirmado, a trajetória não é calculada.")}</div>`;
+    } else {
+      html += _pmLinha("Caixa confirmado", `<strong>${formatBRL(d.caixa)}</strong> <span style="color:var(--text-muted); font-size:0.8rem;">(${esc(d.caixa_origem || "")}${d.caixa_data_base ? ", base " + esc(d.caixa_data_base) : ""})</span>`);
+      html += _pmLinha("Patrimônio solo (bolsa + caixa)", `<strong>${formatBRL(d.patrimonio_total)}</strong> de ${formatBRL(d.premissas.meta)}`);
+    }
+    const programado = d.aporte_programado
+      ? ` · programado ${formatBRL(d.aporte_programado.valor)} a partir de ${esc(d.aporte_programado.vigencia_inicio)}` : "";
+    html += _pmLinha("Aporte configurado do mês", `<strong>${formatBRL(d.aporte_mensal)}</strong><span style="color:var(--text-muted); font-size:0.8rem;">${programado}</span>`);
+    html += _pmLinha("Sugestão do motor (piso DY " + (d.premissas.dy_minimo_pct || 9) + "%)",
+      `aloca <strong>${formatBRL(sug.total_alocado || 0)}</strong> · sobra em caixa <strong>${formatBRL(sug.caixa_restante || 0)}</strong>`);
+    if (d.caixa !== null && d.caixa !== undefined) {
+      html += _pmLinha("Depois do aporte (simulado)",
+        `bolsa <strong>${formatBRL(d.bolsa_apos_aporte)}</strong> · caixa <strong>${formatBRL(d.caixa_apos_aporte)}</strong> · total <strong>${formatBRL(d.patrimonio_apos_aporte)}</strong>`);
+      const t = d.trajetoria;
+      html += _pmLinha("Chegada à meta com o aporte do mês", _pmChegada(t.chegada_com_aporte));
+      html += _pmLinha("Chegada à meta sem o aporte do mês", _pmChegada(t.chegada_sem_aporte));
+      html += _pmLinha(`Patrimônio em ${d.premissas.prazo_meses} meses`,
+        `com <strong>${formatBRL(t.patrimonio_no_prazo_com_aporte)}</strong> · sem <strong>${formatBRL(t.patrimonio_no_prazo_sem_aporte)}</strong>`);
+      html += t.fecha_no_prazo
+        ? `<div style="padding-top:0.6rem; color:var(--green);"><strong>O aporte fecha a trajetória no prazo</strong> pelas premissas declaradas, sem reforço extra.</div>`
+        : `<div style="padding-top:0.6rem; color:var(--amber);"><strong>Precisa de reforço:</strong> +${formatBRL(t.aporte_extra_mensal_necessario)}/mês, ou ${formatBRL(t.reforco_unico_hoje_necessario)} único hoje, para fechar a meta em ${d.premissas.prazo_meses} meses pelas premissas declaradas.</div>`;
+      html += `<div style="padding-top:0.4rem; color:var(--text-muted); font-size:0.8rem;">Marcos (com / sem o aporte do mês): ` +
+        t.serie.map(s => `${s.meses}m ${formatBRL(s.com_aporte)} / ${formatBRL(s.sem_aporte)}`).join(" · ") + `</div>`;
+    }
+    html += `<div style="padding-top:0.5rem; color:var(--text-muted); font-size:0.8rem;">Premissas: meta ${formatBRL(d.premissas.meta)} · rentabilidade ${d.premissas.rentabilidade_anual_pct}% a.a. (premissa, não promessa) · aporte cresce ${d.premissas.crescimento_aporte_anual_pct}% a.a. · reforço de dezembro ${formatBRL(d.premissas.reforco_dezembro)} · prazo ${d.premissas.prazo_meses} meses. ${esc(d.premissas.declaracao)} ${esc(d.aviso)}</div>`;
+    el.innerHTML = html;
+  }
+  async function carregarPlanoMeta() {
+    const el = document.getElementById("plano-meta");
+    const qs = new URLSearchParams({
+      meta: document.getElementById("pm-meta").value,
+      rentabilidade_anual_pct: document.getElementById("pm-rentabilidade").value,
+      crescimento_aporte_pct: document.getElementById("pm-crescimento").value,
+      reforco_dezembro: document.getElementById("pm-reforco").value,
+      prazo_meses: document.getElementById("pm-prazo").value
+    });
+    try {
+      const res = await fetch("/api/plano-meta?" + qs.toString());
+      if (!res.ok) throw new Error("endpoint respondeu " + res.status);
+      renderPlanoMeta(await res.json(), null);
+    } catch (e) {
+      // Servidor local antigo pode nao ter o endpoint: usa o plano do
+      // snapshot do primario, com as premissas padrao, e declara.
+      try {
+        const snap = await (await fetch("/api/sync/snapshot")).json();
+        if (snap.plano_meta) {
+          renderPlanoMeta(snap.plano_meta, "Primário indisponível para recalcular: mostrando o plano do snapshot, com premissas padrão.");
+          return;
+        }
+      } catch (_) {}
+      el.innerText = "Trajetória indisponível no momento: " + e.message;
+    }
+  }
+  carregarPlanoMeta();
 
   async function carregarSimulador() {
     const tbody = document.getElementById("tbl-simulador-body");

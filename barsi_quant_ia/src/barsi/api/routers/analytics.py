@@ -172,6 +172,50 @@ async def get_alocacao(request: Request, orcamento: float = None, dy_minimo: flo
     resultado["orcamento"] = float(orcamento)
     return JSONResponse(content=resultado)
 
+@router.get("/api/plano-meta")
+async def get_plano_meta(request: Request, meta: float = None,
+                         rentabilidade_anual_pct: float = None,
+                         crescimento_aporte_pct: float = None,
+                         reforco_dezembro: float = None,
+                         prazo_meses: int = None):
+    """Aporte do mes ligado ao caixa canonico e a meta (roadmap 3.3).
+
+    Trajetoria com e sem o aporte sugerido, premissas editaveis
+    declaradas, simulacao sem ordem e sem promessa. Sem caixa
+    confirmado, declara a ausencia em vez de estimar patrimonio.
+    """
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autorizado")
+    from barsi.services import plano_meta as pm
+    valores = {
+        "meta": pm.META_PADRAO if meta is None else meta,
+        "rentabilidade_anual_pct": (
+            pm.RENTABILIDADE_PADRAO_PCT if rentabilidade_anual_pct is None
+            else rentabilidade_anual_pct),
+        "crescimento_aporte_pct": (
+            pm.CRESCIMENTO_APORTE_PADRAO_PCT
+            if crescimento_aporte_pct is None else crescimento_aporte_pct),
+        "reforco_dezembro": (
+            pm.REFORCO_DEZEMBRO_PADRAO if reforco_dezembro is None
+            else reforco_dezembro),
+        "prazo_meses": (
+            pm.PRAZO_PADRAO_MESES if prazo_meses is None else prazo_meses),
+    }
+    limites = (
+        (0 < valores["meta"] <= 100_000_000)
+        and (-50 <= valores["rentabilidade_anual_pct"] <= 100)
+        and (0 <= valores["crescimento_aporte_pct"] <= 50)
+        and (0 <= valores["reforco_dezembro"] <= 1_000_000)
+        and (1 <= valores["prazo_meses"] <= pm.HORIZONTE_MESES))
+    if not limites:
+        raise HTTPException(status_code=422,
+                            detail="Premissas fora dos limites declarados.")
+    repo = BudgetRepository(settings.sqlite_db_path,
+                            user_id=user.get("uid", user.get("id", 1)))
+    return JSONResponse(content=pm.montar_plano(repo, **valores))
+
+
 @router.post("/api/alertas/scan")
 async def scan_alertas(request: Request):
     """Varredura de alertas de tese/preco-teto da carteira."""
