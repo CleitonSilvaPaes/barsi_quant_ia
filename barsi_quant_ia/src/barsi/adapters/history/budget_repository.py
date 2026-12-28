@@ -1827,19 +1827,49 @@ class BudgetRepository:
         return conferidas
 
     def feedback_dss(self, limite: int = 50) -> Dict[str, Any]:
-        """Metricas + previsoes recentes para a pagina Quant."""
-        from barsi.domain.dss_feedback import metricas_feedback
+        """Metricas da tabela inteira (SQL) + pagina de recentes.
+
+        As metricas agregam TODAS as previsoes do usuario no banco;
+        ``limite`` corta so a lista exibida, nunca a contagem nem a
+        acuracia fora da amostra contra o baseline trivial.
+        """
+        from barsi.domain.dss_feedback import JANELA_DIAS, LIMIAR_SUSTENTACAO
+        from barsi.domain.dss_veto import VETO_THRESHOLD
+        limite = max(1, min(int(limite), 200))
         with self._conn() as c:
-            todas = [dict(r) for r in c.execute(
+            agg = c.execute(
+                "SELECT COUNT(*) AS total,"
+                " COALESCE(SUM(desfecho IS NOT NULL), 0) AS conferidas,"
+                " COALESCE(SUM(desfecho = 'sustentou'), 0) AS sustentou,"
+                " COALESCE(SUM(desfecho = 'cortou'), 0) AS cortou,"
+                " COALESCE(SUM(desfecho IS NOT NULL AND"
+                "   ((score >= ? AND desfecho = 'sustentou') OR"
+                "    (score < ? AND desfecho = 'cortou'))), 0) AS acertos"
+                " FROM dss_previsoes WHERE user_id=?",
+                (VETO_THRESHOLD, VETO_THRESHOLD, self.user_id)).fetchone()
+            previsoes = [dict(r) for r in c.execute(
                 "SELECT data, ticker, score, decisao, modelo_versao,"
                 " base_12m_por_cota, desfecho, conferido_em"
                 " FROM dss_previsoes WHERE user_id=?"
-                " ORDER BY data DESC, ticker",
-                (self.user_id,)).fetchall()]
-        return {
-            "metricas": metricas_feedback(todas),
-            "previsoes": todas[:limite],
+                " ORDER BY data DESC, ticker LIMIT ?",
+                (self.user_id, limite)).fetchall()]
+        total = int(agg["total"] or 0)
+        conferidas = int(agg["conferidas"] or 0)
+        sustentou = int(agg["sustentou"] or 0)
+        metricas: Dict[str, Any] = {
+            "total": total,
+            "conferidas": conferidas,
+            "aguardando": total - conferidas,
+            "acerto_dss": (round(int(agg["acertos"] or 0) / conferidas, 4)
+                           if conferidas else None),
+            "acerto_baseline": (round(sustentou / conferidas, 4)
+                                if conferidas else None),
+            "sustentou": sustentou,
+            "cortou": int(agg["cortou"] or 0),
+            "janela_dias": JANELA_DIAS,
+            "limiar_sustentacao": LIMIAR_SUSTENTACAO,
         }
+        return {"metricas": metricas, "previsoes": previsoes}
 
     # ------------------------------------------------------------------ #
     # Orçamento & Transações Conciliadas (Onda 2)

@@ -185,35 +185,76 @@ public sealed class BarsiTools(string dbPath, int userId = 1)
 
     public JsonObject ResumoDssFeedback(int limite = 50)
     {
+        // Metricas agregadas em SQL sobre a tabela INTEIRA do usuario;
+        // o limite corta so a pagina de previsoes exibida, nunca a
+        // contagem nem a acuracia. Previsao binaria do DSS: score >=
+        // 0,40 (limiar do veto) preve "sustentou", abaixo preve
+        // "cortou". Baseline trivial: prever sempre "sustentou", sobre
+        // as MESMAS previsoes conferidas.
         limite = Math.Clamp(limite, 1, 200);
         using var conn = Abrir();
-        var itens = TabelaExiste(conn, "dss_previsoes")
-            ? Ler(conn,
-                "SELECT data, ticker, score, decisao, modelo_versao, desfecho " +
-                "FROM dss_previsoes ORDER BY data DESC, id DESC LIMIT $limite",
-                ("$limite", limite))
-            : new JsonArray();
-
-        var conferidas = 0;
-        var sustentou = 0;
-        var cortou = 0;
-        foreach (var node in itens)
+        if (!TabelaExiste(conn, "dss_previsoes"))
         {
-            var desf = node?["desfecho"]?.GetValue<string?>();
-            if (string.IsNullOrEmpty(desf)) continue;
-            conferidas++;
-            if (desf == "sustentou") sustentou++;
-            else if (desf == "cortou") cortou++;
+            return new JsonObject
+            {
+                ["previsoes"] = new JsonArray(),
+                ["total"] = 0,
+                ["conferidas"] = 0,
+                ["aguardando"] = 0,
+                ["sustentou"] = 0,
+                ["cortou"] = 0,
+                ["acerto_dss"] = null,
+                ["acerto_baseline"] = null,
+            };
+        }
+
+        var filtro = ColunaExiste(conn, "dss_previsoes", "user_id")
+            ? " WHERE user_id = $u"
+            : "";
+        var itens = Ler(conn,
+            "SELECT data, ticker, score, decisao, modelo_versao, desfecho " +
+            "FROM dss_previsoes" + filtro +
+            " ORDER BY data DESC, id DESC LIMIT $limite",
+            ("$limite", limite), ("$u", userId));
+
+        long total = 0, conferidas = 0, sustentou = 0, cortou = 0, acertos = 0;
+        using (var cmd = conn.CreateCommand())
+        {
+            cmd.CommandText =
+                "SELECT COUNT(*)," +
+                " COALESCE(SUM(desfecho IS NOT NULL), 0)," +
+                " COALESCE(SUM(desfecho = 'sustentou'), 0)," +
+                " COALESCE(SUM(desfecho = 'cortou'), 0)," +
+                " COALESCE(SUM(desfecho IS NOT NULL AND" +
+                "   ((score >= 0.40 AND desfecho = 'sustentou') OR" +
+                "    (score < 0.40 AND desfecho = 'cortou'))), 0)" +
+                " FROM dss_previsoes" + filtro;
+            cmd.Parameters.AddWithValue("$u", userId);
+            using var r = cmd.ExecuteReader();
+            if (r.Read())
+            {
+                total = r.GetInt64(0);
+                conferidas = r.GetInt64(1);
+                sustentou = r.GetInt64(2);
+                cortou = r.GetInt64(3);
+                acertos = r.GetInt64(4);
+            }
         }
 
         return new JsonObject
         {
             ["previsoes"] = itens,
-            ["total"] = itens.Count,
-            ["conferidas"] = conferidas,
-            ["aguardando"] = itens.Count - conferidas,
-            ["sustentou"] = sustentou,
-            ["cortou"] = cortou,
+            ["total"] = (int)total,
+            ["conferidas"] = (int)conferidas,
+            ["aguardando"] = (int)(total - conferidas),
+            ["sustentou"] = (int)sustentou,
+            ["cortou"] = (int)cortou,
+            ["acerto_dss"] = conferidas > 0
+                ? JsonValue.Create(Math.Round((double)acertos / conferidas, 4))
+                : null,
+            ["acerto_baseline"] = conferidas > 0
+                ? JsonValue.Create(Math.Round((double)sustentou / conferidas, 4))
+                : null,
         };
     }
 

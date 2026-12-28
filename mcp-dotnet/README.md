@@ -19,6 +19,9 @@ uma borda nova e isolada, sem tocar no núcleo.
 | `proventos_recebidos` | Proventos já recebidos, do mais recente para o mais antigo. |
 | `alertas_ativos` | Alertas de tese/preço-teto ativos. |
 | `sugestao_alocacao` | Sugestão explicável de alocação do aporte: piso de DY (padrão 9%), margem não negativa, veto DSS, teto de 40% por ativo e 50% por setor, alvo proporcional ao score, cotas inteiras, sobra em caixa e motivo por sugestão. Sem orçamento informado, usa o aporte mensal configurado. **Não é ordem.** |
+| `caixa_e_aportes` | Caixa canônico (âncora manual do usuário mais movimentos RDB do OFX posteriores, sem vazar outro usuário; sem âncora, caixa nulo declarado, nunca estimado), aporte mensal vigente, patrimônio em bolsa e total bolsa + caixa. |
+| `resumo_dss_feedback` | Previsões do DSS registradas contra o desfecho real: métricas agregadas em SQL sobre a tabela inteira do usuário (total, conferidas, aguardando, sustentou, cortou) e acurácia fora da amostra ao lado do baseline trivial de prever sempre "sustentou", sobre as mesmas conferidas. O `limite` corta só a página de previsões exibida, nunca a contagem. Sem conferidas, acurácias nulas declaradas. |
+| `radar_fiis` | FIIs da carteira (setor FII ou ticker terminado em 11) com preço, dividendo projetado, DY calculado, margem de segurança e quantidade, ordenados pela margem. |
 
 Todas aceitam `limite` (1–200) quando listam itens. Tabela ausente ou
 vazia retorna lista vazia honesta, nunca dado inventado.
@@ -35,7 +38,7 @@ cliente MCP ──stdio JSON-RPC──> BarsiMcp (.NET)
 - `BarsiMcp/Program.cs` — protocolo MCP por stdio (`initialize`,
   `ping`, `tools/list`, `tools/call`), sem framework web: o servidor só
   existe enquanto o cliente o mantém aberto, local, sem porta aberta.
-- `BarsiMcp/BarsiTools.cs` — as quatro consultas e a porta fiel das
+- `BarsiMcp/BarsiTools.cs` — as sete consultas e a porta fiel das
   regras de `domain/allocation.py` (mesmos limiares e tetos).
 - `BarsiMcp.Tests/` — testes com banco temporário e dados fictícios
   anonimizados; nunca toca o banco canônico.
@@ -54,7 +57,7 @@ dotnet build BarsiMcp
 dotnet run --project BarsiMcp.Tests
 ```
 
-Saída esperada dos testes: 9 verificações `ok` e
+Saída esperada dos testes: 14 verificações `ok` e
 `TODOS OS TESTES PASSARAM`.
 
 ## Como conectar um cliente MCP
@@ -95,6 +98,29 @@ Com um banco de demonstração contendo um anúncio fictício
   {"ticker":"EXEMPLO3","tipo":"jcp","valor_por_acao":0.1,
    "data_com":"2027-01-15","data_pagamento":"2027-02-01","fonte":"oficial"}],
   "total":1},"isError":false}}
+```
+
+Exemplos anonimizados das ferramentas mais novas (trechos de
+`structuredContent`, banco de demonstração fictício):
+
+```jsonc
+// caixa_e_aportes: ancora de 1200 + aplicacao RDB posterior de 300
+{"saldo_caixa_rdb":1500.0,"data_caixa":"2026-12-26","fonte_caixa":"manual",
+ "movimentos_apos_base":1,"ajuste_apos_base":300.0,
+ "aporte_mensal_vigente":750.0,"patrimonio_bolsa":2000.0,
+ "total_bolsa_mais_caixa":3500.0}
+
+// resumo_dss_feedback com limite 1: pagina de 1, metricas da tabela
+// inteira (3 total, 2 conferidas); DSS acerta as 2, baseline 1 de 2
+{"previsoes":[{"data":"2026-12-27","ticker":"EXEMPLO3","score":0.85,
+  "decisao":"livre","modelo_versao":"teste","desfecho":null}],
+ "total":3,"conferidas":2,"aguardando":1,"sustentou":1,"cortou":1,
+ "acerto_dss":1.0,"acerto_baseline":0.5}
+
+// radar_fiis: DY calculado do dividendo projetado sobre o preco
+{"fiis":[{"ticker":"EXEMPLO11","setor":"fiis","preco_atual":10.0,
+  "div_proj":0.96,"margem_seguranca":5.0,"qtd_antes":100,"dy_pct":9.6}],
+ "total":1}
 ```
 
 Roteiro de apresentação (5 minutos):

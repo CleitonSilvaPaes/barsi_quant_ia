@@ -47,6 +47,8 @@ try
             INSERT INTO transacoes VALUES (2,2,'2026-12-27','DEBIT',-5000.0,'Reserva / RDB');
             INSERT INTO dss_previsoes VALUES (1,1,'2026-12-26','EXEMPLO11',0.90,'livre','teste','sustentou');
             INSERT INTO dss_previsoes VALUES (2,1,'2026-12-27','EXEMPLO3',0.85,'livre','teste',NULL);
+            INSERT INTO dss_previsoes VALUES (3,1,'2026-12-25','EXEMPLO4',0.20,'veto','teste','cortou');
+            INSERT INTO dss_previsoes VALUES (4,2,'2026-12-27','EXEMPLO5',0.10,'veto','teste','sustentou');
             """;
         cmd.ExecuteNonQuery();
     }
@@ -83,9 +85,18 @@ try
     Checar(caixa["total_bolsa_mais_caixa"]!.GetValue<double>() == 3500.0,
         "caixa_e_aportes soma bolsa (2000) + caixa canonico (1500)");
 
-    var feedback = tools.ResumoDssFeedback();
-    Checar(feedback["total"]!.GetValue<int>() == 2 && feedback["conferidas"]!.GetValue<int>() == 1,
-        "resumo_dss_feedback conta conferidas e aguardando");
+    // Pagina de 1, metricas da tabela inteira do usuario (sem vazar
+    // o outro usuario): 3 total, 2 conferidas, DSS acerta as 2,
+    // baseline trivial acerta 1 de 2.
+    var feedback = tools.ResumoDssFeedback(1);
+    Checar(feedback["previsoes"]!.AsArray().Count == 1
+        && feedback["total"]!.GetValue<int>() == 3
+        && feedback["conferidas"]!.GetValue<int>() == 2
+        && feedback["aguardando"]!.GetValue<int>() == 1,
+        "resumo_dss_feedback conta a tabela inteira, nao so a pagina");
+    Checar(feedback["acerto_dss"]!.GetValue<double>() == 1.0
+        && feedback["acerto_baseline"]!.GetValue<double>() == 0.5,
+        "resumo_dss_feedback traz acuracia contra baseline trivial");
 
     var fiis = tools.RadarFiis();
     Checar(fiis["total"]!.GetValue<int>() == 1 && fiis["fiis"]![0]!["ticker"]!.GetValue<string>() == "EXEMPLO11",

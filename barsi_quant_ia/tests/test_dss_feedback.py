@@ -109,3 +109,33 @@ def test_endpoint_feedback_autenticado():
     assert dados["metricas"]["total"] >= 1
     assert dados["metricas"]["aguardando"] >= 1
     assert any(p["ticker"] == "PETR4" for p in dados["previsoes"])
+
+
+def test_feedback_metricas_contam_tabela_inteira_nao_so_a_pagina():
+    repo = _repo()
+    # 3 conferidas (2 sustentou, 1 cortou previsto pelo veto) e
+    # 2 aguardando; pagina de 2 nao pode encolher as metricas.
+    casos = [
+        ("2026-01-05", "EXEMPLO3", 0.90, "livre", "sustentou"),
+        ("2026-01-06", "EXEMPLO4", 0.80, "livre", "sustentou"),
+        ("2026-01-07", "EXEMPLO5", 0.20, "veto", "cortou"),
+        ("2026-01-08", "EXEMPLO6", 0.70, "livre", None),
+        ("2026-01-09", "EXEMPLO7", 0.65, "livre", None),
+    ]
+    conn = sqlite3.connect(settings.sqlite_db_path)
+    for data, ticker, score, decisao, desfecho in casos:
+        conn.execute(
+            "INSERT INTO dss_previsoes (user_id, data, ticker, score,"
+            " decisao, modelo_versao, features_json, base_12m_por_cota,"
+            " desfecho) VALUES (1,?,?,?,?,?,'{}',1.0,?)",
+            (data, ticker, score, decisao, "teste", desfecho))
+    conn.commit()
+    conn.close()
+    fb = repo.feedback_dss(limite=2)
+    assert len(fb["previsoes"]) == 2
+    m = fb["metricas"]
+    assert m["total"] == 5
+    assert m["conferidas"] == 3
+    assert m["aguardando"] == m["total"] - m["conferidas"]
+    assert m["acerto_dss"] == 1.0
+    assert m["acerto_baseline"] == round(2 / 3, 4)
