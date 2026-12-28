@@ -44,9 +44,14 @@ Stored — padrao do AGP para carregar direto do arquivo):
 
 1. **Compressao das libs nativas** (`useLegacyPackaging = true` no
    `build.gradle.kts`): as mesmas .so em deflate somam 4,84 MB em
-   vez de 14,17 MB — economia medida de 9,33 MB, 31% do APK
-   (29,7 MB -> ~20,4 MB esperado; o numero final e o da release
-   gerada pelo CI). Custo declarado: o Android extrai as libs na
+   vez de 14,17 MB — economia estimada de 9,33 MB. Resultado real
+   na release `apk-202612282104-a3ea3f3`, baixada e medida:
+   19.236.308 bytes (19,2 MB), -10.465.312 bytes (-35,2%) contra
+   os 29.701.620 anteriores; libs nativas 14,17 -> 4,83 MB no APK
+   (metodo Deflate, `extractNativeLibs=true` no manifesto) e o
+   .so Rust 572.904 -> 397.720 bytes crus com o strip. Mesmo
+   certificado de release do APK anterior, versionCode maior:
+   atualiza por cima. Custo declarado: o Android extrai as libs na
    instalacao, entao o app instalado ocupa ~9 MB a mais de disco no
    aparelho e a instalacao extrai uma vez. Partida nao muda depois
    de instalado. E opcao padrao do AGP, nao contorno.
