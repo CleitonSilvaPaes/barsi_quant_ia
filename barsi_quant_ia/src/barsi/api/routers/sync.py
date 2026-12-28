@@ -8,11 +8,12 @@ import json
 from datetime import date
 
 from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
 from barsi.adapters.history.budget_repository import BudgetRepository
 from barsi.api.common import get_current_user
 from barsi.config import settings
+from barsi.services.replica_sqlite import gerar_replica, meta_replica
 from barsi.services.sync_offline import (
     DY_MINIMO_PADRAO,
     MAX_EVENTOS_LOTE,
@@ -49,6 +50,35 @@ async def get_snapshot(request: Request,
         repo,
         orcamento=float(orcamento) if orcamento is not None else None,
         dy_minimo=float(dy_minimo)))
+
+
+@router.get("/api/sync/replica/meta")
+async def get_replica_meta(request: Request):
+    """Versao atual da replica, sem gerar copia: o app so baixa
+    quando a versao muda. Sem login, 401."""
+    _repo(request)
+    return JSONResponse(content=meta_replica(settings.sqlite_db_path))
+
+
+@router.get("/api/sync/replica")
+async def get_replica(request: Request):
+    """Copia consistente do banco canonico (gzip) para o celular.
+
+    Backup online sanitizado (sem segredo de autenticacao), com
+    versao, gerado_em e sha256 nos cabecalhos para o app conferir
+    antes de trocar a copia guardada. Sem login, 401.
+    """
+    _repo(request)
+    comprimido, meta = gerar_replica(settings.sqlite_db_path)
+    return Response(
+        content=comprimido,
+        media_type="application/gzip",
+        headers={
+            "X-Replica-Versao": meta["versao"],
+            "X-Replica-Gerado-Em": meta["gerado_em"],
+            "X-Replica-Sha256": meta["sha256"],
+            "X-Replica-Tamanho-Db": str(meta["tamanho_db_bytes"]),
+        })
 
 
 @router.post("/api/sync/eventos")

@@ -105,14 +105,20 @@ def montar_snapshot(repo: BudgetRepository, orcamento: float = None,
               else "primario")
     gerado_em = datetime.now(timezone.utc).isoformat()
     if origem == "servidor_local":
-        try:
-            with sqlite3.connect(repo.db_path) as conn:
-                row = conn.execute(
-                    "SELECT gerado_em FROM mobile_snapshot_meta"
-                    " WHERE id=1").fetchone()
-            gerado_em = row[0] if row and row[0] else None
-        except sqlite3.Error:
-            gerado_em = None
+        # Replica SQLite guardada: gerado_em e o da copia baixada do
+        # primario, nunca "agora" sobre banco local vazio.
+        gerado_em = None
+        for tabela in ("replica_meta", "mobile_snapshot_meta"):
+            try:
+                with sqlite3.connect(repo.db_path) as conn:
+                    row = conn.execute(
+                        f"SELECT gerado_em FROM {tabela} WHERE id=1"
+                    ).fetchone()
+                if row and row[0]:
+                    gerado_em = row[0]
+                    break
+            except sqlite3.Error:
+                continue
     patrimonio_total = (round(patrimonio_bolsa + caixa["caixa"], 2)
                         if caixa["caixa"] is not None else None)
     return {

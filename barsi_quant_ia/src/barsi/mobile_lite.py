@@ -206,16 +206,53 @@ def materializar_snapshot(db_path, snapshot, user_id=1):
 
 
 def _garantir_usuario_local(db_path):
-    """Usuario local do aparelho; senha aleatoria nunca sai daqui."""
+    """Usuario da sessao local do aparelho.
+
+    Com replica guardada, a sessao e do usuario do primario que veio
+    na copia (mesmo id das posicoes; a copia nao traz senha nem TOTP,
+    e quem autentica aqui e o token do aparelho). Sem replica ainda,
+    cria o usuario local com senha aleatoria que nunca sai daqui.
+    """
     from barsi.adapters.history.user_repository import UserRepository
 
     repo = UserRepository(db_path)
-    existente = repo.get_by_username("local") if hasattr(
-        repo, "get_by_username") else None
-    if not existente:
-        repo.create_user("local", secrets.token_urlsafe(32), role="admin")
-        existente = repo.get_by_username("local")
-    return existente
+    try:
+        with sqlite3.connect(db_path) as conn:
+            conn.row_factory = sqlite3.Row
+            row = conn.execute(
+                "SELECT * FROM usuarios ORDER BY"
+                " CASE WHEN role='admin' THEN 0 ELSE 1 END, id"
+                " LIMIT 1").fetchone()
+            if row:
+                return dict(row)
+    except sqlite3.Error:
+        pass
+    repo.create_user("local", secrets.token_urlsafe(32), role="admin")
+    return repo.get_by_username("local")
+
+
+def caminho_fila(db_path):
+    """Fila de eventos em arquivo proprio, ao lado da replica.
+
+    A replica e substituida a cada sincronizacao; a fila pendente
+    nao pode morar dentro dela, ou lancamento offline sumiria na
+    troca da copia antes de subir ao primario.
+    """
+    return os.path.join(
+        os.path.dirname(os.path.abspath(db_path)), "barsi_fila.db")
+
+
+def _migrar_fila_legada(db_path):
+    """Copia a fila que morava no banco local antigo, se houver."""
+    fila = caminho_fila(db_path)
+    if os.path.abspath(fila) == os.path.abspath(db_path):
+        return
+    try:
+        pendentes = listar_fila_pendente(db_path)
+    except sqlite3.Error:
+        return
+    if pendentes:
+        registrar_fila_pendente(fila, pendentes)
 
 
 def criar_app_local(db_path, token_local):
@@ -235,13 +272,16 @@ def criar_app_local(db_path, token_local):
     from barsi.config import settings
     from barsi.infra.security import create_session_token
 
-    usuario = _garantir_usuario_local(db_path)
+    estado = {"usuario": _garantir_usuario_local(db_path),
+              "db_path": db_path}
+    _migrar_fila_legada(db_path)
 
     @app.get("/__mobile_auth")
     def mobile_auth(request: Request):
         token = request.query_params.get("token") or ""
         if not hmac.compare_digest(token, token_local):
             return JSONResponse({"erro": "token local invalido"}, status_code=403)
+        usuario = estado["usuario"]
         sessao = create_session_token(
             int(usuario["id"]), usuario["username"], usuario["role"],
             settings.secret_key,
@@ -255,17 +295,54 @@ def criar_app_local(db_path, token_local):
     @app.get("/api/mobile/origem")
     def mobile_origem():
         gerado_em = None
+        versao = None
+        for tabela in ("replica_meta", "mobile_snapshot_meta"):
+            try:
+                with sqlite3.connect(db_path) as conn:
+                    row = conn.execute(
+                        f"SELECT gerado_em FROM {tabela} WHERE id=1"
+                    ).fetchone()
+                    if row and row[0]:
+                        gerado_em = row[0]
+                        break
+            except sqlite3.Error:
+                continue
         try:
             with sqlite3.connect(db_path) as conn:
                 row = conn.execute(
-                    "SELECT gerado_em FROM mobile_snapshot_meta WHERE id=1"
+                    "SELECT versao FROM replica_meta WHERE id=1"
                 ).fetchone()
-                gerado_em = row[0] if row else None
+                versao = row[0] if row else None
         except sqlite3.Error:
             pass
         return {"origem": "servidor_local", "perfil": "lite",
                 "snapshot_gerado_em": gerado_em,
+                "replica_gerado_em": gerado_em,
+                "replica_versao": versao,
                 "fora_do_lite": list(MODULOS_FORA_DO_LITE)}
+
+    @app.post("/api/mobile/replica/recarregar")
+    async def mobile_replica_recarregar(request: Request):
+        """Aponta o servidor local para a replica recem-baixada.
+
+        O app troca o arquivo de forma atomica e chama aqui; as
+        proximas requisicoes leem a copia nova sem reiniciar o
+        processo. So o token do aparelho autoriza.
+        """
+        if not hmac.compare_digest(
+                request.headers.get("x-barsi-token-local") or "", token_local):
+            return JSONResponse({"erro": "token local invalido"},
+                                status_code=403)
+        dados = await request.json()
+        novo = str(dados.get("db_path") or "")
+        if not novo or not os.path.exists(novo):
+            return JSONResponse({"erro": "replica nao encontrada"},
+                                status_code=422)
+        estado["db_path"] = novo
+        estado["usuario"] = _garantir_usuario_local(novo)
+        os.environ["BARSI_SQLITE_DB_PATH"] = novo
+        settings.sqlite_db_path = novo
+        return {"ok": True, "usuario_id": int(estado["usuario"]["id"])}
 
     @app.get("/api/mobile/fila")
     def mobile_fila(request: Request):
@@ -273,7 +350,7 @@ def criar_app_local(db_path, token_local):
                 request.headers.get("x-barsi-token-local") or "", token_local):
             return JSONResponse({"erro": "token local invalido"},
                                 status_code=403)
-        return {"eventos": listar_fila_pendente(db_path)}
+        return {"eventos": listar_fila_pendente(caminho_fila(db_path))}
 
     @app.post("/api/mobile/fila/ack")
     async def mobile_fila_ack(request: Request):
@@ -283,13 +360,14 @@ def criar_app_local(db_path, token_local):
                                 status_code=403)
         dados = await request.json()
         return {"confirmados": confirmar_fila(
-            db_path, dados.get("uuids") or [])}
+            caminho_fila(db_path), dados.get("uuids") or [])}
 
     @app.middleware("http")
     async def _trava_token_local(request, call_next):
         caminho = request.url.path
         if caminho in ("/__mobile_auth", "/health", "/api/mobile/origem",
-                       "/api/mobile/fila", "/api/mobile/fila/ack"):
+                       "/api/mobile/fila", "/api/mobile/fila/ack",
+                       "/api/mobile/replica/recarregar"):
             return await call_next(request)
         cookie = request.cookies.get("barsi_session") or ""
         if not cookie:
@@ -315,7 +393,7 @@ def criar_app_local(db_path, token_local):
                 try:
                     eventos = (json.loads(corpo or b"{}")
                                .get("eventos") or [])
-                    registrar_fila_pendente(db_path, eventos)
+                    registrar_fila_pendente(caminho_fila(db_path), eventos)
                 except Exception:
                     pass
         resp = await call_next(request)

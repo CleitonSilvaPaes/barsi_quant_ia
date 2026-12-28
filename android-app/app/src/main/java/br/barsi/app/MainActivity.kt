@@ -28,7 +28,9 @@ import com.chaquo.python.android.AndroidPlatform
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.zip.GZIPInputStream
 import kotlin.concurrent.thread
 
 /**
@@ -539,42 +541,26 @@ class MainActivity : Activity() {
         return token
     }
 
+    /** Banco que o servidor local le: a replica guardada, se houver. */
+    private fun bancoLocal(): File {
+        val replica = File(filesDir, "replica.db")
+        return if (replica.exists() && replica.length() > 0) replica
+        else File(filesDir, "barsi_local.db")
+    }
+
     private fun subirServidorLocal(rota: String) {
         val token = tokenLocal()
-        val semSnapshot = !File(filesDir, "snapshot.json").exists()
-        if (semSnapshot) {
-            seloOrigem.text = "Servidor local (sem snapshot ainda)"
+        val semReplica = bancoLocal().name != "replica.db"
+        if (semReplica) {
+            seloOrigem.text = "Servidor local (sem replica ainda)"
             mostrarEstado(
-                "Subindo o servidor local...\n\nAinda nao ha snapshot " +
-                    "guardado: a interface abre vazia. Abra o app uma " +
+                "Subindo o servidor local...\n\nAinda nao ha replica " +
+                    "guardada: a interface abre vazia. Abra o app uma " +
                     "vez com a TV Box ligada para sincronizar seus dados.")
         } else {
+            val gerado = prefs.getString("replica_gerado_em", "") ?: ""
+            seloOrigem.text = "Servidor local (replica de $gerado)"
             mostrarEstado("Subindo o servidor local...")
-        }
-        // Aplica o snapshot guardado sempre, mesmo com o servidor
-        // local ja no ar de uma abertura anterior: snapshot novo
-        // baixado do primario nao pode esperar o processo morrer.
-        thread {
-            try {
-                if (!Python.isStarted()) {
-                    Python.start(AndroidPlatform(this))
-                }
-                val db = File(filesDir, "barsi_local.db").absolutePath
-                val snapshot = File(filesDir, "snapshot.json")
-                val lite = Python.getInstance().getModule("barsi.mobile_lite")
-                if (snapshot.exists()) {
-                    try {
-                        val r = lite.callAttr(
-                            "aplicar_snapshot_arquivo", db,
-                            snapshot.absolutePath)
-                        registrarLog("snapshot aplicado: $r")
-                    } catch (e: Exception) {
-                        registrarLog("snapshot nao aplicado: ${e.message}")
-                    }
-                }
-            } catch (e: Exception) {
-                registrarLog("snapshot nao aplicado: ${e.message}")
-            }
         }
         if (!servidorLocalNoAr) {
             servidorLocalNoAr = true
@@ -583,9 +569,9 @@ class MainActivity : Activity() {
                     if (!Python.isStarted()) {
                         Python.start(AndroidPlatform(this))
                     }
-                    val db = File(filesDir, "barsi_local.db").absolutePath
+                    val db = bancoLocal().absolutePath
                     val lite = Python.getInstance().getModule("barsi.mobile_lite")
-                    registrarLog("servidor local subindo")
+                    registrarLog("servidor local subindo sobre $db")
                     // Bloqueia a thread: uvicorn servindo em 127.0.0.1.
                     lite.callAttr("iniciar", db, token, PORTA_LOCAL)
                     registrarLog("servidor local encerrou")
@@ -709,52 +695,142 @@ class MainActivity : Activity() {
             } catch (_: Exception) {
                 // Servidor local nunca subiu: nada na fila.
             }
-            // 2) Snapshot novo para materializar offline depois.
-            val snap = URL("$servidor/api/sync/snapshot")
-                .openConnection() as HttpURLConnection
-            snap.connectTimeout = 5000
-            snap.readTimeout = 10000
-            snap.setRequestProperty("Cookie", cookies)
-            val codigoSnap = snap.responseCode
-            if (codigoSnap == 200) {
-                val texto = snap.inputStream.bufferedReader().readText()
-                if (texto.contains("\"posicoes\"")) {
-                    val arquivo = File(filesDir, "snapshot.json")
-                    arquivo.writeText(texto)
-                    val nPos = Regex("\"ticker\"").findAll(texto).count()
-                    registrarLog(
-                        "snapshot baixado do primario " +
-                            "($nPos tickers, ${texto.length} bytes)")
-                    // Materializa ja, sem esperar a proxima abertura
-                    // local: banco do aparelho converge com o primario.
-                    try {
-                        if (!Python.isStarted()) {
-                            Python.start(AndroidPlatform(this))
-                        }
-                        val db = File(filesDir, "barsi_local.db")
-                            .absolutePath
-                        val lite = Python.getInstance()
-                            .getModule("barsi.mobile_lite")
-                        val r = lite.callAttr(
-                            "aplicar_snapshot_arquivo", db,
-                            arquivo.absolutePath)
-                        registrarLog("snapshot materializado: $r")
-                    } catch (e: Exception) {
-                        registrarLog(
-                            "snapshot baixado, materializar falhou: " +
-                                "${e.message}")
-                    }
-                } else {
-                    registrarLog("snapshot sem posicoes, nao guardado")
-                }
-            } else {
-                registrarLog(
-                    "snapshot do primario falhou: HTTP $codigoSnap " +
-                        "(sessao ainda nao aberta?)")
-            }
-            snap.disconnect()
+            // 2) Replica SQLite: so baixa quando a versao muda.
+            sincronizarReplica(servidor, cookies)
         } catch (e: Exception) {
             registrarLog("sincronizacao falhou: ${e.message}")
+        }
+    }
+
+
+    /**
+     * Replica SQLite sincronizada: confere a versao no primario e so
+     * baixa a copia (~31 MB comprimidos) quando mudou. Hash
+     * conferido antes da troca atomica; falha mantem a copia boa
+     * anterior. Escrita local nunca sobe por aqui: ela vai na fila
+     * de eventos, aplicada pelo primario no retorno.
+     */
+    private fun sincronizarReplica(servidor: String, cookies: String) {
+        val meta = URL("$servidor/api/sync/replica/meta")
+            .openConnection() as HttpURLConnection
+        meta.connectTimeout = 5000
+        meta.readTimeout = 10000
+        meta.setRequestProperty("Cookie", cookies)
+        val codigoMeta = meta.responseCode
+        if (codigoMeta != 200) {
+            registrarLog(
+                "replica: meta falhou HTTP $codigoMeta " +
+                    "(sessao ainda nao aberta?)")
+            meta.disconnect()
+            return
+        }
+        val metaTexto = meta.inputStream.bufferedReader().readText()
+        meta.disconnect()
+        val versaoNova = Regex("\"versao\"\\s*:\\s*\"([^\"]+)\"")
+            .find(metaTexto)?.groupValues?.get(1) ?: ""
+        val versaoGuardada = prefs.getString("replica_versao", "") ?: ""
+        val replicaAtual = File(filesDir, "replica.db")
+        if (versaoNova.isNotEmpty() && versaoNova == versaoGuardada &&
+            replicaAtual.exists()) {
+            registrarLog("replica sem mudanca (versao $versaoNova), nao baixou")
+            return
+        }
+        val download = URL("$servidor/api/sync/replica")
+            .openConnection() as HttpURLConnection
+        download.connectTimeout = 10000
+        download.readTimeout = 60000
+        download.setRequestProperty("Cookie", cookies)
+        val codigo = download.responseCode
+        if (codigo != 200) {
+            registrarLog("replica: download falhou HTTP $codigo")
+            download.disconnect()
+            return
+        }
+        val shaEsperado = download.getHeaderField("X-Replica-Sha256") ?: ""
+        val versaoBaixada = download.getHeaderField("X-Replica-Versao") ?: ""
+        val geradoEm = download.getHeaderField("X-Replica-Gerado-Em") ?: ""
+        val tmpGz = File(filesDir, "replica.db.gz.tmp")
+        val tmpDb = File(filesDir, "replica.db.tmp")
+        try {
+            val digest = MessageDigest.getInstance("SHA-256")
+            var transferidos = 0L
+            download.inputStream.use { entrada ->
+                tmpGz.outputStream().use { saida ->
+                    val buffer = ByteArray(64 * 1024)
+                    while (true) {
+                        val lidos = entrada.read(buffer)
+                        if (lidos < 0) break
+                        digest.update(buffer, 0, lidos)
+                        saida.write(buffer, 0, lidos)
+                        transferidos += lidos
+                    }
+                }
+            }
+            val shaBaixado = digest.digest()
+                .joinToString("") { "%02x".format(it) }
+            if (shaEsperado.isEmpty() || shaBaixado != shaEsperado) {
+                registrarLog(
+                    "replica recusada: hash nao confere, copia " +
+                        "anterior mantida")
+                return
+            }
+            GZIPInputStream(tmpGz.inputStream()).use { entrada ->
+                tmpDb.outputStream().use { saida -> entrada.copyTo(saida) }
+            }
+            val cabecalho = ByteArray(16)
+            tmpDb.inputStream().use { it.read(cabecalho) }
+            if (!String(cabecalho).startsWith("SQLite format 3")) {
+                registrarLog(
+                    "replica recusada: nao e banco SQLite, copia " +
+                        "anterior mantida")
+                return
+            }
+            // Troca atomica: a copia boa anterior so sai quando a
+            // nova ja esta inteira e conferida no aparelho.
+            File(filesDir, "replica.db-wal").delete()
+            File(filesDir, "replica.db-shm").delete()
+            if (!tmpDb.renameTo(replicaAtual)) {
+                tmpDb.copyTo(replicaAtual, overwrite = true)
+                tmpDb.delete()
+            }
+            prefs.edit()
+                .putString("replica_versao", versaoBaixada)
+                .putString("replica_gerado_em", geradoEm)
+                .apply()
+            registrarLog(
+                "replica sincronizada: $transferidos bytes " +
+                    "transferidos, banco de ${replicaAtual.length()} " +
+                    "bytes, gerada em $geradoEm")
+            recarregarReplicaLocal(replicaAtual)
+        } catch (e: Exception) {
+            registrarLog(
+                "replica: sincronizacao falhou (${e.message}), " +
+                    "copia anterior mantida")
+        } finally {
+            tmpGz.delete()
+            tmpDb.delete()
+            download.disconnect()
+        }
+    }
+
+    /** Servidor local ja no ar passa a ler a replica nova. */
+    private fun recarregarReplicaLocal(replica: File) {
+        try {
+            val conn = URL(
+                "http://127.0.0.1:$PORTA_LOCAL/api/mobile/replica/recarregar")
+                .openConnection() as HttpURLConnection
+            conn.requestMethod = "POST"
+            conn.doOutput = true
+            conn.connectTimeout = 1500
+            conn.readTimeout = 1500
+            conn.setRequestProperty("X-Barsi-Token-Local", tokenLocal())
+            conn.setRequestProperty("Content-Type", "application/json")
+            val corpo = "{\"db_path\":\"${replica.absolutePath}\"}"
+            conn.outputStream.use { it.write(corpo.toByteArray()) }
+            registrarLog("replica recarregada no local: HTTP ${conn.responseCode}")
+            conn.disconnect()
+        } catch (_: Exception) {
+            // Local nao esta no ar: a proxima abertura ja le a replica.
         }
     }
 

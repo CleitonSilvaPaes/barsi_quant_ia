@@ -97,7 +97,7 @@
     if (selo) {
       selo.classList.toggle('badge-local', !!local);
       if (semDados) {
-        selo.textContent = '● SERVIDOR LOCAL · sem snapshot ainda — ' +
+        selo.textContent = '● SERVIDOR LOCAL · sem replica ainda — ' +
           'abra uma vez com a TV Box ligada';
       } else if (local) {
         selo.textContent = '● SERVIDOR LOCAL · dados de ' + horaDe(gerado) +
@@ -118,9 +118,9 @@
       if (local) {
         banner.style.display = 'block';
         banner.textContent = semDados
-          ? 'Servidor local sem snapshot: a tela abre vazia. Abra o ' +
+          ? 'Servidor local sem replica: a tela abre vazia. Abra o ' +
             'app uma vez com a TV Box ligada para sincronizar.'
-          : 'TV Box fora — servidor local mostrando o snapshot de ' +
+          : 'TV Box fora — servidor local lendo a replica de ' +
             horaDe(gerado) + '. Lançamentos novos entram na fila e ' +
             'sincronizam quando a TV Box voltar.' +
             (pendentes > 0 ? ' Pendentes na fila: ' + pendentes + '.' : '');
