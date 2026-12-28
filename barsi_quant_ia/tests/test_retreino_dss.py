@@ -171,3 +171,56 @@ def test_paridade_formula_diaria_treino_e_inferencia():
     # Sem o parametro, inferencia segue mensal (paridade producao).
     extras_mensal = extras_de_historico([], precos, hoje)
     assert extras_mensal.get("volatilidade") != vol_treino
+
+
+def test_tabela_calibracao_conta_conferida_a_mao():
+    from barsi.training.point_in_time import FAIXAS_CALIBRACAO, _tabela_calibracao
+
+    # Faixas fixas declaradas antes do numero, alinhadas a tela.
+    assert FAIXAS_CALIBRACAO == (0.0, 0.20, 0.40, 0.60, 0.70, 0.80,
+                                 0.90, 0.95, 1.0)
+    # 6 amostras: 2 no veto, 1 no alerta, 3 no topo (1,00 fecha a faixa).
+    probs = [0.10, 0.30, 0.50, 0.96, 0.98, 1.00]
+    labels = [0, 1, 1, 1, 0, 1]
+    res = _tabela_calibracao(probs, labels)
+    por_faixa = {(f["inicio"], f["fim"]): f for f in res["faixas"]}
+    assert por_faixa[(0.0, 0.20)]["amostras"] == 1
+    assert por_faixa[(0.0, 0.20)]["frequencia_sustentacao"] == 0.0
+    assert por_faixa[(0.20, 0.40)]["frequencia_sustentacao"] == 1.0
+    assert por_faixa[(0.40, 0.60)]["score_medio"] == 0.50
+    topo = por_faixa[(0.95, 1.0)]
+    assert topo["amostras"] == 3 and topo["sustentou"] == 2
+    assert topo["cortou"] == 1
+    assert topo["score_medio"] == 0.98
+    assert topo["frequencia_sustentacao"] == round(2 / 3, 4)
+    # Score medio 98% com frequencia real 66,7%: diferenca negativa.
+    assert topo["diferenca_pp"] == round((2 / 3 - 0.98) * 100, 2)
+    # Faixa vazia declara None, nao inventa frequencia.
+    assert por_faixa[(0.60, 0.70)]["amostras"] == 0
+    assert por_faixa[(0.60, 0.70)]["frequencia_sustentacao"] is None
+    assert res["amostras_teste"] == 6
+    assert res["brier_trivial_sempre_sustentou"] == round(2 / 6, 4)
+    assert 0.0 <= res["ece"] <= 1.0 and 0.0 <= res["brier"] <= 1.0
+
+
+def test_curva_calibracao_walk_forward_sem_mudar_veto():
+    from barsi.training.point_in_time import curva_calibracao_dss
+
+    amostras = []
+    for i in range(120):
+        ano = 2015 + i // 12
+        mes = i % 12 + 1
+        for j in range(10):
+            corte = (i + j) % 4 == 0
+            base = 0.25 if corte else 0.80
+            feats = [base + ((i * 7 + j * 3) % 10) / 100.0,
+                     0.5, 0.5, 0.5, 0.8, 0.5, 0.5, 0.5, 0.5, 0.5, 1.0]
+            amostras.append(Sample(
+                ticker=f"T{j}3", as_of=date(ano, mes, 1),
+                features=feats, label=0 if corte else 1, missing=[]))
+    res = curva_calibracao_dss(amostras, n_janelas=4)
+    assert res["janelas"] == 4
+    assert res["criterio"]["limiar_veto_mantido"] == 0.40
+    assert res["criterio"]["promove_modelo"] is False
+    assert sum(f["amostras"] for f in res["faixas"]) == res["amostras_teste"]
+    assert res["sustentou"] + res["cortou"] == res["amostras_teste"]

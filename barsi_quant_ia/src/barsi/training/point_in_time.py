@@ -289,6 +289,39 @@ def evaluate_walk_forward(samples: Sequence[Sample], n_janelas: int = 3) -> Dict
     }
 
 
+def _probs_gbm_walk_forward(
+    samples: Sequence[Sample], n_janelas: int = 4
+) -> Tuple[List[float], List[int], int]:
+    """Probabilidades GBM fora da amostra, janela a janela.
+
+    Mesma configuracao da avaliacao walk-forward (200 arvores,
+    learning_rate 0,05, profundidade 3, semente 42): treina no passado,
+    pontua so a janela futura. Retorna (probs, rotulos, janelas validas).
+    """
+    splits = walk_forward_splits(samples, n_janelas=n_janelas)
+    if not splits:
+        return [], [], 0
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    probs_all: List[float] = []
+    y_all: List[int] = []
+    janelas_validas = 0
+    for treino, teste in splits:
+        y_tr = [s.label for s in treino]
+        if len(set(y_tr)) < 2:
+            continue
+        gbm = HistGradientBoostingClassifier(
+            max_iter=200, learning_rate=0.05, max_depth=3, random_state=42
+        )
+        gbm.fit([s.features for s in treino], y_tr)
+        probs = gbm.predict_proba([s.features for s in teste])[
+            :, list(gbm.classes_).index(1)]
+        probs_all.extend(float(p) for p in probs)
+        y_all.extend(int(s.label) for s in teste)
+        janelas_validas += 1
+    return probs_all, y_all, janelas_validas
+
+
 def avaliar_limiares_veto(
     samples: Sequence[Sample],
     limiares: Sequence[float] = (0.30, 0.35, 0.40, 0.45, 0.50),
@@ -301,30 +334,8 @@ def avaliar_limiares_veto(
     (label == 0) seriam evitados, quantos bons pagadores (label == 1) sofreriam
     veto falso e a precisao/recall da deteccao de cortes.
     """
-    splits = walk_forward_splits(samples, n_janelas=n_janelas)
-    if not splits:
-        return {"janelas": 0, "limiares": []}
-
-    from sklearn.ensemble import HistGradientBoostingClassifier
-
-    probs_all: List[float] = []
-    y_all: List[int] = []
-    janelas_validas = 0
-    for treino, teste in splits:
-        X_tr = [s.features for s in treino]
-        y_tr = [s.label for s in treino]
-        X_te = [s.features for s in teste]
-        y_te = [s.label for s in teste]
-        if len(set(y_tr)) < 2:
-            continue
-        gbm = HistGradientBoostingClassifier(
-            max_iter=200, learning_rate=0.05, max_depth=3, random_state=42
-        )
-        gbm.fit(X_tr, y_tr)
-        probs = gbm.predict_proba(X_te)[:, list(gbm.classes_).index(1)]
-        probs_all.extend(float(p) for p in probs)
-        y_all.extend(int(y) for y in y_te)
-        janelas_validas += 1
+    probs_all, y_all, janelas_validas = _probs_gbm_walk_forward(
+        samples, n_janelas=n_janelas)
 
     if not probs_all:
         return {"janelas": 0, "limiares": []}
@@ -355,6 +366,102 @@ def avaliar_limiares_veto(
         "total_sustentou": total_sustentou,
         "limiares": tabela,
     }
+
+
+# --- Calibracao do score (criterio declarado antes do numero) ---
+#
+# Pergunta: quando o DSS diz X%, com que frequencia o provento de fato
+# sustentou fora da amostra? Faixas fixas declaradas antes de rodar,
+# alinhadas as decisoes da tela (veto < 0,40, alerta 0,40-0,60, ALTA
+# >= 0,70) e com resolucao no topo, onde a carteira vive (0,90/0,95):
+#   [0, 0,20) [0,20, 0,40) [0,40, 0,60) [0,60, 0,70)
+#   [0,70, 0,80) [0,80, 0,90) [0,90, 0,95) [0,95, 1,00]
+# Por faixa: contagem, score medio e frequencia real de sustentacao.
+# Resumo: ECE (erro medio ponderado |score medio - frequencia|) e
+# Brier do modelo contra o Brier do trivial "sempre sustentou" (p=1).
+# O estudo so ajusta a LEITURA do score na tela: nao muda limiar de
+# veto (0,40 mantido pelo estudo proprio), nao promove modelo novo e
+# nao retreina. Score alto so pode ser lido como certeza se a faixa do
+# topo sustentar perto de 100% com contagem grande -- fora disso, a
+# leitura honesta e "sem sinal de corte", com a frequencia real ao lado.
+FAIXAS_CALIBRACAO = (0.0, 0.20, 0.40, 0.60, 0.70, 0.80, 0.90, 0.95, 1.0)
+
+
+def _tabela_calibracao(
+    probs: Sequence[float],
+    labels: Sequence[int],
+    faixas: Sequence[float] = FAIXAS_CALIBRACAO,
+) -> Dict[str, Any]:
+    """Curva de calibracao pura: faixa de score x frequencia real."""
+    total = len(labels)
+    tabela: List[Dict[str, Any]] = []
+    ece = 0.0
+    for inicio, fim in zip(faixas, faixas[1:]):
+        # Ultima faixa fecha em 1,00 inclusive; as demais sao [inicio, fim).
+        pares = [(p, y) for p, y in zip(probs, labels)
+                 if inicio <= p < fim or (fim == 1.0 and p == 1.0)]
+        n = len(pares)
+        sustentou = sum(y for _, y in pares)
+        score_medio = sum(p for p, _ in pares) / n if n else None
+        frequencia = sustentou / n if n else None
+        if n and total:
+            ece += (n / total) * abs(score_medio - frequencia)
+        tabela.append({
+            "inicio": round(float(inicio), 4),
+            "fim": round(float(fim), 4),
+            "amostras": n,
+            "sustentou": sustentou,
+            "cortou": n - sustentou,
+            "score_medio": round(score_medio, 4) if n else None,
+            "frequencia_sustentacao": round(frequencia, 4) if n else None,
+            "diferenca_pp": (round((frequencia - score_medio) * 100.0, 2)
+                             if n else None),
+        })
+    brier = (sum((p - y) ** 2 for p, y in zip(probs, labels)) / total
+             if total else None)
+    # Trivial "sempre sustentou" (p = 1): Brier = frequencia de corte.
+    brier_trivial = (sum(1 for y in labels if y == 0) / total
+                     if total else None)
+    return {
+        "amostras_teste": total,
+        "sustentou": sum(labels),
+        "cortou": total - sum(labels),
+        "frequencia_geral": round(sum(labels) / total, 4) if total else None,
+        "score_medio_geral": (round(sum(probs) / total, 4)
+                              if total else None),
+        "ece": round(ece, 4) if total else None,
+        "brier": round(brier, 4) if total else None,
+        "brier_trivial_sempre_sustentou": (
+            round(brier_trivial, 4) if total else None),
+        "faixas": tabela,
+    }
+
+
+def curva_calibracao_dss(
+    samples: Sequence[Sample],
+    faixas: Sequence[float] = FAIXAS_CALIBRACAO,
+    n_janelas: int = 4,
+) -> Dict[str, Any]:
+    """Calibracao do score GBM nas amostras walk-forward existentes.
+
+    Probabilidades sempre fora da amostra (mesmas janelas e mesma
+    configuracao da avaliacao/veto). Nao treina modelo de producao,
+    nao muda limiar: so mede a leitura do score.
+    """
+    probs, labels, janelas = _probs_gbm_walk_forward(
+        samples, n_janelas=n_janelas)
+    if not probs:
+        return {"janelas": 0, "faixas": [],
+                "motivo": "amostras insuficientes para walk-forward"}
+    resultado = _tabela_calibracao(probs, labels, faixas)
+    resultado["janelas"] = janelas
+    resultado["criterio"] = {
+        "faixas": [float(f) for f in faixas],
+        "probabilidades": "GBM walk-forward fora da amostra",
+        "limiar_veto_mantido": 0.40,
+        "promove_modelo": False,
+    }
+    return resultado
 
 
 # --- Estudo do limiar de veto (criterio declarado antes do numero) ---

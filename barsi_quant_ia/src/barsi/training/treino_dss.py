@@ -16,6 +16,7 @@ from typing import Any, Dict, List, Tuple
 from barsi.training.point_in_time import (
     avaliar_limiares_veto,
     build_samples,
+    curva_calibracao_dss,
     estudo_limiar_veto_aninhado,
     evaluate_walk_forward,
 )
@@ -196,7 +197,8 @@ def treinar_e_validar(db_bruto: str = None,
                       comparar_vazamento: bool = False,
                       incluir_proventos_bruto: bool = True,
                       avaliar_veto: bool = False,
-                      comparar_diarias: bool = False) -> Dict[str, Any]:
+                      comparar_diarias: bool = False,
+                      calibrar_dss: bool = False) -> Dict[str, Any]:
     dividendos, fundamentos = coletar(sorted(UNIVERSO))
     fundamentos_mensais = fundamentos
     eventos_bruto = None
@@ -223,6 +225,10 @@ def treinar_e_validar(db_bruto: str = None,
     if avaliar_veto:
         resultado["avaliacao_veto"] = avaliar_limiares_veto(amostras, n_janelas=4)
         resultado["estudo_limiar_veto"] = estudo_limiar_veto_aninhado(
+            amostras, n_janelas=4)
+    if calibrar_dss:
+        # So leitura do score: nao promove modelo, nao muda veto.
+        resultado["calibracao_dss"] = curva_calibracao_dss(
             amostras, n_janelas=4)
     if comparar_vazamento:
         # Mesmas amostras, features da variante com a data vazada
@@ -348,6 +354,10 @@ def main() -> None:
                              "no retorno) e calcula metricas em janela diaria")
     parser.add_argument("--avaliar-veto", action="store_true",
                         help="avalia grade de limiares de veto fora da amostra")
+    parser.add_argument("--calibrar-dss", action="store_true",
+                        help="curva de calibracao do score GBM fora da "
+                             "amostra (faixas fixas, sem promover modelo "
+                             "nem mudar o veto)")
     parser.add_argument("--comparar-features-diarias", action="store_true",
                         help="compara features diarias canonicas contra "
                              "mensais nas mesmas amostras BR (exige --db-bruto)")
@@ -357,6 +367,7 @@ def main() -> None:
         comparar_vazamento=args.comparar_vazamento,
         incluir_proventos_bruto=not args.so_desdobramento,
         avaliar_veto=args.avaliar_veto,
+        calibrar_dss=args.calibrar_dss,
         comparar_diarias=args.comparar_features_diarias,
     )
     texto = json.dumps(resultado, ensure_ascii=False, indent=2)

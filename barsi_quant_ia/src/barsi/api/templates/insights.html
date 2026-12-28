@@ -82,7 +82,7 @@
     <div id="modal-payout-body" style="display:none;">
       <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.25); border-radius:8px; padding:0.75rem 1rem; margin-bottom:1rem;">
         <div>
-          <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Probabilidade de Proventos Seguros</div>
+          <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Score DSS — sustentação 12m (sem sinal de corte ≠ certeza)</div>
           <div style="display:flex; align-items:baseline; gap:0.4rem;">
             <span id="modal-payout-score" style="font-size:1.6rem; font-weight:700; color:var(--green);">0.0%</span>
             <span id="modal-payout-badge" style="font-size:1rem;">🟢</span>
@@ -94,6 +94,7 @@
         </div>
       </div>
 
+      <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.75rem;">Leitura calibrada (walk-forward): score alto é sem sinal de corte, não certeza — 80–90% sustentou 79,4% das vezes, 90–95% sustentou 84,0%, 95%+ sustentou 96,9% (114 cortes em 3.686); abaixo de 40% (veto) só 48,0% sustentou.</div>
       <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.75rem; background:rgba(15,23,42,0.6); padding:0.5rem 0.75rem; border-radius:6px;">
         Logit: <code id="modal-payout-logit" style="color:var(--accent);">0.00</code> | Intercept Base: <code id="modal-payout-intercept" style="color:#94a3b8;">0.00</code>
       </div>
@@ -108,4 +109,4 @@
   </div>
 </div>
 
-<script src="/static/js/insights.js"></script>
+<script src="/static/js/insights.js?v=1"></script>

@@ -3,7 +3,7 @@
  * Versão do Cache: barsi-pwa-v1.0
  */
 
-const CACHE_NAME = 'barsi-pwa-v1.15';
+const CACHE_NAME = 'barsi-pwa-v1.16';
 const IDB_NAME = 'barsi-offline-db';
 const IDB_VERSION = 2;
 const IDB_STORE = 'api_cache';

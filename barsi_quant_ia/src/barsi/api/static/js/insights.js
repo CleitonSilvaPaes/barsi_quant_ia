@@ -237,6 +237,7 @@ async function carregarPillsPayoutParaPagina(pageItems) {
         color = "#fbbf24";
         border = "1px solid rgba(245, 158, 11, 0.35)";
       }
+      el.title = "Score DSS: alto = sem sinal de corte, não certeza (95%+ sustentou 96,9% fora da amostra; 90–95%, 84,0%)";
       el.innerHTML = `<span>${esc(data.badge || '🟢')}</span> <span>${scorePct}% ${esc(data.label || '')}</span>`;
       el.style.background = bg;
       el.style.color = color;
@@ -301,7 +302,7 @@ async function abrirModalPayout(ticker) {
       labelEl.style.border = "1px solid rgba(239, 68, 68, 0.35)";
     }
 
-    statusEl.innerText = data.is_loaded ? "🟢 Modelo Treinado (LR)" : "🟡 Baseline Barsi";
+    statusEl.innerText = data.model_version === "gbm_walk_forward" ? "🟢 GBM walk-forward" : (data.is_loaded ? "🟢 Modelo Treinado (LR)" : "🟡 Baseline Barsi");
 
     renderizarBarrasPayoutModal(data.contributions || {});
   } catch (err) {

@@ -441,7 +441,7 @@ async function carregarPayoutScoreDrawer(ticker) {
     document.getElementById("drawer-payout-intercept").innerText = data.intercept !== undefined ? data.intercept.toFixed(2) : "0.00";
 
     if (data.is_loaded) {
-      modelBadge.innerText = "🟢 Modelo Treinado (LR)";
+      modelBadge.innerText = data.model_version === "gbm_walk_forward" ? "🟢 GBM walk-forward" : "🟢 Modelo Treinado (LR)";
       modelBadge.style.color = "#34d399";
     } else {
       modelBadge.innerText = "🟡 Baseline Barsi";
