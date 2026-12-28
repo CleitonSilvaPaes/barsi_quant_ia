@@ -13,10 +13,11 @@ import random
 import sqlite3
 import uuid
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from barsi.domain.trader_sim import (
+    TIMEFRAME_MINUTOS,
     TraderSimEngine,
     arredondar_tick,
     calcular_ema,
@@ -89,16 +90,49 @@ def _agora_iso() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def contar_candles_historicos(db_canonico_path: str, ticker: str) -> Tuple[Optional[str], int]:
+    """Tabela fonte e total de pregões do ticker, somente-leitura."""
+    if not db_canonico_path or not os.path.exists(db_canonico_path):
+        return None, 0
+    t = (ticker or "").strip().upper()
+    try:
+        conn = sqlite3.connect(f"file:{os.path.abspath(db_canonico_path)}?mode=ro", uri=True)
+    except sqlite3.Error:
+        return None, 0
+    try:
+        tables = {r[0] for r in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        for tabela in ("precos_brutos_b3", "price_history"):
+            if tabela in tables:
+                total = conn.execute(
+                    f"SELECT COUNT(*) FROM {tabela} WHERE ticker = ?", (t,)
+                ).fetchone()[0]
+                if total:
+                    return tabela, int(total)
+        return None, 0
+    except sqlite3.Error:
+        return None, 0
+    finally:
+        conn.close()
+
+
 def carregar_candles_historicos(
     db_canonico_path: str,
     ticker: str,
     limit: int = 200,
+    offset: int = 0,
+    tabela: Optional[str] = None,
 ) -> List[Dict[str, Any]]:
-    """Lê candles reais somente-leitura (`precos_brutos_b3` ou `price_history`)."""
+    """Bloco de candles reais somente-leitura, em ordem cronológica.
+
+    `offset` pagina a fonte (`precos_brutos_b3` ou `price_history`) para o
+    replay andar em blocos sem carregar o histórico inteiro na memória.
+    """
     if not db_canonico_path or not os.path.exists(db_canonico_path):
         return []
     t = (ticker or "").strip().upper()
-    limit = max(60, min(int(limit), 500))
+    limit = max(1, min(int(limit), 500))
+    offset = max(0, int(offset))
     tick = obter_tick_size(t)
     candles: List[Dict[str, Any]] = []
 
@@ -115,18 +149,17 @@ def carregar_candles_historicos(
             for row in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()
         }
         rows = []
-        if "precos_brutos_b3" in tables:
+        if "precos_brutos_b3" in tables and tabela in (None, "precos_brutos_b3"):
             rows = conn.execute(
                 """
                 SELECT data_pregao, abertura, maxima, minima, fechamento, volume
                   FROM precos_brutos_b3
                  WHERE ticker = ?
-                 ORDER BY data_pregao DESC
-                 LIMIT ?
+                 ORDER BY data_pregao ASC
+                 LIMIT ? OFFSET ?
                 """,
-                (t, limit),
+                (t, limit, offset),
             ).fetchall()
-            rows = list(reversed(rows))
             for r in rows:
                 dt_str = str(r["data_pregao"])[:10]
                 try:
@@ -149,18 +182,17 @@ def carregar_candles_historicos(
                     "close": close_p,
                     "volume": max(0, vol),
                 })
-        if not candles and "price_history" in tables:
+        if not candles and "price_history" in tables and tabela in (None, "price_history"):
             rows = conn.execute(
                 """
                 SELECT data_pregao, preco_fechamento, volume
                   FROM price_history
                  WHERE ticker = ?
-                 ORDER BY data_pregao DESC
-                 LIMIT ?
+                 ORDER BY data_pregao ASC
+                 LIMIT ? OFFSET ?
                 """,
-                (t, limit),
+                (t, limit, offset),
             ).fetchall()
-            rows = list(reversed(rows))
             prev_close: Optional[float] = None
             for r in rows:
                 dt_str = str(r["data_pregao"])[:10]
@@ -278,33 +310,44 @@ class TraderSimRepository:
         estado: Dict[str, Any],
         status: str,
         novos_trades: List[Dict[str, Any]],
+        candles: Optional[List[Dict[str, Any]]] = None,
     ) -> None:
         now = _agora_iso()
         with self._conn() as c:
-            c.execute(
-                """
-                UPDATE sim_sessions
-                   SET saldo_atual = ?,
-                       pico_patrimonio = ?,
-                       drawdown_max_pct = ?,
-                       cursor_idx = ?,
-                       estado_json = ?,
-                       status = ?,
-                       updated_at = ?
-                 WHERE id = ? AND user_id = ?
-                """,
-                (
-                    float(estado["saldo_atual"]),
-                    float(estado["pico_patrimonio"]),
-                    float(estado["drawdown_max_pct"]),
-                    int(cursor_idx),
-                    json.dumps(estado, ensure_ascii=False),
-                    status,
-                    now,
-                    session_id,
-                    int(user_id),
-                ),
-            )
+            if candles is not None:
+                c.execute(
+                    """
+                    UPDATE sim_sessions
+                       SET saldo_atual = ?, pico_patrimonio = ?,
+                           drawdown_max_pct = ?, cursor_idx = ?,
+                           estado_json = ?, candles_json = ?,
+                           status = ?, updated_at = ?
+                     WHERE id = ? AND user_id = ?
+                    """,
+                    (
+                        float(estado["saldo_atual"]), float(estado["pico_patrimonio"]),
+                        float(estado["drawdown_max_pct"]), int(cursor_idx),
+                        json.dumps(estado, ensure_ascii=False),
+                        json.dumps(candles, ensure_ascii=False),
+                        status, now, session_id, int(user_id),
+                    ),
+                )
+            else:
+                c.execute(
+                    """
+                    UPDATE sim_sessions
+                       SET saldo_atual = ?, pico_patrimonio = ?,
+                           drawdown_max_pct = ?, cursor_idx = ?,
+                           estado_json = ?, status = ?, updated_at = ?
+                     WHERE id = ? AND user_id = ?
+                    """,
+                    (
+                        float(estado["saldo_atual"]), float(estado["pico_patrimonio"]),
+                        float(estado["drawdown_max_pct"]), int(cursor_idx),
+                        json.dumps(estado, ensure_ascii=False),
+                        status, now, session_id, int(user_id),
+                    ),
+                )
             for tr in novos_trades:
                 c.execute(
                     """
@@ -380,6 +423,14 @@ class TraderSimService:
     """Orquestra sessões de treino, replay passo a passo e execução de ordens."""
 
     CURSOR_INICIAL = 39  # 40 candles visíveis inicialmente
+    # Replay contínuo em blocos: o servidor busca/gera blocos de 40 candles
+    # antes de o cursor chegar ao fim do buffer, a tela recebe só a janela
+    # deslizante de 180 e o buffer guardado nunca passa de janela + bloco.
+    # Memória estável independente do tamanho do replay; sem teto de 180.
+    TAMANHO_BLOCO = 40
+    MARGEM_PREFETCH = 20  # busca o próximo bloco 20 candles antes de acabar
+    JANELA_TELA = 180
+    HORIZONTE_HISTORICO = 1000  # pregões reais à frente do início da sessão
 
     def __init__(self, canonical_sqlite_path: str):
         self.canonical_sqlite_path = canonical_sqlite_path
@@ -393,7 +444,69 @@ class TraderSimService:
             raise KeyError("Sessão não encontrada.")
         estado = json.loads(row["estado_json"])
         candles = json.loads(row["candles_json"])
+        self._meta_replay(estado, candles)
         return row, estado, candles
+
+    @staticmethod
+    def _meta_replay(estado: Dict[str, Any], candles: List[Dict[str, Any]]) -> Dict[str, Any]:
+        """Metadados do replay em blocos; sessões antigas viram finitas."""
+        meta = estado.setdefault("_replay", {})
+        meta.setdefault("base_idx", 0)
+        meta.setdefault("total", len(candles))
+        meta.setdefault("proxima_linha", len(candles))
+        meta.setdefault("total_linhas", meta["total"])
+        meta.setdefault("tabela", None)
+        return meta
+
+    def _garantir_bloco(
+        self,
+        row: Dict[str, Any],
+        estado: Dict[str, Any],
+        candles: List[Dict[str, Any]],
+        cursor_idx: int,
+    ) -> None:
+        """Busca/gera o próximo bloco antes de acabar e descarta o passado.
+
+        Nunca expõe futuro no payload: o buffer pode ter candles à frente
+        do cursor no servidor, mas `_montar_payload` só entrega até ele.
+        """
+        meta = self._meta_replay(estado, candles)
+        while cursor_idx + self.MARGEM_PREFETCH >= meta["base_idx"] + len(candles):
+            if meta["total"] is not None and meta["base_idx"] + len(candles) >= meta["total"]:
+                break
+            if row["modo_fonte"] == "historico":
+                if meta["proxima_linha"] >= (meta["total_linhas"] or 0):
+                    meta["total"] = meta["base_idx"] + len(candles)
+                    break
+                bloco = carregar_candles_historicos(
+                    self.canonical_sqlite_path, row["ticker"],
+                    limit=self.TAMANHO_BLOCO, offset=meta["proxima_linha"],
+                    tabela=meta["tabela"],
+                )
+                meta["proxima_linha"] += self.TAMANHO_BLOCO
+                if not bloco:
+                    if meta["proxima_linha"] >= (meta["total_linhas"] or 0):
+                        meta["total"] = meta["base_idx"] + len(candles)
+                        break
+                    continue
+            else:
+                ultimo = candles[-1]
+                minutos = TIMEFRAME_MINUTOS.get(row["timeframe"], 5)
+                dt = datetime.fromtimestamp(int(ultimo["ts"]), tz=timezone.utc) + timedelta(
+                    minutes=minutos
+                )
+                bloco = gerar_candles_sinteticos(
+                    row["ticker"], row["timeframe"], qtd=self.TAMANHO_BLOCO,
+                    preco_inicial=float(ultimo["close"]),
+                    seed=int(row["seed"]) + meta["base_idx"] + len(candles),
+                    dt_inicio=dt,
+                )
+            candles.extend(bloco)
+        # Janela deslizante: passado fora da vista sai do buffer guardado.
+        corte = cursor_idx - self.JANELA_TELA + 1 - meta["base_idx"]
+        if corte > 0:
+            del candles[:corte]
+            meta["base_idx"] += corte
 
     def _montar_payload(
         self,
@@ -403,8 +516,11 @@ class TraderSimService:
         user_id: int,
         ultimos_trades: Optional[List[Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
-        cursor_idx = min(int(row["cursor_idx"]), len(candles) - 1)
-        visiveis = candles[: cursor_idx + 1]
+        meta = self._meta_replay(estado, candles)
+        cursor_idx = int(row["cursor_idx"])
+        local_idx = min(cursor_idx - meta["base_idx"], len(candles) - 1)
+        # Só até o cursor (sem futuro) e só a janela deslizante da tela.
+        visiveis = candles[: local_idx + 1][-self.JANELA_TELA:]
         fechamentos = [float(c["close"]) for c in visiveis]
         ema9 = calcular_ema(fechamentos, 9)
         ema21 = calcular_ema(fechamentos, 21)
@@ -438,12 +554,22 @@ class TraderSimService:
             "tick_size": tick_size,
             "status": row["status"],
             "cursor_idx": cursor_idx,
-            "total_candles": len(candles),
+            "total_candles": meta["total"],
+            "replay": {
+                "continuo": True,
+                "tamanho_bloco": self.TAMANHO_BLOCO,
+                "janela_tela": self.JANELA_TELA,
+                "buffer": len(candles),
+                "base_idx": meta["base_idx"],
+            },
             "progresso": {
                 "atual": cursor_idx + 1,
-                "total": len(candles),
-                "pct": round(((cursor_idx + 1) / max(len(candles), 1)) * 100.0, 1),
-                "concluida": cursor_idx >= len(candles) - 1,
+                "total": meta["total"],
+                "pct": (
+                    round(((cursor_idx + 1) / meta["total"]) * 100.0, 1)
+                    if meta["total"] else None
+                ),
+                "concluida": bool(meta["total"]) and cursor_idx >= meta["total"] - 1,
             },
             "candles": visiveis,
             "ema9": ema9,
@@ -467,7 +593,7 @@ class TraderSimService:
                 "patrimonio_liquido": float(estado.get("patrimonio_liquido", estado["saldo_atual"])),
             },
             "ultimo_alerta": estado.get("ultimo_alerta"),
-            "book_simulado": self._book_simulado_snapshot(candles, cursor_idx, seed),
+            "book_simulado": self._book_simulado_snapshot(visiveis, len(visiveis) - 1, seed),
             "candle_diario": row["modo_fonte"] == "historico",
         }
 
@@ -486,28 +612,51 @@ class TraderSimService:
         if tf_norm not in ("M1", "M5", "M15", "D1"):
             tf_norm = "M5"
         saldo = max(1000.0, min(float(saldo_inicial), 100_000_000.0))
-        qtd = max(60, min(int(qtd_candles), 500))
+        # qtd_candles virou compatibilidade: o replay é contínuo em blocos,
+        # sem teto; o buffer inicial guarda só dois blocos.
+        _ = qtd_candles
+        buffer_inicial = self.TAMANHO_BLOCO * 2
         fonte_req = (modo_fonte or "sintetico").strip().lower()
         seed_val = int(seed) if seed is not None else random.SystemRandom().randint(1, 2**31 - 1)
         tick = obter_tick_size(ticker_norm)
 
         fonte_efetiva = "sintetico"
         candles: List[Dict[str, Any]] = []
+        meta: Dict[str, Any] = {"base_idx": 0, "total": None,
+                                "proxima_linha": 0, "total_linhas": None, "tabela": None}
         if fonte_req == "historico":
-            candles = carregar_candles_historicos(self.canonical_sqlite_path, ticker_norm, limit=qtd)
+            tabela, total_linhas = contar_candles_historicos(
+                self.canonical_sqlite_path, ticker_norm
+            )
+            # Começa HORIZONTE pregões antes do fim: replay anda pelos
+            # pregões reais até o fim do dado, em blocos, sem teto de 180.
+            inicio = max(0, total_linhas - self.HORIZONTE_HISTORICO)
+            candles = carregar_candles_historicos(
+                self.canonical_sqlite_path, ticker_norm,
+                limit=buffer_inicial, offset=inicio, tabela=tabela,
+            )
             if len(candles) >= 60:
                 fonte_efetiva = "historico"
-                # COTAHIST/price_history são diários: o timeframe real é D1,
-                # nunca rotular candle diário como intradiário (M5 etc.).
                 tf_norm = "D1"
+                meta = {
+                    "base_idx": 0,
+                    "total": total_linhas - inicio,
+                    "proxima_linha": inicio + min(buffer_inicial, total_linhas - inicio),
+                    "total_linhas": total_linhas,
+                    "tabela": tabela,
+                }
             else:
                 fonte_efetiva = "sintetico_fallback"
-                candles = gerar_candles_sinteticos(ticker_norm, tf_norm, qtd=qtd, seed=seed_val)
+                candles = gerar_candles_sinteticos(
+                    ticker_norm, tf_norm, qtd=buffer_inicial, seed=seed_val
+                )
         else:
-            candles = gerar_candles_sinteticos(ticker_norm, tf_norm, qtd=qtd, seed=seed_val)
-
+            candles = gerar_candles_sinteticos(
+                ticker_norm, tf_norm, qtd=buffer_inicial, seed=seed_val
+            )
         cursor_idx = min(self.CURSOR_INICIAL, len(candles) - 1)
         estado = novo_estado_inicial(saldo)
+        estado["_replay"] = meta
         TraderSimEngine._atualizar_metricas_patrimonio(estado, float(candles[cursor_idx]["close"]))
 
         session_id = uuid.uuid4().hex[:16]
@@ -534,14 +683,15 @@ class TraderSimService:
         row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)
         passos = max(1, min(int(passos), 20))
         cursor_idx = int(row["cursor_idx"])
-        ultimo_idx = len(candles) - 1
+        meta = self._meta_replay(estado, candles)
         novos_trades: List[Dict[str, Any]] = []
 
         for _ in range(passos):
-            if cursor_idx >= ultimo_idx:
+            self._garantir_bloco(row, estado, candles, cursor_idx + 1)
+            if cursor_idx + 1 >= meta["base_idx"] + len(candles):
                 break
             cursor_idx += 1
-            candle = candles[cursor_idx]
+            candle = candles[cursor_idx - meta["base_idx"]]
             book = gerar_book_ofertas(
                 candle=candle,
                 tick_size=float(row["tick_size"]),
@@ -558,7 +708,12 @@ class TraderSimService:
                 )
             )
 
-        status = "concluida" if cursor_idx >= ultimo_idx else "ativa"
+        self._garantir_bloco(row, estado, candles, cursor_idx)
+        status = (
+            "concluida"
+            if meta["total"] and cursor_idx >= meta["total"] - 1
+            else "ativa"
+        )
         self.repo.update_session_state(
             session_id=session_id,
             user_id=user_id,
@@ -566,6 +721,7 @@ class TraderSimService:
             estado=estado,
             status=status,
             novos_trades=novos_trades,
+            candles=candles,
         )
         row["cursor_idx"] = cursor_idx
         row["status"] = status
@@ -593,8 +749,8 @@ class TraderSimService:
         if qtd <= 0:
             raise ValueError("Quantidade deve ser maior que zero.")
 
-        cursor_idx = min(int(row["cursor_idx"]), len(candles) - 1)
-        candle = candles[cursor_idx]
+        cursor_idx = int(row["cursor_idx"])
+        candle = candles[cursor_idx - self._meta_replay(estado, candles)["base_idx"]]
         tick = float(row["tick_size"])
         sl = arredondar_tick(stop_loss, tick) if stop_loss is not None and stop_loss > 0 else None
         tp = arredondar_tick(take_profit, tick) if take_profit is not None and take_profit > 0 else None
@@ -640,6 +796,7 @@ class TraderSimService:
             estado=estado,
             status=row["status"],
             novos_trades=novos_trades,
+            candles=candles,
         )
         return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
 
@@ -658,6 +815,7 @@ class TraderSimService:
             estado=estado,
             status=row["status"],
             novos_trades=[],
+            candles=candles,
         )
         return self._montar_payload(row, estado, candles, user_id)
 
@@ -666,9 +824,9 @@ class TraderSimService:
         qtd = int(estado["posicao"].get("quantidade", 0))
         estado["ordens_pendentes"] = []
         novos_trades: List[Dict[str, Any]] = []
-        cursor_idx = min(int(row["cursor_idx"]), len(candles) - 1)
+        cursor_idx = int(row["cursor_idx"])
         if qtd != 0:
-            candle = candles[cursor_idx]
+            candle = candles[cursor_idx - self._meta_replay(estado, candles)["base_idx"]]
             book = gerar_book_ofertas(
                 candle=candle,
                 tick_size=float(row["tick_size"]),
@@ -693,6 +851,7 @@ class TraderSimService:
             estado=estado,
             status=row["status"],
             novos_trades=novos_trades,
+            candles=candles,
         )
         return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
 
@@ -733,7 +892,13 @@ class TraderSimService:
 
     def estudo_book(self, ticker: str = "BBAS3") -> Dict[str, Any]:
         ticker_norm = (ticker or "BBAS3").strip().upper()
-        candles = carregar_candles_historicos(self.canonical_sqlite_path, ticker_norm, limit=500)
+        tabela, total_linhas = contar_candles_historicos(
+            self.canonical_sqlite_path, ticker_norm
+        )
+        candles = carregar_candles_historicos(
+            self.canonical_sqlite_path, ticker_norm, limit=500,
+            offset=max(0, total_linhas - 500), tabela=tabela,
+        )
         fonte = "candles diarios oficiais do banco (calibracao)"
         if len(candles) < 60:
             candles = gerar_candles_sinteticos(ticker_norm, "D1", qtd=500, seed=42)

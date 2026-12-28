@@ -70,6 +70,7 @@ def gerar_candles_sinteticos(
     qtd: int = 180,
     preco_inicial: Optional[float] = None,
     seed: Optional[int] = None,
+    dt_inicio: Optional[datetime] = None,
 ) -> List[Dict[str, Any]]:
     """Gera série determinística de candles OHLCV com alternância de regimes."""
     t = (ticker or "BBAS3").strip().upper()
@@ -97,9 +98,10 @@ def gerar_candles_sinteticos(
     elif t.startswith("WDO"):
         vol_base *= 0.65
 
-    dt_inicio = datetime(2026, 6, 1, 10, 0, tzinfo=timezone.utc)
-    if tf == "D1":
-        dt_inicio = datetime(2026, 1, 2, 18, 0, tzinfo=timezone.utc)
+    if dt_inicio is None:
+        dt_inicio = datetime(2026, 6, 1, 10, 0, tzinfo=timezone.utc)
+        if tf == "D1":
+            dt_inicio = datetime(2026, 1, 2, 18, 0, tzinfo=timezone.utc)
 
     candles: List[Dict[str, Any]] = []
     regime_drift = 0.0

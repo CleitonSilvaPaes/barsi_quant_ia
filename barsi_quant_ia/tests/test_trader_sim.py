@@ -325,3 +325,65 @@ def test_historico_forca_timeframe_d1(tmp_path):
     assert s["timeframe"] == "D1"
     assert s["candle_diario"] is True
     assert "Sem alavancagem" in s["margem"]["regra"]
+
+
+def test_replay_continuo_em_blocos_sem_teto_e_sem_futuro(tmp_path):
+    canonical_db = str(tmp_path / "barsi_memory.db")
+    sqlite3.connect(canonical_db).close()
+    svc = TraderSimService(canonical_db)
+    s = svc.criar_sessao(user_id=1, ticker="BBAS3", timeframe="M5", seed=7)
+    assert s["progresso"]["atual"] == 40
+    assert s["progresso"]["total"] is None  # sintético: contínuo, sem teto
+    assert len(s["candles"]) == 40
+    sid = s["session_id"]
+    # Atravessa o teto antigo de 180 com folga: 40 + 20*20 = 440
+    for _ in range(20):
+        s = svc.avancar(sid, user_id=1, passos=20)
+        # Janela da tela nunca cresce e nunca expõe candle além do cursor
+        assert len(s["candles"]) <= TraderSimService.JANELA_TELA
+        assert s["candles"][-1]["ts"] == s["candle_atual"]["ts"]
+        assert all(c["ts"] <= s["candle_atual"]["ts"] for c in s["candles"])
+        # Buffer guardado limitado a janela + bloco, memória estável
+        assert s["replay"]["buffer"] <= (
+            TraderSimService.JANELA_TELA + TraderSimService.TAMANHO_BLOCO
+        )
+    assert s["progresso"]["atual"] == 440
+    assert s["progresso"]["concluida"] is False
+    assert s["status"] == "ativa"
+    # Continuidade de preço/tempo entre blocos gerados sob demanda
+    ts = [c["ts"] for c in s["candles"]]
+    assert ts == sorted(ts) and len(set(ts)) == len(ts)
+
+
+def test_replay_historico_em_blocos_ate_o_fim_do_dado(tmp_path):
+    canonical_db = str(tmp_path / "barsi_memory.db")
+    conn = sqlite3.connect(canonical_db)
+    conn.execute(
+        "CREATE TABLE precos_brutos_b3 (ticker TEXT, data_pregao TEXT, abertura REAL,"
+        " maxima REAL, minima REAL, fechamento REAL, volume REAL)"
+    )
+    from datetime import date, timedelta
+
+    inicio = date(2024, 1, 2)
+    for i in range(400):
+        d = inicio + timedelta(days=i)
+        conn.execute(
+            "INSERT INTO precos_brutos_b3 VALUES ('BBAS3', ?, 20.0, 20.5, 19.5, ?, 100000)",
+            (d.isoformat(), 20.0 + (i % 10) * 0.1),
+        )
+    conn.commit()
+    conn.close()
+    svc = TraderSimService(canonical_db)
+    s = svc.criar_sessao(user_id=1, ticker="BBAS3", modo_fonte="historico", seed=1)
+    assert s["modo_fonte"] == "historico"
+    assert s["progresso"]["total"] == 400
+    sid = s["session_id"]
+    for _ in range(30):
+        s = svc.avancar(sid, user_id=1, passos=20)
+        assert len(s["candles"]) <= TraderSimService.JANELA_TELA
+        assert all(c["ts"] <= s["candle_atual"]["ts"] for c in s["candles"])
+        if s["progresso"]["concluida"]:
+            break
+    assert s["progresso"]["atual"] == 400
+    assert s["progresso"]["concluida"] is True
+    assert s["status"] == "concluida"

@@ -294,7 +294,9 @@
     document.getElementById("ts-fonte-badge").textContent =
       "Fonte: " + s.modo_fonte + " · Banco isolado: trader_sim.db";
     document.getElementById("ts-progresso").textContent =
-      "Candle " + s.progresso.atual + " / " + s.progresso.total + " (" + s.progresso.pct + "%)";
+      s.progresso.total
+        ? "Candle " + s.progresso.atual + " / " + s.progresso.total + " (" + s.progresso.pct + "%)"
+        : "Candle " + s.progresso.atual + " · replay contínuo";
 
     document.getElementById("ts-kpi-patrimonio").textContent = fmtMoney(st.patrimonio_liquido);
     document.getElementById("ts-kpi-retorno").textContent =
