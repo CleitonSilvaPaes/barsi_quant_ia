@@ -18,7 +18,10 @@ from typing import Any, Dict, Iterator, List, Optional, Tuple
 
 from barsi.domain.rules import is_fii
 from barsi.domain.trader_sim import (
+    LIMITE_PERDA_SESSAO_PADRAO_PCT,
+    RISCO_POR_OPERACAO_PADRAO_PCT,
     TIMEFRAME_MINUTOS,
+    RecusaRiscoCamada0,
     TraderSimEngine,
     arredondar_tick,
     calcular_ema,
@@ -31,6 +34,7 @@ from barsi.domain.trader_sim import (
     normalizar_motivo,
     novo_estado_inicial,
     obter_tick_size,
+    resumo_camada0,
 )
 from barsi.domain.book_simulado import ROTULO_SIMULACAO, estudar_ml_book, gerar_passos_book
 from barsi.domain.curso_trader import conferir_resposta, licoes_publicas
@@ -114,6 +118,29 @@ CREATE TABLE IF NOT EXISTS sim_oportunidades (
 );
 CREATE INDEX IF NOT EXISTS idx_sim_oportunidades_user
     ON sim_oportunidades(user_id, id DESC);
+
+-- Camada 0 de risco: recusa determinística também é dado do dataset do
+-- operador (regra aplicada, risco planejado e contexto da tentativa).
+CREATE TABLE IF NOT EXISTS sim_recusas_risco (
+    id                INTEGER PRIMARY KEY AUTOINCREMENT,
+    session_id        TEXT NOT NULL,
+    user_id           INTEGER NOT NULL,
+    ticker            TEXT NOT NULL,
+    lado              TEXT NOT NULL,
+    tipo              TEXT NOT NULL,
+    quantidade        INTEGER NOT NULL,
+    preco_referencia  REAL,
+    stop_loss         REAL,
+    modo_risco        TEXT NOT NULL,
+    regra_aplicada    TEXT NOT NULL,
+    mensagem          TEXT NOT NULL,
+    risco_planejado   REAL,
+    quantidade_maxima INTEGER,
+    contexto_json     TEXT NOT NULL,
+    created_at        TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_sim_recusas_risco_user
+    ON sim_recusas_risco(user_id, id DESC);
 """
 
 # Colunas do registro com contexto em sim_trades (migração aditiva; trades
@@ -143,6 +170,11 @@ COLUNAS_REGISTRO = {
     "pnl_liquido_final": "REAL",
     "contexto_json": "TEXT",
     "registrado_em": "TEXT",
+    # Camada 0: risco planejado e regra aplicada na entrada (dataset).
+    "modo_risco": "TEXT",
+    "risco_planejado": "REAL",
+    "risco_pct_capital": "REAL",
+    "regra_risco": "TEXT",
 }
 
 
@@ -432,10 +464,11 @@ class TraderSimRepository:
                         take_planejado, aderencia, mfe_pct, mae_pct,
                         spread_entrada, spread_saida, spread_pago, corretagem,
                         regime_imposto, aliquota_pct, imposto,
-                        pnl_liquido_final, contexto_json, registrado_em
+                        pnl_liquido_final, contexto_json, registrado_em,
+                        modo_risco, risco_planejado, risco_pct_capital, regra_risco
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
                               ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         session_id,
@@ -475,6 +508,10 @@ class TraderSimRepository:
                         tr.get("pnl_liquido_final"),
                         tr.get("contexto_json"),
                         tr.get("registrado_em") or _agora_iso(),
+                        tr.get("modo_risco"),
+                        tr.get("risco_planejado"),
+                        tr.get("risco_pct_capital"),
+                        tr.get("regra_risco"),
                     ),
                 )
 
@@ -511,6 +548,45 @@ class TraderSimRepository:
                 "SELECT COUNT(*) FROM sim_trades WHERE user_id = ? AND contexto_json IS NULL",
                 (int(user_id),),
             ).fetchone()[0])
+
+    def registrar_recusa_risco(self, dados: Dict[str, Any]) -> int:
+        with self._conn() as c:
+            cur = c.execute(
+                """
+                INSERT INTO sim_recusas_risco (
+                    session_id, user_id, ticker, lado, tipo, quantidade,
+                    preco_referencia, stop_loss, modo_risco, regra_aplicada,
+                    mensagem, risco_planejado, quantidade_maxima,
+                    contexto_json, created_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    dados["session_id"], int(dados["user_id"]), dados["ticker"],
+                    dados["lado"], dados["tipo"], int(dados["quantidade"]),
+                    dados.get("preco_referencia"), dados.get("stop_loss"),
+                    dados["modo_risco"], dados["regra_aplicada"], dados["mensagem"],
+                    dados.get("risco_planejado"), dados.get("quantidade_maxima"),
+                    dados["contexto_json"], _agora_iso(),
+                ),
+            )
+            return int(cur.lastrowid)
+
+    def list_recusas_risco(
+        self, user_id: int, session_id: Optional[str] = None, limit: int = 5000
+    ) -> List[Dict[str, Any]]:
+        with self._conn() as c:
+            if session_id:
+                rows = c.execute(
+                    "SELECT * FROM sim_recusas_risco WHERE user_id = ? AND session_id = ? "
+                    "ORDER BY id ASC LIMIT ?",
+                    (int(user_id), session_id, int(limit)),
+                ).fetchall()
+            else:
+                rows = c.execute(
+                    "SELECT * FROM sim_recusas_risco WHERE user_id = ? ORDER BY id ASC LIMIT ?",
+                    (int(user_id), int(limit)),
+                ).fetchall()
+            return [dict(r) for r in rows]
 
     def soma_vendas_mes(self, user_id: int, ano_mes: str) -> float:
         """Valor vendido no mês simulado, para a isenção da operação comum."""
@@ -765,7 +841,12 @@ class TraderSimService:
                 aderencia = "seguiu_plano"
             else:
                 aderencia = "desviou_plano"
+            camada0 = dict(ctx_e.get("camada0") or {})
             tr.update({
+                "modo_risco": camada0.get("modo_risco"),
+                "risco_planejado": camada0.get("risco_planejado"),
+                "risco_pct_capital": camada0.get("risco_pct_capital"),
+                "regra_risco": camada0.get("regra_aplicada"),
                 "modo_fonte": row["modo_fonte"],
                 "timeframe": row["timeframe"],
                 "cursor_entrada": int(cursor_e) if cursor_e is not None else None,
@@ -799,6 +880,21 @@ class TraderSimService:
         painel = calcular_painel_registro(registros, oportunidades)
         painel["medicao"] = calcular_medicao_criterio(registros, oportunidades)
         painel["trades_antigos_sem_contexto"] = self.repo.contar_trades_sem_contexto(user_id)
+        recusas = self.repo.list_recusas_risco(user_id)
+        por_regra: Dict[str, int] = {}
+        for r in recusas:
+            por_regra[str(r["regra_aplicada"])] = por_regra.get(str(r["regra_aplicada"]), 0) + 1
+        painel["recusas_risco"] = {
+            "total": len(recusas),
+            "por_regra": por_regra,
+            "recentes": [
+                {k: r.get(k) for k in (
+                    "ticker", "lado", "tipo", "quantidade", "regra_aplicada",
+                    "mensagem", "risco_planejado", "quantidade_maxima", "created_at",
+                )}
+                for r in recusas[-10:][::-1]
+            ],
+        }
         painel["recentes"] = [
             {
                 k: r.get(k)
@@ -807,7 +903,8 @@ class TraderSimService:
                     "pnl_bruto", "taxas", "corretagem", "spread_pago", "imposto",
                     "pnl_liquido_final", "motivo_entrada", "motivo_saida",
                     "aderencia", "modo_fonte", "timeframe", "duracao_candles",
-                    "regime_imposto", "data_saida",
+                    "regime_imposto", "data_saida", "modo_risco",
+                    "risco_planejado", "risco_pct_capital", "regra_risco",
                 )
             }
             for r in registros[-20:][::-1]
@@ -952,6 +1049,7 @@ class TraderSimService:
                 "patrimonio_liquido": float(estado.get("patrimonio_liquido", estado["saldo_atual"])),
             },
             "ultimo_alerta": estado.get("ultimo_alerta"),
+            "camada0": resumo_camada0(estado, float(candle_atual["close"])),
             "corretagem_por_ordem": float(estado.get("corretagem_por_ordem", 0.0) or 0.0),
             "painel_registro": self._painel_registro(user_id),
             "book_simulado": self._book_simulado_snapshot(visiveis, len(visiveis) - 1, seed),
@@ -968,6 +1066,9 @@ class TraderSimService:
         modo_fonte: str = "sintetico",
         seed: Optional[int] = None,
         corretagem_por_ordem: float = 0.0,
+        modo_risco: str = "avaliado",
+        risco_por_operacao_pct: float = RISCO_POR_OPERACAO_PADRAO_PCT,
+        limite_perda_sessao_pct: float = LIMITE_PERDA_SESSAO_PADRAO_PCT,
     ) -> Dict[str, Any]:
         ticker_norm = (ticker or "BBAS3").strip().upper()
         tf_norm = (timeframe or "M5").strip().upper()
@@ -1018,7 +1119,11 @@ class TraderSimService:
             )
         cursor_idx = min(self.CURSOR_INICIAL, len(candles) - 1)
         estado = novo_estado_inicial(
-            saldo, corretagem_por_ordem=max(0.0, min(float(corretagem_por_ordem or 0.0), 1000.0))
+            saldo,
+            corretagem_por_ordem=max(0.0, min(float(corretagem_por_ordem or 0.0), 1000.0)),
+            modo_risco=modo_risco,
+            risco_por_operacao_pct=float(risco_por_operacao_pct),
+            limite_perda_sessao_pct=float(limite_perda_sessao_pct),
         )
         estado["_replay"] = meta
         TraderSimEngine._atualizar_metricas_patrimonio(estado, float(candles[cursor_idx]["close"]))
@@ -1075,6 +1180,7 @@ class TraderSimService:
             self._avaliar_oportunidades(row, user_id, candle, cursor_idx)
 
         self._garantir_bloco(row, estado, candles, cursor_idx)
+        self._drenar_recusas(row, user_id, estado)
         novos_trades = self._enriquecer_trades(row, user_id, novos_trades, cursor_idx)
         status = (
             "concluida"
@@ -1093,6 +1199,34 @@ class TraderSimService:
         row["cursor_idx"] = cursor_idx
         row["status"] = status
         return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
+
+    def _registrar_recusa(
+        self, row: Dict[str, Any], user_id: int, decisao: Dict[str, Any],
+        contexto: Optional[Dict[str, Any]] = None,
+    ) -> None:
+        self.repo.registrar_recusa_risco({
+            "session_id": row["id"],
+            "user_id": int(user_id),
+            "ticker": row["ticker"],
+            "lado": decisao.get("lado") or "",
+            "tipo": decisao.get("tipo") or "MARKET",
+            "quantidade": int(decisao.get("quantidade_solicitada") or 0),
+            "preco_referencia": decisao.get("preco_referencia"),
+            "stop_loss": decisao.get("stop_loss"),
+            "modo_risco": decisao.get("modo_risco") or "avaliado",
+            "regra_aplicada": decisao.get("regra_aplicada") or "camada0",
+            "mensagem": decisao.get("mensagem") or "Recusada pela Camada 0.",
+            "risco_planejado": decisao.get("risco_planejado"),
+            "quantidade_maxima": decisao.get("quantidade_maxima_por_risco"),
+            "contexto_json": json.dumps(
+                {"camada0": decisao, "contexto": contexto or {}},
+                ensure_ascii=False,
+            ),
+        })
+
+    def _drenar_recusas(self, row: Dict[str, Any], user_id: int, estado: Dict[str, Any]) -> None:
+        for decisao in estado.pop("recusas_risco", []) or []:
+            self._registrar_recusa(row, user_id, decisao)
 
     def enviar_ordem(
         self,
@@ -1125,6 +1259,36 @@ class TraderSimService:
         tp = arredondar_tick(take_profit, tick) if take_profit is not None and take_profit > 0 else None
         novos_trades: List[Dict[str, Any]] = []
 
+        try:
+            novos_trades = self._executar_ou_registrar_ordem(
+                row, estado, candle, cursor_idx, lado_up, tipo_up, qtd,
+                preco_gatilho, sl, tp, motivo, motivo_texto,
+            )
+        except RecusaRiscoCamada0 as exc:
+            self._registrar_recusa(
+                row, user_id, exc.decisao,
+                self._contexto_base(row, cursor_idx, motivo, motivo_texto),
+            )
+            raise
+
+        novos_trades = self._enriquecer_trades(row, user_id, novos_trades, cursor_idx)
+        self.repo.update_session_state(
+            session_id=session_id,
+            user_id=user_id,
+            cursor_idx=cursor_idx,
+            estado=estado,
+            status=row["status"],
+            novos_trades=novos_trades,
+            candles=candles,
+        )
+        return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
+
+    def _executar_ou_registrar_ordem(
+        self, row, estado, candle, cursor_idx, lado_up, tipo_up, qtd,
+        preco_gatilho, sl, tp, motivo, motivo_texto,
+    ) -> List[Dict[str, Any]]:
+        tick = float(row["tick_size"])
+        novos_trades: List[Dict[str, Any]] = []
         if tipo_up == "MARKET":
             book = gerar_book_ofertas(
                 candle=candle,
@@ -1166,18 +1330,7 @@ class TraderSimService:
                     self._contexto_base(row, cursor_idx, motivo, motivo_texto),
                 ),
             )
-
-        novos_trades = self._enriquecer_trades(row, user_id, novos_trades, cursor_idx)
-        self.repo.update_session_state(
-            session_id=session_id,
-            user_id=user_id,
-            cursor_idx=cursor_idx,
-            estado=estado,
-            status=row["status"],
-            novos_trades=novos_trades,
-            candles=candles,
-        )
-        return self._montar_payload(row, estado, candles, user_id, ultimos_trades=novos_trades)
+        return novos_trades
 
     def cancelar_ordem(self, session_id: str, user_id: int, order_id: str) -> Dict[str, Any]:
         row, estado, candles = self._carregar_sessao_e_dados(session_id, user_id)

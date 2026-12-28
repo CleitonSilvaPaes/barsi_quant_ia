@@ -401,6 +401,21 @@
     <label for="ts-corretagem">Corretagem/ordem R$</label>
     <input id="ts-corretagem" type="number" value="0" min="0" step="0.01" style="width:72px;">
   </div>
+  <div class="ts-field">
+    <label for="ts-modo-risco">Camada 0 de risco</label>
+    <select id="ts-modo-risco">
+      <option value="avaliado" selected>Avaliado (stop obrigatório)</option>
+      <option value="livre">Livre declarado</option>
+    </select>
+  </div>
+  <div class="ts-field">
+    <label for="ts-risco-pct">Risco/operação %</label>
+    <input id="ts-risco-pct" type="number" value="1" min="0.1" max="5" step="0.1" style="width:64px;">
+  </div>
+  <div class="ts-field">
+    <label for="ts-limite-perda-pct">Limite perda sessão %</label>
+    <input id="ts-limite-perda-pct" type="number" value="3" min="0.5" max="20" step="0.5" style="width:64px;">
+  </div>
   <button id="ts-btn-nova" class="btn btn-green" type="button">Nova Sessão</button>
   <button id="ts-btn-play" class="btn btn-outline" type="button">▶ Play</button>
   <button id="ts-btn-step" class="btn btn-outline" type="button">⏭ +1 Candle</button>
@@ -420,6 +435,7 @@
   </label>
   <span id="ts-progresso" class="ts-progress-pill">Candle 0 / 0</span>
   <span class="ts-progress-pill" title="Regra de margem do treino">Margem: sem alavancagem (exposição até 100% do patrimônio; liquidação a 20%) · Histórico B3 = candle diário (D1)</span>
+  <span id="ts-camada0" class="ts-progress-pill" title="Camada 0 de risco da sessão">Camada 0 de risco: carregando…</span>
 </div>
 
 <!-- KPIs da Sessão -->
@@ -524,7 +540,7 @@
         </label>
         <label>
           Stop Loss
-          <input id="ts-order-sl" type="number" step="0.01" placeholder="Opcional">
+          <input id="ts-order-sl" type="number" step="0.01" placeholder="Obrigatório no avaliado">
         </label>
         <label>
           Take Profit
@@ -548,6 +564,9 @@
           Nota do motivo (opcional, fica no registro)
           <input id="ts-order-motivo-texto" type="text" maxlength="200" placeholder="Por que entrar agora?">
         </label>
+      </div>
+      <div id="ts-risco-preview" style="font-size:0.76rem; color:var(--text-muted); margin:0.4rem 0;">
+        Camada 0: informe o stop para ver risco planejado e quantidade máxima.
       </div>
       <div class="ts-order-actions">
         <button id="ts-btn-buy" class="ts-btn-buy" type="button">COMPRAR</button>
@@ -700,4 +719,4 @@
   <div id="ts-estudo-book" style="font-size:0.82rem; margin-top:0.6rem;"></div>
 </div>
 
-<script src="/static/js/trader_sim.js?v=6"></script>
+<script src="/static/js/trader_sim.js?v=7"></script>

@@ -37,6 +37,10 @@ class CreateSessionRequest(BaseModel):
     modo_fonte: str = Field(default="sintetico")
     seed: Optional[int] = None
     corretagem_por_ordem: float = Field(default=0.0, ge=0.0, le=1000.0)
+    # Camada 0 de risco: avaliado (padrão) ou livre declarado.
+    modo_risco: str = Field(default="avaliado", max_length=20)
+    risco_por_operacao_pct: float = Field(default=1.0, ge=0.1, le=5.0)
+    limite_perda_sessao_pct: float = Field(default=3.0, ge=0.5, le=20.0)
 
 
 class StepSessionRequest(BaseModel):
@@ -78,6 +82,9 @@ async def create_trader_sim_session(
             modo_fonte=body.modo_fonte,
             seed=body.seed,
             corretagem_por_ordem=body.corretagem_por_ordem,
+            modo_risco=body.modo_risco,
+            risco_por_operacao_pct=body.risco_por_operacao_pct,
+            limite_perda_sessao_pct=body.limite_perda_sessao_pct,
         )
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))

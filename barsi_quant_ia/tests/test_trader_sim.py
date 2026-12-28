@@ -12,7 +12,9 @@ from barsi.api.http import app
 from barsi.config import settings
 from barsi.domain.trader_sim import (
     TAXA_B3_PCT,
+    RecusaRiscoCamada0,
     TraderSimEngine,
+    avaliar_camada0,
     calcular_medicao_criterio,
     calcular_ema,
     gerar_book_ofertas,
@@ -222,11 +224,29 @@ def test_api_trader_sim_ciclo_completo_e_auth(tmp_path, monkeypatch):
     sid = sess["session_id"]
     assert sess["ticker"] == "PETR4"
     assert sess["progresso"]["atual"] == 40
+    assert sess["camada0"]["modo_risco"] == "avaliado"
+    assert "stop obrigatório" in sess["camada0"]["regra"]
+    assert "ts-camada0" in page.text and "ts-modo-risco" in page.text
 
-    # Ordem MARKET BUY
-    r_buy = client.post(
+    # Camada 0: abertura sem stop no modo avaliado e recusada com mensagem clara
+    r_sem_stop = client.post(
         f"/api/trader-sim/sessions/{sid}/orders",
         json={"lado": "BUY", "tipo": "MARKET", "quantidade": 100},
+        headers=headers1,
+    )
+    assert r_sem_stop.status_code == 400
+    assert "sem stop" in r_sem_stop.json()["detail"]
+    # Sem CSRF a escrita continua barrada (Camada 0 nao afrouxa a protecao)
+    assert client.post(
+        f"/api/trader-sim/sessions/{sid}/orders",
+        json={"lado": "BUY", "tipo": "MARKET", "quantidade": 100},
+    ).status_code in (400, 403)
+
+    # Ordem MARKET BUY com stop declarado dentro do risco
+    stop_buy = round(sess["book"]["best_ask"] * 0.98, 2)
+    r_buy = client.post(
+        f"/api/trader-sim/sessions/{sid}/orders",
+        json={"lado": "BUY", "tipo": "MARKET", "quantidade": 100, "stop_loss": stop_buy},
         headers=headers1,
     )
     assert r_buy.status_code == 200
@@ -236,7 +256,8 @@ def test_api_trader_sim_ciclo_completo_e_auth(tmp_path, monkeypatch):
     preco_lim = round(sess["book"]["best_bid"] - 0.50, 2)
     r_lim = client.post(
         f"/api/trader-sim/sessions/{sid}/orders",
-        json={"lado": "BUY", "tipo": "LIMIT", "quantidade": 100, "preco_gatilho": preco_lim},
+        json={"lado": "BUY", "tipo": "LIMIT", "quantidade": 100,
+              "preco_gatilho": preco_lim, "stop_loss": round(preco_lim * 0.98, 2)},
         headers=headers1,
     )
     assert r_lim.status_code == 200
@@ -427,6 +448,10 @@ def test_registro_contexto_liquido_e_painel(tmp_path):
     assert r["motivo_entrada"] == "leitura_book"
     assert r["motivo_texto"] == "imbalance comprador"
     assert r["stop_planejado"] is not None and r["take_planejado"] is not None
+    assert r["modo_risco"] == "avaliado"
+    assert r["regra_risco"] == "dentro_do_risco"
+    assert r["risco_planejado"] is not None and 0 < r["risco_planejado"] <= 1000.0
+    assert r["risco_pct_capital"] is not None and r["risco_pct_capital"] <= 1.0
     assert r["aderencia"] in ("seguiu_plano", "desviou_plano")
     assert r["duracao_candles"] == 3
     assert r["spread_entrada"] == book["spread"]
@@ -445,6 +470,7 @@ def test_registro_contexto_liquido_e_painel(tmp_path):
         assert r["imposto"] == 0.0
     import json as _json
     contexto = _json.loads(r["contexto_json"])
+    assert contexto["entrada"]["camada0"]["regra_aplicada"] == "dentro_do_risco"
     assert contexto["entrada"]["imbalance"] == book["imbalance"]
     assert contexto["saida"]["candle_ts"] > contexto["entrada"]["candle_ts"]
 
@@ -530,3 +556,120 @@ def test_medicao_criterio_sem_operacoes_declara_vazio():
     assert m["ic95_inferior"] is None and m["taxa_acerto_pct"] is None
     assert m["baselines"]["contrafactual_regra_fixa"]["total"] == 0
     assert "nenhum numero inventado" in m["afirmacao"]
+
+
+def test_camada0_avaliado_recusa_sem_stop_e_aceita_dentro_do_risco():
+    estado = novo_estado_inicial(100000.0, modo_risco="avaliado")
+    candle = {"ts": 1, "label": "10:00", "open": 20.0, "high": 20.2, "low": 19.9,
+              "close": 20.0, "volume": 1000}
+    book = {"best_bid": 19.99, "best_ask": 20.00}
+    try:
+        TraderSimEngine.executar_ordem_mercado(estado, "BUY", 100, book, candle)
+        assert False, "sem stop no avaliado deveria recusar"
+    except RecusaRiscoCamada0 as exc:
+        assert exc.decisao["regra_aplicada"] == "stop_obrigatorio"
+        assert "sem stop" in str(exc)
+    assert estado["posicao"]["quantidade"] == 0
+    # Stop 19,00: distancia 1,00; risco maximo 1% de 100 mil = R$ 1.000 -> ate 1000.
+    decisao = avaliar_camada0(estado, "BUY", 1000, 20.0, stop_loss=19.0)
+    assert decisao["permitido"] is True
+    assert decisao["quantidade_maxima_por_risco"] == 1000
+    assert decisao["risco_planejado"] == 1000.0
+    TraderSimEngine.executar_ordem_mercado(
+        estado, "BUY", 100, book, candle, stop_loss=19.0, ticker="BBAS3"
+    )
+    assert estado["posicao"]["quantidade"] == 100
+    assert estado["posicao"]["contexto_entrada"]["camada0"]["risco_planejado"] == 100.0
+
+
+def test_camada0_tamanho_por_risco_e_stop_lado_errado():
+    estado = novo_estado_inicial(
+        10000.0, modo_risco="avaliado", risco_por_operacao_pct=1.0
+    )
+    # Risco maximo R$ 100; distancia 0,50 -> quantidade maxima 200.
+    decisao = avaliar_camada0(estado, "BUY", 201, 20.0, stop_loss=19.5)
+    assert decisao["permitido"] is False
+    assert decisao["regra_aplicada"] == "risco_por_operacao"
+    assert decisao["quantidade_maxima_por_risco"] == 200
+    assert "Quantidade máxima" in decisao["mensagem"]
+    assert avaliar_camada0(estado, "BUY", 200, 20.0, stop_loss=19.5)["permitido"]
+    errado = avaliar_camada0(estado, "BUY", 100, 20.0, stop_loss=20.5)
+    assert errado["regra_aplicada"] == "stop_lado_errado"
+    # Short: stop acima; distancia 1,00, risco R$ 100 -> maximo 100.
+    assert avaliar_camada0(estado, "SELL", 100, 20.0, stop_loss=21.0)["permitido"]
+    assert not avaliar_camada0(estado, "SELL", 101, 20.0, stop_loss=21.0)["permitido"]
+
+
+def test_camada0_limite_perda_bloqueia_abertura_mas_fechar_sempre():
+    estado = novo_estado_inicial(
+        100000.0, modo_risco="avaliado", limite_perda_sessao_pct=3.0
+    )
+    candle = {"ts": 1, "label": "10:00", "open": 20.0, "high": 20.2, "low": 19.9,
+              "close": 20.0, "volume": 1000}
+    book = {"best_bid": 19.99, "best_ask": 20.00}
+    TraderSimEngine.executar_ordem_mercado(
+        estado, "BUY", 100, book, candle, stop_loss=19.0, ticker="BBAS3"
+    )
+    # Perda da sessao atinge o limite (3% de 100 mil = R$ 3.000).
+    estado["saldo_atual"] = 97000.0
+    decisao = avaliar_camada0(estado, "BUY", 100, 20.0, stop_loss=19.0)
+    assert decisao["permitido"] is False
+    assert decisao["regra_aplicada"] == "limite_perda_sessao"
+    # Reversao tambem abre mao nova: bloqueada.
+    assert not avaliar_camada0(estado, "SELL", 200, 20.0, stop_loss=21.0)["permitido"]
+    # Fechar continua permitido mesmo sem stop na ordem de saida.
+    fechamento = avaliar_camada0(estado, "SELL", 100, 20.0)
+    assert fechamento["permitido"] is True
+    assert fechamento["regra_aplicada"] == "fechamento_sempre_permitido"
+    TraderSimEngine.executar_ordem_mercado(estado, "SELL", 100, book, candle, ticker="BBAS3")
+    assert estado["posicao"]["quantidade"] == 0
+
+
+def test_camada0_modo_livre_declarado_e_pendente_cancelada_no_limite():
+    livre = novo_estado_inicial(100000.0, modo_risco="livre")
+    decisao = avaliar_camada0(livre, "BUY", 100, 20.0)
+    assert decisao["permitido"] is True
+    assert decisao["regra_aplicada"] == "modo_livre_declarado"
+
+    estado = novo_estado_inicial(100000.0, modo_risco="avaliado")
+    TraderSimEngine.registrar_ordem_pendente(
+        estado, "BUY", "LIMIT", 100, preco_gatilho=19.0, stop_loss=18.5,
+        criado_em="10:00",
+    )
+    estado["saldo_atual"] = 96000.0  # perda acima do limite de 3%
+    candle = {"ts": 2, "label": "10:05", "open": 19.2, "high": 19.4, "low": 18.9,
+              "close": 19.1, "volume": 1000}
+    TraderSimEngine.processar_candle(estado, candle, ticker="BBAS3")
+    assert estado["posicao"]["quantidade"] == 0
+    assert estado["ordens_pendentes"] == []
+    assert estado["recusas_risco"][0]["regra_aplicada"] == "limite_perda_sessao"
+    assert "Camada 0" in estado["ultimo_alerta"]
+
+
+def test_camada0_service_registra_recusa_e_isola_usuario(tmp_path):
+    canonical_db = str(tmp_path / "barsi_memory.db")
+    sqlite3.connect(canonical_db).close()
+    svc = TraderSimService(canonical_db)
+    s = svc.criar_sessao(user_id=1, ticker="BBAS3", timeframe="M5", seed=7)
+    assert s["camada0"]["modo_risco"] == "avaliado"
+    sid = s["session_id"]
+    try:
+        svc.enviar_ordem(sid, user_id=1, lado="BUY", tipo="MARKET", quantidade=100)
+        assert False, "sem stop deveria recusar"
+    except RecusaRiscoCamada0:
+        pass
+    recusas = svc.repo.list_recusas_risco(user_id=1)
+    assert len(recusas) == 1
+    assert recusas[0]["regra_aplicada"] == "stop_obrigatorio"
+    assert svc.repo.list_recusas_risco(user_id=2) == []
+    painel = svc.obter_estado(sid, user_id=1)["painel_registro"]
+    assert painel["recusas_risco"]["total"] == 1
+    assert painel["recusas_risco"]["por_regra"] == {"stop_obrigatorio": 1}
+    # Modo livre declarado aceita sem stop e declara na tela/payload.
+    s2 = svc.criar_sessao(user_id=1, ticker="BBAS3", seed=7, modo_risco="livre")
+    assert s2["camada0"]["modo_risco"] == "livre"
+    assert "livre declarado" in s2["camada0"]["regra"]
+    s2 = svc.enviar_ordem(
+        s2["session_id"], user_id=1, lado="BUY", tipo="MARKET", quantidade=100
+    )
+    assert s2["posicao"]["quantidade"] == 100

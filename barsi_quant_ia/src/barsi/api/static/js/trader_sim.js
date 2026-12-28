@@ -100,6 +100,7 @@
       pausarReplay();
     }
     renderKPIs();
+    renderCamada0();
     renderDOM();
     renderTape();
     renderPosicaoEOrdens();
@@ -107,6 +108,48 @@
     renderBookSimulado();
     renderRegistro();
     desenharGrafico();
+  }
+
+  function renderCamada0() {
+    const el = document.getElementById("ts-camada0");
+    const c = state.session && state.session.camada0;
+    if (el && c) {
+      el.textContent = c.regra +
+        " Perda da sessão: " + fmtMoney(c.perda_sessao_atual) +
+        " de " + fmtMoney(c.limite_perda_valor) +
+        (c.novas_aberturas_bloqueadas ? " — NOVAS ABERTURAS BLOQUEADAS (fechar continua permitido)." : ".");
+    }
+    atualizarPreviewRisco();
+  }
+
+  function atualizarPreviewRisco() {
+    const el = document.getElementById("ts-risco-preview");
+    if (!el) return;
+    const c = state.session && state.session.camada0;
+    if (!c) { el.textContent = "Camada 0: crie uma sessão para ver a regra de risco."; return; }
+    if (c.modo_risco === "livre") {
+      el.textContent = "Camada 0 em modo livre declarado: sem stop obrigatório e sem limite de risco/perda (margem continua valendo).";
+      return;
+    }
+    const tipo = document.getElementById("ts-order-type").value;
+    const precoGatilho = Number(document.getElementById("ts-order-price").value || 0);
+    const ref = tipo !== "MARKET" && precoGatilho > 0
+      ? precoGatilho
+      : Number((state.session.candle_atual || {}).close || 0);
+    const sl = Number(document.getElementById("ts-order-sl").value || 0);
+    const qtd = parseInt(document.getElementById("ts-order-qty").value || "0", 10);
+    if (!sl || !ref) {
+      el.textContent = "Camada 0 (avaliado): abertura/aumento sem stop é recusado. Informe o stop loss; fechar/reduzir é sempre permitido.";
+      return;
+    }
+    const distancia = Math.abs(ref - sl);
+    if (!distancia) { el.textContent = "Camada 0: stop igual ao preço de referência é inválido."; return; }
+    const qtdMax = Math.floor(c.risco_maximo_valor / distancia);
+    const risco = qtd * distancia;
+    el.textContent = "Camada 0 (avaliado): risco planejado " + fmtMoney(risco) +
+      " de no máximo " + fmtMoney(c.risco_maximo_valor) +
+      " (" + c.risco_por_operacao_pct + "% do capital) · quantidade máxima pela distância ao stop: " +
+      qtdMax + (qtd > qtdMax ? " — quantidade atual seria recusada." : ".");
   }
 
   async function criarNovaSessao() {
@@ -126,6 +169,9 @@
           saldo_inicial: saldo,
           qtd_candles: 180,
           corretagem_por_ordem: Number(document.getElementById("ts-corretagem").value || 0),
+          modo_risco: document.getElementById("ts-modo-risco").value,
+          risco_por_operacao_pct: Number(document.getElementById("ts-risco-pct").value || 1),
+          limite_perda_sessao_pct: Number(document.getElementById("ts-limite-perda-pct").value || 3),
         }),
       });
       state.panOffset = 0;
@@ -896,6 +942,10 @@
 
   function setupEventos() {
     document.getElementById("ts-btn-nova").addEventListener("click", criarNovaSessao);
+    ["ts-order-qty", "ts-order-sl", "ts-order-price", "ts-order-type"].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) { el.addEventListener("input", atualizarPreviewRisco); el.addEventListener("change", atualizarPreviewRisco); }
+    });
     document.getElementById("ts-btn-step").addEventListener("click", function () { avancarCandles(1); });
     document.getElementById("ts-btn-play").addEventListener("click", function () {
       if (state.replayTimer) pausarReplay();

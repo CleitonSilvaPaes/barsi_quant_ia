@@ -48,6 +48,224 @@ def normalizar_motivo(motivo: Optional[str]) -> str:
     return m if m in MOTIVOS_ENTRADA else "sem_motivo_declarado"
 
 
+# Camada 0 de risco (regras determinísticas antes de qualquer modelo):
+# modo avaliado exige stop declarado, limita o risco planejado por
+# operação a um percentual fixo do capital da sessão (quantidade máxima
+# = risco em R$ / distância ao stop) e bloqueia novas aberturas quando
+# a perda da sessão atinge o limite. Fechar/reduzir é sempre permitido.
+# Modo livre é declarado e não aplica as recusas (margem continua valendo).
+RISCO_POR_OPERACAO_PADRAO_PCT = 1.0
+LIMITE_PERDA_SESSAO_PADRAO_PCT = 3.0
+MODOS_RISCO = ("avaliado", "livre")
+
+
+def normalizar_config_risco(
+    modo_risco: Optional[str] = None,
+    risco_por_operacao_pct: Optional[float] = None,
+    limite_perda_sessao_pct: Optional[float] = None,
+    config: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Config da Camada 0 com tetos duros; sessão antiga sem config = livre legado."""
+    cfg = dict(config or {})
+    modo = str(modo_risco or cfg.get("modo_risco") or "livre").strip().lower()
+    if modo not in MODOS_RISCO:
+        modo = "livre"
+    risco = risco_por_operacao_pct
+    if risco is None:
+        risco = cfg.get("risco_por_operacao_pct", RISCO_POR_OPERACAO_PADRAO_PCT)
+    limite = limite_perda_sessao_pct
+    if limite is None:
+        limite = cfg.get("limite_perda_sessao_pct", LIMITE_PERDA_SESSAO_PADRAO_PCT)
+    return {
+        "modo_risco": modo,
+        "risco_por_operacao_pct": round(max(0.1, min(float(risco), 5.0)), 4),
+        "limite_perda_sessao_pct": round(max(0.5, min(float(limite), 20.0)), 4),
+        "legado_sem_config": not cfg and modo_risco is None,
+    }
+
+
+class RecusaRiscoCamada0(ValueError):
+    """Recusa determinística da Camada 0, com a decisão para o registro."""
+
+    def __init__(self, decisao: Dict[str, Any]):
+        self.decisao = decisao
+        super().__init__(str(decisao.get("mensagem") or "Operação recusada pela Camada 0 de risco."))
+
+
+def _patrimonio_referencia(estado: Dict[str, Any], preco: float) -> float:
+    pos = estado.get("posicao") or {}
+    qtd = int(pos.get("quantidade", 0) or 0)
+    pm = float(pos.get("preco_medio", 0.0) or 0.0)
+    pnl = (float(preco) - pm) * qtd if qtd > 0 else (pm - float(preco)) * abs(qtd) if qtd < 0 else 0.0
+    return round(float(estado.get("saldo_atual", 0.0)) + pnl, 2)
+
+
+def resumo_camada0(estado: Dict[str, Any], preco_referencia: float) -> Dict[str, Any]:
+    """Declaração da Camada 0 da sessão para a tela (web e app, mesma fonte)."""
+    cfg = normalizar_config_risco(config=estado.get("config_risco"))
+    capital = round(float(estado.get("saldo_inicial", 0.0) or 0.0), 2)
+    limite_valor = round(capital * cfg["limite_perda_sessao_pct"] / 100.0, 2)
+    patrimonio = _patrimonio_referencia(estado, preco_referencia)
+    perda = round(max(0.0, capital - patrimonio), 2)
+    bloqueado = cfg["modo_risco"] == "avaliado" and limite_valor > 0 and perda >= limite_valor - 1e-9
+    if cfg["modo_risco"] == "avaliado":
+        regra = (
+            "Camada 0 (avaliado): stop obrigatório para abrir/aumentar; risco planejado "
+            f"máximo de {cfg['risco_por_operacao_pct']:g}% do capital da sessão por operacao "
+            "(quantidade máxima = risco em R$ / distância ao stop); novas aberturas "
+            f"bloqueadas ao atingir perda de {cfg['limite_perda_sessao_pct']:g}% do capital "
+            "da sessão. Fechar ou reduzir é sempre permitido."
+        )
+    else:
+        regra = (
+            "Camada 0 (livre declarado): sem stop obrigatório e sem limite de risco/perda "
+            "da sessão; margem sem alavancagem e liquidação continuam valendo."
+            + (" Sessão antiga sem config de risco." if cfg["legado_sem_config"] else "")
+        )
+    return {
+        **cfg,
+        "capital_sessao": capital,
+        "risco_maximo_valor": round(capital * cfg["risco_por_operacao_pct"] / 100.0, 2),
+        "limite_perda_valor": limite_valor,
+        "patrimonio_referencia": patrimonio,
+        "perda_sessao_atual": perda,
+        "perda_restante_ate_limite": round(max(0.0, limite_valor - perda), 2),
+        "novas_aberturas_bloqueadas": bloqueado,
+        "regra": regra,
+    }
+
+
+def avaliar_camada0(
+    estado: Dict[str, Any],
+    lado: str,
+    quantidade: int,
+    preco_referencia: float,
+    stop_loss: Optional[float] = None,
+    tipo: str = "MARKET",
+) -> Dict[str, Any]:
+    """Decisão da Camada 0 para uma ordem, sem executar nada."""
+    lado_up = str(lado or "").strip().upper()
+    qtd_exec = int(quantidade)
+    preco = float(preco_referencia)
+    pos = estado.get("posicao") or {}
+    qtd_atual = int(pos.get("quantidade", 0) or 0)
+    signed = qtd_exec if lado_up == "BUY" else -qtd_exec
+    projetada = qtd_atual + signed
+    if qtd_atual == 0:
+        acao = "abertura"
+    elif (qtd_atual > 0) == (signed > 0):
+        acao = "aumento"
+    elif projetada == 0 or (projetada > 0) == (qtd_atual > 0):
+        acao = "fechamento"
+    else:
+        acao = "reversao"
+    resumo = resumo_camada0(estado, preco)
+    # Stop efetivo: no aumento vale o stop já declarado da posição; em
+    # abertura/reversão o stop precisa vir nesta ordem (o antigo era da
+    # mão contrária).
+    stop_efetivo = stop_loss
+    if stop_efetivo is None and acao == "aumento":
+        stop_efetivo = pos.get("stop_loss")
+    distancia = (
+        round(abs(preco - float(stop_efetivo)), 4)
+        if stop_efetivo is not None and float(stop_efetivo) > 0 else None
+    )
+    risco_planejado = (
+        round(abs(projetada) * distancia, 2)
+        if distancia is not None and acao != "fechamento" else None
+    )
+    quantidade_maxima = (
+        int(resumo["risco_maximo_valor"] // distancia)
+        if distancia and distancia > 0 else None
+    )
+    decisao: Dict[str, Any] = {
+        "camada0": True,
+        "modo_risco": resumo["modo_risco"],
+        "acao": acao,
+        "lado": lado_up,
+        "tipo": str(tipo or "MARKET").strip().upper(),
+        "quantidade_solicitada": qtd_exec,
+        "quantidade_projetada": projetada,
+        "preco_referencia": round(preco, 4),
+        "stop_loss": float(stop_efetivo) if stop_efetivo is not None else None,
+        "distancia_stop": distancia,
+        "capital_sessao": resumo["capital_sessao"],
+        "risco_por_operacao_pct": resumo["risco_por_operacao_pct"],
+        "risco_maximo_valor": resumo["risco_maximo_valor"],
+        "risco_planejado": risco_planejado,
+        "risco_pct_capital": (
+            round(risco_planejado / resumo["capital_sessao"] * 100.0, 4)
+            if risco_planejado is not None and resumo["capital_sessao"] > 0 else None
+        ),
+        "quantidade_maxima_por_risco": quantidade_maxima,
+        "limite_perda_sessao_pct": resumo["limite_perda_sessao_pct"],
+        "limite_perda_valor": resumo["limite_perda_valor"],
+        "perda_sessao_atual": resumo["perda_sessao_atual"],
+        "permitido": True,
+        "regra_aplicada": "dentro_do_risco",
+        "mensagem": None,
+    }
+
+    def recusar(regra: str, mensagem: str) -> Dict[str, Any]:
+        decisao.update({"permitido": False, "regra_aplicada": regra, "mensagem": mensagem})
+        return decisao
+
+    if acao == "fechamento":
+        decisao["regra_aplicada"] = "fechamento_sempre_permitido"
+        return decisao
+    if resumo["modo_risco"] == "livre":
+        decisao["regra_aplicada"] = "modo_livre_declarado"
+        return decisao
+    if resumo["novas_aberturas_bloqueadas"]:
+        return recusar(
+            "limite_perda_sessao",
+            "Camada 0: limite de perda da sessão atingido "
+            f"(perda de R$ {resumo['perda_sessao_atual']:,.2f} >= limite de "
+            f"R$ {resumo['limite_perda_valor']:,.2f}, "
+            f"{resumo['limite_perda_sessao_pct']:g}% do capital). "
+            "Novas aberturas bloqueadas; fechar ou reduzir continua permitido.",
+        )
+    if stop_efetivo is None or float(stop_efetivo) <= 0:
+        return recusar(
+            "stop_obrigatorio",
+            "Camada 0 (modo avaliado): operação de abertura/aumento recusada sem stop "
+            "declarado. Informe o stop loss ou crie a sessão em modo livre declarado.",
+        )
+    stop_f = float(stop_efetivo)
+    if (projetada > 0 and stop_f >= preco) or (projetada < 0 and stop_f <= preco):
+        lado_stop = "abaixo" if projetada > 0 else "acima"
+        return recusar(
+            "stop_lado_errado",
+            f"Camada 0: stop inválido para a posição projetada; ele precisa ficar {lado_stop} "
+            f"do preço de referência ({preco:g}).",
+        )
+    if quantidade_maxima is not None and abs(projetada) > quantidade_maxima:
+        return recusar(
+            "risco_por_operacao",
+            "Camada 0: risco planejado de "
+            f"R$ {risco_planejado:,.2f} passa do máximo de "
+            f"R$ {resumo['risco_maximo_valor']:,.2f} "
+            f"({resumo['risco_por_operacao_pct']:g}% do capital da sessão). "
+            f"Quantidade máxima pela distância ao stop: {quantidade_maxima}.",
+        )
+    return decisao
+
+
+def validar_camada0(
+    estado: Dict[str, Any],
+    lado: str,
+    quantidade: int,
+    preco_referencia: float,
+    stop_loss: Optional[float] = None,
+    tipo: str = "MARKET",
+) -> Dict[str, Any]:
+    """Como avaliar_camada0, mas levanta RecusaRiscoCamada0 se recusada."""
+    decisao = avaliar_camada0(estado, lado, quantidade, preco_referencia, stop_loss, tipo)
+    if not decisao["permitido"]:
+        raise RecusaRiscoCamada0(decisao)
+    return decisao
+
+
 def contexto_de_candle_book(
     candle: Dict[str, Any],
     book: Optional[Dict[str, Any]] = None,
@@ -612,7 +830,11 @@ def gerar_book_ofertas(
 
 
 def novo_estado_inicial(
-    saldo_inicial: float, corretagem_por_ordem: float = 0.0
+    saldo_inicial: float,
+    corretagem_por_ordem: float = 0.0,
+    modo_risco: str = "livre",
+    risco_por_operacao_pct: float = RISCO_POR_OPERACAO_PADRAO_PCT,
+    limite_perda_sessao_pct: float = LIMITE_PERDA_SESSAO_PADRAO_PCT,
 ) -> Dict[str, Any]:
     """Cria estrutura de estado em memória de uma nova sessão de treino."""
     saldo = round(float(saldo_inicial), 2)
@@ -622,6 +844,9 @@ def novo_estado_inicial(
         "pico_patrimonio": saldo,
         "drawdown_max_pct": 0.0,
         "corretagem_por_ordem": round(max(0.0, float(corretagem_por_ordem or 0.0)), 2),
+        "config_risco": normalizar_config_risco(
+            modo_risco, risco_por_operacao_pct, limite_perda_sessao_pct
+        ),
         "posicao": {
             "quantidade": 0,  # >0 Long, <0 Short
             "preco_medio": 0.0,
@@ -898,7 +1123,11 @@ class TraderSimEngine:
             preco_exec = float(book.get("best_bid") or candle["close"])
         else:
             raise ValueError("Lado inválido. Use BUY ou SELL.")
+        decisao = validar_camada0(
+            estado, lado_up, int(quantidade), preco_exec, stop_loss, "MARKET"
+        )
         cls.validar_margem(estado, lado_up, int(quantidade), preco_exec)
+        contexto_extra = {**(contexto_extra or {}), "camada0": decisao}
 
         trades = cls._aplicar_execucao(
             estado=estado,
@@ -939,7 +1168,11 @@ class TraderSimEngine:
             raise ValueError("Quantidade deve ser maior que zero.")
         if preco_gatilho is None or float(preco_gatilho) <= 0:
             raise ValueError("Preço gatilho deve ser maior que zero.")
+        decisao = validar_camada0(
+            estado, lado_up, int(quantidade), float(preco_gatilho), stop_loss, tipo_up
+        )
         cls.validar_margem(estado, lado_up, int(quantidade), float(preco_gatilho))
+        contexto = {**(contexto or {}), "camada0": decisao}
 
         ordem = {
             "id": uuid.uuid4().hex[:10],
@@ -952,6 +1185,7 @@ class TraderSimEngine:
             "status": "pendente",
             "criado_em": criado_em,
             "contexto": dict(contexto) if contexto else None,
+            "camada0": decisao,
         }
         estado.setdefault("ordens_pendentes", []).append(ordem)
         return ordem
@@ -1011,6 +1245,21 @@ class TraderSimEngine:
 
             if acionou:
                 try:
+                    validar_camada0(
+                        estado, lado, int(ordem["quantidade"]), gatilho,
+                        ordem.get("stop_loss"), tipo,
+                    )
+                except RecusaRiscoCamada0 as exc:
+                    # Camada 0 no acionamento (ex.: limite de perda atingido
+                    # depois do registro): cancela e deixa a recusa registrada.
+                    estado.setdefault("recusas_risco", []).append(
+                        {**exc.decisao, "preco_gatilho": gatilho}
+                    )
+                    estado["ultimo_alerta"] = (
+                        "Ordem pendente cancelada pela Camada 0: " + str(exc)
+                    )
+                    continue
+                try:
                     cls.validar_margem(estado, lado, int(ordem["quantidade"]), gatilho)
                 except ValueError:
                     # Sem margem no acionamento: ordem cancelada, não executa.
@@ -1020,7 +1269,7 @@ class TraderSimEngine:
                 # candle: o motivo declarado não se perde no acionamento.
                 ctx_exec = dict(ordem.get("contexto") or {})
                 ctx_exec.update(contexto_candle)
-                for chave in ("motivo_entrada", "motivo_texto"):
+                for chave in ("motivo_entrada", "motivo_texto", "camada0"):
                     if (ordem.get("contexto") or {}).get(chave):
                         ctx_exec[chave] = ordem["contexto"][chave]
                 ctx_exec["decisao"] = ordem.get("contexto")
