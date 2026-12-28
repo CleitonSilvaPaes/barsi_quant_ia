@@ -131,7 +131,7 @@ function renderizarCards() {
 
         <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.22); border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.65rem; margin-bottom: 0.85rem; font-size: 0.76rem;">
           <span style="color: var(--text-muted);">Sustentabilidade Proventos (ML-2):</span>
-          <span id="payout-pill-${esc(item.ticker)}" onclick="abrirModalPayout('${esc(item.ticker)}')" style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; padding: 0.18rem 0.55rem; border-radius: 9999px; font-weight: 600; background: rgba(255,255,255,0.06); font-size: 0.72rem;" title="Clique para ver explicabilidade matemática dos fatores">
+          <span id="payout-pill-${esc(item.ticker)}" data-ticker="${esc(item.ticker)}" onclick="abrirModalPayout(this.dataset.ticker)" style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; padding: 0.18rem 0.55rem; border-radius: 9999px; font-weight: 600; background: rgba(255,255,255,0.06); font-size: 0.72rem;" title="Clique para ver explicabilidade matemática dos fatores">
             ⏳ Carregando...
           </span>
         </div>
@@ -151,17 +151,17 @@ function renderizarCards() {
         </div>
 
         <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
-          <button onclick="enviarFeedback('${esc(item.ticker)}', 'CONCORDO')" class="btn ${isConcordo ? 'btn-green' : 'btn-outline'}" style="flex:1; justify-content:center; font-size:0.8rem;">
+          <button data-ticker="${esc(item.ticker)}" onclick="enviarFeedback(this.dataset.ticker, 'CONCORDO')" class="btn ${isConcordo ? 'btn-green' : 'btn-outline'}" style="flex:1; justify-content:center; font-size:0.8rem;">
             👍 Concordo
           </button>
-          <button onclick="enviarFeedback('${esc(item.ticker)}', 'DISCORDO')" class="btn ${isDiscordo ? 'btn-amber' : 'btn-outline'}" style="flex:1; justify-content:center; font-size:0.8rem;">
+          <button data-ticker="${esc(item.ticker)}" onclick="enviarFeedback(this.dataset.ticker, 'DISCORDO')" class="btn ${isDiscordo ? 'btn-amber' : 'btn-outline'}" style="flex:1; justify-content:center; font-size:0.8rem;">
             👎 Discordo
           </button>
         </div>
 
         <div style="display: flex; gap: 0.35rem;">
           <input type="text" id="custom-fb-${esc(item.ticker)}" class="tbl-input" placeholder="Justificativa ou nota personalizada..." value="${(feedbackAtual !== 'CONCORDO' && feedbackAtual !== 'DISCORDO') ? esc(feedbackAtual) : ''}" style="font-size:0.78rem;" />
-          <button onclick="enviarCustomFeedback('${esc(item.ticker)}')" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Salvar</button>
+          <button data-ticker="${esc(item.ticker)}" onclick="enviarCustomFeedback(this.dataset.ticker)" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Salvar</button>
         </div>
       </div>
     `;

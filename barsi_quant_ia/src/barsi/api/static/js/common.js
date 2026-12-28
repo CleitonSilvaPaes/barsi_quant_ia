@@ -52,7 +52,7 @@ function showToast(msg, type = "success") {
   if (!container) return;
   const toast = document.createElement("div");
   toast.className = `toast ${type === 'success' ? 'toast-success' : 'toast-error'}`;
-  toast.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> <span>${msg}</span>`;
+  toast.innerHTML = `<span>${type === 'success' ? '✅' : '❌'}</span> <span>${esc(msg)}</span>`;
   container.appendChild(toast);
   setTimeout(() => {
     toast.style.opacity = '0';

@@ -164,7 +164,7 @@ def test_proventos_b3_registram_ignorados_com_motivo(tmp_path):
 
 def test_documento_antes_do_relatorio_aparece_a_parte(tmp_path):
     repo = BudgetRepository(str(tmp_path / "teste.db"))
-    assert repo.get_schema_version() == SCHEMA_VERSION == 12
+    assert repo.get_schema_version() == SCHEMA_VERSION == 13
     repo.registrar_anuncio_oficial_visto("999", "SAPR4")
     dados = relatorio(repo)
     assert dados["totais"]["vistos"] == 0

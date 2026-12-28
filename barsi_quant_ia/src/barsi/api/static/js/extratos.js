@@ -173,8 +173,8 @@ function renderizarListaCategorias() {
         <td style="padding:0.5rem 0.8rem; font-weight:600;">${esc(c.name)}</td>
         <td style="padding:0.5rem 0.8rem;"><span class="badge-aguardar" style="font-size:0.75rem; text-transform:uppercase;">${esc(c.kind)}</span></td>
         <td style="padding:0.5rem 0.8rem; text-align:center; white-space:nowrap;">
-          <button class="btn btn-outline" onclick="editarCategoria(${Number(c.id) || 0}, '${esc(c.name)}', '${esc(c.kind)}')" style="padding:0.15rem 0.4rem; font-size:0.75rem;" title="Editar">✏️</button>
-          <button class="btn btn-outline" onclick="excluirCategoria(${Number(c.id) || 0}, '${esc(c.name)}')" style="padding:0.15rem 0.4rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
+          <button class="btn btn-outline" data-name="${esc(c.name)}" data-kind="${esc(c.kind)}" onclick="editarCategoria(${Number(c.id) || 0}, this.dataset.name, this.dataset.kind)" style="padding:0.15rem 0.4rem; font-size:0.75rem;" title="Editar">✏️</button>
+          <button class="btn btn-outline" data-name="${esc(c.name)}" onclick="excluirCategoria(${Number(c.id) || 0}, this.dataset.name)" style="padding:0.15rem 0.4rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
         </td>
       </tr>
     `).join("");
@@ -305,7 +305,7 @@ function linhaTransacaoHtml(t) {
           <td style="text-align: center;"><span class="badge-acumular">CONCILIADO</span></td>
           <td style="text-align: center; white-space:nowrap;">
             <button class="btn btn-outline" onclick="abrirModalEditarTransacao(${Number(t.id) || 0})" style="padding:0.2rem 0.45rem; font-size:0.75rem;" title="Editar">✏️</button>
-            <button class="btn btn-outline" onclick="excluirTransacao(${Number(t.id) || 0}, '${esc(t.descricao || '')}')" style="padding:0.2rem 0.45rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
+            <button class="btn btn-outline" data-descricao="${esc(t.descricao || '')}" onclick="excluirTransacao(${Number(t.id) || 0}, this.dataset.descricao)" style="padding:0.2rem 0.45rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
           </td>
         </tr>
       `;

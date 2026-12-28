@@ -32,7 +32,7 @@ def test_texto_calibrado_nas_tres_telas():
 def test_script_versionado_e_cache_novo():
     assert "insights.js?v=1" in _ler("api/templates/insights.html")
     assert "carteira.js?v=1" in _ler("api/templates/carteira.html")
-    assert "barsi-pwa-v1.18" in _ler("api/static/service-worker.js")
+    assert "barsi-pwa-v1.19" in _ler("api/static/service-worker.js")
 
 
 def test_status_do_modelo_diz_gbm_quando_gbm():

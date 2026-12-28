@@ -1062,7 +1062,9 @@ def test_custom_artifacts_api_endpoints_and_excel_export(tmp_path, monkeypatch):
     test_client = TestClient(app)
     test_client.cookies.clear()
     db_file = str(tmp_path / "artifacts_api_test.db")
-    repo = BudgetRepository(db_file)
+    # Posicao do mesmo dono do token admin (uid 2): artefato nao le
+    # dado de outro usuario.
+    repo = BudgetRepository(db_file, user_id=2)
     monkeypatch.setattr(settings, "sqlite_db_path", db_file)
 
     # Popula posições para teste

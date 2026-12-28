@@ -12,7 +12,9 @@ from fastapi import APIRouter, HTTPException, Request, Response
 
 from barsi.adapters.factory import AdapterFactory
 from barsi.adapters.history.budget_repository import BudgetRepository
-from barsi.api.common import get_canonical_positions, get_current_user
+from barsi.api.common import (
+    get_canonical_positions, get_current_user, get_user_budget_repo,
+    require_role_action)
 from barsi.config import settings
 from barsi.infra.logging import logger
 from barsi.services.wrapped_service import WrappedService
@@ -31,9 +33,9 @@ async def get_wrapped_data(year: int, request: Request) -> Dict[str, Any]:
     if not (2000 <= year <= 2100):
         raise HTTPException(status_code=400, detail="Ano inválido")
 
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     try:
-        positions = await get_canonical_positions()
+        positions = await get_canonical_positions(user_id=repo.user_id)
     except Exception as exc:
         logger.warning("wrapped_positions_fetch_failed", error=str(exc))
         positions = []
@@ -60,9 +62,9 @@ async def get_wrapped_image(year: int, request: Request) -> Response:
     if not (2000 <= year <= 2100):
         raise HTTPException(status_code=400, detail="Ano inválido")
 
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     try:
-        positions = await get_canonical_positions()
+        positions = await get_canonical_positions(user_id=repo.user_id)
     except Exception:
         positions = []
 
@@ -86,16 +88,14 @@ async def get_wrapped_image(year: int, request: Request) -> Response:
 @router.post("/api/wrapped/{year}/telegram")
 async def send_wrapped_telegram(year: int, request: Request) -> Dict[str, Any]:
     """Compila o Barsi Wrapped e dispara o card comemorativo e imagem para o Telegram do usuário."""
-    user = get_current_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Não autorizado")
+    user = require_role_action(request, action_type="edit")
 
     if not (2000 <= year <= 2100):
         raise HTTPException(status_code=400, detail="Ano inválido")
 
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     try:
-        positions = await get_canonical_positions()
+        positions = await get_canonical_positions(user_id=repo.user_id)
     except Exception:
         positions = []
 

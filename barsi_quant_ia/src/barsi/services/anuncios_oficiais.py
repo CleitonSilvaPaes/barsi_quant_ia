@@ -29,6 +29,7 @@ import io
 import json
 import re
 import unicodedata
+import urllib.parse
 import urllib.request
 from datetime import date, timedelta
 from typing import Any, Callable, Dict, List, Optional
@@ -285,13 +286,39 @@ def buscar_informes(categoria: str, inicio: date, fim: date,
     return dados.get("results") or []
 
 
+def _url_pdf_oficial(url: str) -> bool:
+    # A URL vem da resposta da listagem: sem trava, resposta adulterada
+    # faria a caixa buscar endereco interno (SSRF). So https oficial.
+    try:
+        partes = urllib.parse.urlparse(url)
+    except ValueError:
+        return False
+    host = (partes.hostname or "").lower()
+    return (partes.scheme == "https" and (
+        host == "rad.cvm.gov.br" or host.endswith(".cvm.gov.br")
+        or host == "b3.com.br" or host.endswith(".b3.com.br")))
+
+
+class _RedirectOficial(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not _url_pdf_oficial(newurl):
+            raise ValueError("redirect para host nao oficial")
+        return super().redirect_request(
+            req, fp, code, msg, headers, newurl)
+
+
 def baixar_texto_pdf(url: str, timeout: int = 30) -> str:
     # O link da lista aponta para o ENET antigo; o download vivo e o
     # ENETWEB (o antigo devolve a pagina de consulta, nao o PDF).
     url = url.replace("/ENET/", "/ENETWEB/")
+    if not _url_pdf_oficial(url):
+        raise ValueError("url de PDF fora dos hosts oficiais CVM/B3")
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        bruto = resp.read(5_000_000)
+    opener = urllib.request.build_opener(_RedirectOficial)
+    with opener.open(req, timeout=timeout) as resp:
+        bruto = resp.read(5_000_001)
+    if len(bruto) > 5_000_000:
+        raise ValueError("PDF acima de 5 MB")
     if not bruto.startswith(b"%PDF"):
         raise ValueError("resposta nao e PDF")
     from pypdf import PdfReader

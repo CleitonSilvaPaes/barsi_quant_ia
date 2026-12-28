@@ -375,6 +375,51 @@ class BudgetRepository:
                 cols_dss = [r["name"] for r in conn.execute("PRAGMA table_info(dss_previsoes)").fetchall()]
                 if cols_dss and "base_fonte" not in cols_dss:
                     conn.execute("ALTER TABLE dss_previsoes ADD COLUMN base_fonte TEXT")
+
+                # Isolamento por usuario (revisao de seguranca 1.5):
+                # artefato e alerta de tese ganham dono; legado = 1.
+                for tabela in ("custom_artifacts", "thesis_alerts"):
+                    cols = [r["name"] for r in conn.execute(
+                        f"PRAGMA table_info({tabela})").fetchall()]
+                    if cols and "user_id" not in cols:
+                        conn.execute(
+                            f"ALTER TABLE {tabela} "
+                            "ADD COLUMN user_id INTEGER DEFAULT 1")
+                # Snapshot era UNIQUE(data) global: um usuario
+                # sobrescrevia o dia do outro. Rebuild p/ (data, dono).
+                sql_snap = conn.execute(
+                    "SELECT sql FROM sqlite_master WHERE type='table' "
+                    "AND name='portfolio_snapshots'").fetchone()
+                if sql_snap and "UNIQUE(data_snapshot)" in (
+                        sql_snap[0] or ""):
+                    conn.execute(
+                        "CREATE TABLE portfolio_snapshots_nova ("
+                        " id INTEGER PRIMARY KEY AUTOINCREMENT,"
+                        " data_snapshot TEXT NOT NULL,"
+                        " patrimonio_total REAL NOT NULL DEFAULT 0,"
+                        " cotas_totais INTEGER NOT NULL DEFAULT 0,"
+                        " dividendos_mes REAL NOT NULL DEFAULT 0,"
+                        " aporte_planejado REAL NOT NULL DEFAULT 0,"
+                        " rentabilidade_mes REAL DEFAULT 0,"
+                        " setores_json TEXT DEFAULT '{}',"
+                        " user_id INTEGER DEFAULT 1,"
+                        " created_at TEXT NOT NULL "
+                        "DEFAULT (datetime('now')),"
+                        " UNIQUE(data_snapshot, user_id))")
+                    conn.execute(
+                        "INSERT OR IGNORE INTO portfolio_snapshots_nova"
+                        " (id, data_snapshot, patrimonio_total,"
+                        " cotas_totais, dividendos_mes, aporte_planejado,"
+                        " rentabilidade_mes, setores_json, user_id,"
+                        " created_at) SELECT id, data_snapshot,"
+                        " patrimonio_total, cotas_totais, dividendos_mes,"
+                        " aporte_planejado, rentabilidade_mes,"
+                        " setores_json, COALESCE(user_id, 1), created_at"
+                        " FROM portfolio_snapshots")
+                    conn.execute("DROP TABLE portfolio_snapshots")
+                    conn.execute(
+                        "ALTER TABLE portfolio_snapshots_nova "
+                        "RENAME TO portfolio_snapshots")
             except Exception:
                 pass
 
@@ -959,7 +1004,9 @@ class BudgetRepository:
                    AND conciliado = 0
                    AND ticker IS NOT NULL
                    AND ticker != ''
-                """
+                   AND (user_id = ? OR (user_id IS NULL AND ? = 1))
+                """,
+                (self.user_id, self.user_id),
             ).fetchall()
 
         if not pendentes:
@@ -1053,8 +1100,10 @@ class BudgetRepository:
             with self._conn() as c:
                 for fid in fitids_to_mark_conciliated:
                     c.execute(
-                        "UPDATE transacoes SET conciliado = 1 WHERE fitid = ?",
-                        (fid,),
+                        "UPDATE transacoes SET conciliado = 1 "
+                        "WHERE fitid = ? AND (user_id = ? OR "
+                        "(user_id IS NULL AND ? = 1))",
+                        (fid, self.user_id, self.user_id),
                     )
 
         if updated_tickers:
@@ -1285,10 +1334,10 @@ class BudgetRepository:
         with self._conn() as c:
             c.execute(
                 """
-                INSERT INTO portfolio_snapshots 
-                (data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json)
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(data_snapshot) DO UPDATE SET
+                INSERT INTO portfolio_snapshots
+                (data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json, user_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(data_snapshot, user_id) DO UPDATE SET
                     patrimonio_total = excluded.patrimonio_total,
                     cotas_totais = excluded.cotas_totais,
                     dividendos_mes = excluded.dividendos_mes,
@@ -1305,6 +1354,7 @@ class BudgetRepository:
                     aporte_planejado,
                     rentabilidade_mes,
                     setores_json or "{}",
+                    self.user_id,
                 ),
             )
 
@@ -1315,10 +1365,11 @@ class BudgetRepository:
                 """
                 SELECT data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json
                 FROM portfolio_snapshots
+                WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))
                 ORDER BY data_snapshot ASC
                 LIMIT ?
             """,
-                (limit_months,),
+                (self.user_id, self.user_id, limit_months),
             ).fetchall()
             result = []
             for r in rows:
@@ -1338,7 +1389,10 @@ class BudgetRepository:
     ) -> None:
         """Gera histórico inicial coerente dos últimos 6 meses com datas dinâmicas se a tabela tiver poucos registros."""
         with self._conn() as c:
-            count = c.execute("SELECT COUNT(*) FROM portfolio_snapshots").fetchone()[0]
+            count = c.execute(
+                "SELECT COUNT(*) FROM portfolio_snapshots "
+                "WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))",
+                (self.user_id, self.user_id)).fetchone()[0]
             if count >= 6 or current_patrimonio <= 0:
                 return
 
@@ -1369,23 +1423,25 @@ class BudgetRepository:
 
                 c.execute(
                     """
-                    INSERT INTO portfolio_snapshots 
-                    (data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json)
-                    VALUES (?, ?, ?, ?, ?, 0.0, ?)
-                    ON CONFLICT(data_snapshot) DO UPDATE SET
+                    INSERT INTO portfolio_snapshots
+                    (data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json, user_id)
+                    VALUES (?, ?, ?, ?, ?, 0.0, ?, ?)
+                    ON CONFLICT(data_snapshot, user_id) DO UPDATE SET
                         patrimonio_total = excluded.patrimonio_total,
                         cotas_totais = excluded.cotas_totais,
                         setores_json = COALESCE(excluded.setores_json, portfolio_snapshots.setores_json)
                 """,
-                    (dt_str, pat, cotas, div, ap, sec_json),
+                    (dt_str, pat, cotas, div, ap, sec_json, self.user_id),
                 )
 
     def update_insight_feedback(self, ticker: str, feedback: str) -> None:
         """Atualiza o feedback do usuário na tabela positions e no último registro de historico_analises."""
         with self._conn() as c:
             c.execute(
-                "UPDATE positions SET feedback_usuario = ?, updated_at = datetime('now') WHERE ticker = ?",
-                (feedback, ticker),
+                "UPDATE positions SET feedback_usuario = ?, "
+                "updated_at = datetime('now') WHERE ticker = ? "
+                "AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
+                (feedback, ticker, self.user_id, self.user_id),
             )
             try:
                 c.execute(
@@ -1504,7 +1560,10 @@ class BudgetRepository:
                 return []
 
             # Quando há histórico real suficiente (>= 3 meses), limpa snapshots anteriores para reconstrução canônica
-            c.execute("DELETE FROM portfolio_snapshots")
+            c.execute(
+                "DELETE FROM portfolio_snapshots "
+                "WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))",
+                (self.user_id, self.user_id))
 
             for d in dates:
                 dt_str = d["end_date"]
@@ -1526,10 +1585,10 @@ class BudgetRepository:
                 if soma_pat_m > 0:
                     c.execute(
                         """
-                        INSERT INTO portfolio_snapshots 
-                        (data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json)
-                        VALUES (?, ?, ?, ?, ?, ?, ?)
-                        ON CONFLICT(data_snapshot) DO UPDATE SET
+                        INSERT INTO portfolio_snapshots
+                        (data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json, user_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                        ON CONFLICT(data_snapshot, user_id) DO UPDATE SET
                             patrimonio_total = excluded.patrimonio_total,
                             cotas_totais = excluded.cotas_totais,
                             dividendos_mes = excluded.dividendos_mes,
@@ -1546,16 +1605,18 @@ class BudgetRepository:
                             1000.0,
                             0.0,
                             json.dumps(month_setores, ensure_ascii=False),
+                            self.user_id,
                         ),
                     )
 
             rows = c.execute(
                 """
-                SELECT * FROM portfolio_snapshots 
-                ORDER BY data_snapshot ASC 
+                SELECT * FROM portfolio_snapshots
+                WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))
+                ORDER BY data_snapshot ASC
                 LIMIT ?
             """,
-                (limit_months,),
+                (self.user_id, self.user_id, limit_months),
             ).fetchall()
 
             snaps = []
@@ -1995,11 +2056,12 @@ class BudgetRepository:
                 """
                 SELECT mes_ano, SUM(valor_total) as total_mes, COUNT(*) as qtd_lancamentos
                 FROM dividends_received
+                WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))
                 GROUP BY mes_ano
                 ORDER BY mes_ano DESC
                 LIMIT ?
             """,
-                (months,),
+                (self.user_id, self.user_id, months),
             ).fetchall()
             results = [dict(r) for r in rows]
             results.reverse()
@@ -2007,8 +2069,9 @@ class BudgetRepository:
 
     def get_total_dividends_received(self, year: Optional[int] = None) -> float:
         """Retorna o valor total de dividendos recebidos no ano ou histórico."""
-        query = "SELECT COALESCE(SUM(valor_total), 0.0) FROM dividends_received WHERE 1=1"
-        params = []
+        query = ("SELECT COALESCE(SUM(valor_total), 0.0) "
+                 "FROM dividends_received WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))")
+        params = [self.user_id, self.user_id]
         if year:
             query += " AND mes_ano LIKE ?"
             params.append(f"{year}-%")
@@ -2212,9 +2275,11 @@ class BudgetRepository:
             recebido = c.execute(
                 "SELECT COALESCE(SUM(valor_por_cota),0) AS total,"
                 " COUNT(*) AS n FROM dividends_received WHERE ticker=?"
+                " AND (user_id = ? OR (user_id IS NULL AND ? = 1))"
                 " AND valor_por_cota > 0"
                 " AND data_pagamento > ? AND data_pagamento <= ?",
-                (ticker.upper(), inicio.isoformat(), fim.isoformat())
+                (ticker.upper(), self.user_id, self.user_id,
+                 inicio.isoformat(), fim.isoformat())
             ).fetchone()
             if float(recebido["total"] or 0.0) > 0:
                 return {"valor": round(float(recebido["total"]), 6),
@@ -2296,13 +2361,18 @@ class BudgetRepository:
                     consulta = (
                         "SELECT data_pagamento, valor_por_cota"
                         " FROM dividends_received WHERE ticker=?"
+                        " AND (user_id = ? OR (user_id IS NULL AND ? = 1))"
                         " AND data_pagamento > ?")
                 proventos = [
                     (_date.fromisoformat(r["data_pagamento"]),
                      float(r["valor_por_cota"] or 0.0))
                     for r in c.execute(
                         consulta,
-                        (prev["ticker"], prev["data"])).fetchall()]
+                        (prev["ticker"], prev["data"])
+                        if str(prev["base_fonte"] or "").startswith(
+                            "b3_oficial")
+                        else (prev["ticker"], self.user_id,
+                              self.user_id, prev["data"])).fetchall()]
                 desfecho = conferir_desfecho(
                     _date.fromisoformat(prev["data"]),
                     float(prev["base_12m_por_cota"] or 0.0),
@@ -2513,10 +2583,10 @@ class BudgetRepository:
                        SUM(CASE WHEN tipo = 'DEBIT' THEN valor ELSE 0 END) as total_debito,
                        SUM(CASE WHEN tipo = 'CREDIT' THEN valor ELSE 0 END) as total_credito
                 FROM transacoes
-                WHERE mes_ano = ?
+                WHERE mes_ano = ? AND (user_id = ? OR (user_id IS NULL AND ? = 1))
                 GROUP BY categoria
             """,
-                (mes_ano,),
+                (mes_ano, self.user_id, self.user_id),
             ).fetchall()
             realizado_map = {r["categoria"]: float(r["total_debito"] or 0.0) for r in rows}
             creditos_map = {r["categoria"]: float(r["total_credito"] or 0.0) for r in rows}
@@ -2659,17 +2729,21 @@ class BudgetRepository:
 
         with self._conn() as conn:
             cursor = conn.execute(
-                """INSERT INTO custom_artifacts 
-                   (name, description, chart_type, data_source, fields, filters, visible_in, updated_at)
-                   VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))""",
-                (name, description or "", chart_type, data_source, fields_json, filters_json, visible_json),
+                """INSERT INTO custom_artifacts
+                   (name, description, chart_type, data_source, fields, filters, visible_in, user_id, updated_at)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, datetime('now'))""",
+                (name, description or "", chart_type, data_source, fields_json, filters_json, visible_json, self.user_id),
             )
             return cursor.lastrowid
 
     def list_custom_artifacts(self, visible_in: Optional[str] = None) -> List[Dict[str, Any]]:
         """Lista os artefatos cadastrados, com filtro opcional por página de exibição."""
         with self._conn() as conn:
-            rows = conn.execute("SELECT * FROM custom_artifacts ORDER BY id ASC").fetchall()
+            rows = conn.execute(
+                "SELECT * FROM custom_artifacts "
+                "WHERE (user_id = ? OR (user_id IS NULL AND ? = 1)) "
+                "ORDER BY id ASC",
+                (self.user_id, self.user_id)).fetchall()
             result = []
             for r in rows:
                 try:
@@ -2705,7 +2779,10 @@ class BudgetRepository:
     def get_custom_artifact(self, artifact_id: int) -> Optional[Dict[str, Any]]:
         """Busca definição de um artefato pelo ID."""
         with self._conn() as conn:
-            row = conn.execute("SELECT * FROM custom_artifacts WHERE id = ?", (artifact_id,)).fetchone()
+            row = conn.execute(
+                "SELECT * FROM custom_artifacts WHERE id = ? "
+                "AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
+                (artifact_id, self.user_id, self.user_id)).fetchone()
             if not row:
                 return None
             try:
@@ -2736,7 +2813,10 @@ class BudgetRepository:
     def delete_custom_artifact(self, artifact_id: int) -> bool:
         """Exclui um artefato pelo ID."""
         with self._conn() as conn:
-            cursor = conn.execute("DELETE FROM custom_artifacts WHERE id = ?", (artifact_id,))
+            cursor = conn.execute(
+                "DELETE FROM custom_artifacts WHERE id = ? "
+                "AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
+                (artifact_id, self.user_id, self.user_id))
             return cursor.rowcount > 0
 
     def get_custom_artifact_data(self, artifact_id: int) -> Dict[str, Any]:
@@ -2762,8 +2842,10 @@ class BudgetRepository:
             label_field in ("setor", "categoria", "tipo", "origem", "mes_ano") and bool(metric_fields)
         )
 
-        where_parts = []
-        params = []
+        # Fonte com dono (posicoes/proventos/transacoes/snapshots):
+        # artefato so le dado do proprio usuario.
+        where_parts = ["(user_id = ? OR (user_id IS NULL AND ? = 1))"]
+        params = [self.user_id, self.user_id]
         filters = art.get("filters") or {}
         for k, v in filters.items():
             if k in allowed and v is not None and str(v).strip() != "":
@@ -2946,7 +3028,9 @@ class BudgetRepository:
                 SELECT SUM(valor_total) as total_div
                 FROM dividends_received
                 WHERE data_pagamento >= date('now', '-365 days')
-                """
+                  AND (user_id = ? OR (user_id IS NULL AND ? = 1))
+                """,
+                (self.user_id, self.user_id),
             ).fetchone()
             total_div_12m = float(div_row["total_div"] or 0.0)
             real_mensal_div = round(total_div_12m / 12.0, 2)
@@ -2958,7 +3042,9 @@ class BudgetRepository:
                 FROM transacoes t
                 JOIN expense_categories c ON t.categoria_id = c.id
                 WHERE c.kind = 'investimento' AND t.tipo = 'DEBIT' AND t.data >= date('now', '-90 days')
-                """
+                  AND (t.user_id = ? OR (t.user_id IS NULL AND ? = 1))
+                """,
+                (self.user_id, self.user_id),
             ).fetchone()
             total_inv_90d = float(inv_row["total_inv"] or 0.0)
             media_aporte_mensal = round(total_inv_90d / 3.0, 2) if total_inv_90d > 0 else 0.0
@@ -3041,17 +3127,18 @@ class BudgetRepository:
         with self._conn() as conn:
             cur = conn.execute(
                 """
-                INSERT INTO thesis_alerts (ticker, risk_type, severity, headline, snippet, source, active, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, 1, datetime('now'))
+                INSERT INTO thesis_alerts (ticker, risk_type, severity, headline, snippet, source, user_id, active, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, 1, datetime('now'))
                 """,
-                (ticker, risk_type, severity, headline.strip(), snippet.strip(), source)
+                (ticker, risk_type, severity, headline.strip(), snippet.strip(), source, self.user_id)
             )
             return cur.lastrowid
 
     def list_thesis_alerts(self, ticker: Optional[str] = None, active_only: bool = True) -> List[Dict[str, Any]]:
         """Lista alertas de mudança de tese com filtros opcionais."""
-        query = "SELECT * FROM thesis_alerts WHERE 1=1"
-        params: List[Any] = []
+        query = ("SELECT * FROM thesis_alerts "
+                 "WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))")
+        params: List[Any] = [self.user_id, self.user_id]
         if ticker:
             query += " AND ticker = ?"
             params.append(ticker.strip().upper())
@@ -3071,8 +3158,9 @@ class BudgetRepository:
                 UPDATE thesis_alerts
                 SET active = 0, dismissed_at = datetime('now')
                 WHERE id = ?
+                  AND (user_id = ? OR (user_id IS NULL AND ? = 1))
                 """,
-                (alert_id,)
+                (alert_id, self.user_id, self.user_id)
             )
             return cur.rowcount > 0
 

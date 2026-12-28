@@ -494,11 +494,13 @@ async def setup_2fa(request: Request):
         raise HTTPException(status_code=401, detail="Não autorizado")
     repo = get_user_repo()
     secret_b32, uri = repo.setup_totp(user["uid"])
+    # Sem QR via servico externo: a URI otpauth carrega o segredo TOTP
+    # e manda-lo para um terceiro (URL de imagem) o expoe em log alheio.
+    # A tela mostra a chave manual; o segredo nao sai do primario.
     return {
         "ok": True,
         "secret": secret_b32,
         "uri": uri,
-        "qr_code_url": f"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={urllib.parse.quote(uri)}"
     }
 
 @router.post("/api/auth/2fa/enable")

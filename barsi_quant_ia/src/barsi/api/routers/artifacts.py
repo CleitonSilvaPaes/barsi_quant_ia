@@ -10,6 +10,7 @@ from barsi.config import settings
 from barsi.adapters.history.budget_repository import BudgetRepository
 from barsi.api.common import (
     get_current_user,
+    get_user_budget_repo,
     require_role_action,
     ArtifactCreateRequest,
 )
@@ -23,7 +24,7 @@ async def get_artifact_sources(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     return repo.get_available_data_sources()
 
 
@@ -33,7 +34,7 @@ async def list_artifacts(request: Request, visible_in: Optional[str] = None):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     items = repo.list_custom_artifacts(visible_in=visible_in)
     return {"items": items}
 
@@ -42,7 +43,7 @@ async def list_artifacts(request: Request, visible_in: Optional[str] = None):
 async def create_artifact(request: Request, payload: ArtifactCreateRequest):
     """Cria uma nova definição de artefato personalizado dinâmico."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     try:
         artifact_id = repo.create_custom_artifact(
             name=payload.name,
@@ -64,7 +65,7 @@ async def create_artifact(request: Request, payload: ArtifactCreateRequest):
 async def delete_artifact(request: Request, artifact_id: int):
     """Exclui uma definição de artefato existente."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     deleted = repo.delete_custom_artifact(artifact_id)
     if not deleted:
         raise HTTPException(status_code=404, detail="Artefato não encontrado")
@@ -77,7 +78,7 @@ async def get_artifact_data(request: Request, artifact_id: int):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     try:
         return repo.get_custom_artifact_data(artifact_id)
     except ValueError as e:
@@ -90,13 +91,18 @@ async def export_artifact_excel(request: Request, artifact_id: int):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     try:
         data = repo.get_custom_artifact_data(artifact_id)
     except ValueError as e:
         raise HTTPException(status_code=404, detail=str(e))
 
     rows = data.get("rows") or []
+    # Celula comecando em =,+,-,@ vira formula na planilha de quem abre:
+    # dado importado (descricao/empresa) nao executa no Excel alheio.
+    rows = [{k: ("'" + v if isinstance(v, str)
+                  and v[:1] in ("=", "+", "-", "@", "\t", "\r") else v)
+             for k, v in r.items()} for r in rows]
     if rows:
         df = pd.DataFrame(rows)
     else:

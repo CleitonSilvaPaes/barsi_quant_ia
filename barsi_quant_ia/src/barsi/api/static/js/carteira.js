@@ -117,8 +117,8 @@ function renderizarTabela(data) {
         <td style="text-align: center;"><span class="${esc(badgeClass)}">${esc(p.status)}</span></td>
         <td><input type="text" class="tbl-input input-fb" value="${esc(p.feedback || '')}" placeholder="Ex: Priorizar compras em margem > 15%" ${readOnlyAttr} /></td>
         <td style="text-align: center; white-space:nowrap;">
-          <button onclick="abrirDrawer('${esc(p.ticker)}')" class="btn btn-outline" style="padding:0.2rem 0.45rem; font-size:0.8rem;" title="Ver detalhes">👁️</button>
-          <button onclick="excluirPosicao('${esc(p.ticker)}')" class="btn btn-outline" style="padding:0.2rem 0.45rem; font-size:0.8rem; color:var(--red);" title="Excluir ativo">🗑️</button>
+          <button data-ticker="${esc(p.ticker)}" onclick="abrirDrawer(this.dataset.ticker)" class="btn btn-outline" style="padding:0.2rem 0.45rem; font-size:0.8rem;" title="Ver detalhes">👁️</button>
+          <button data-ticker="${esc(p.ticker)}" onclick="excluirPosicao(this.dataset.ticker)" class="btn btn-outline" style="padding:0.2rem 0.45rem; font-size:0.8rem; color:var(--red);" title="Excluir ativo">🗑️</button>
         </td>
       </tr>
     `;

@@ -103,7 +103,8 @@ async function iniciarSetup2FA() {
     const data = await res.json();
     if (res.ok) {
       document.getElementById("totp-setup-box").style.display = "block";
-      document.getElementById("totp-qr-img").src = data.qr_code_url;
+      var qrImg = document.getElementById("totp-qr-img");
+      if (qrImg) qrImg.style.display = "none";
       document.getElementById("totp-secret-key").textContent = data.secret;
       showToast("Escaneie o QR Code no seu aplicativo autenticador");
     } else {

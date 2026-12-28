@@ -3,7 +3,7 @@
  * Versão do Cache: barsi-pwa-v1.0
  */
 
-const CACHE_NAME = 'barsi-pwa-v1.18';
+const CACHE_NAME = 'barsi-pwa-v1.19';
 const IDB_NAME = 'barsi-offline-db';
 const IDB_VERSION = 2;
 const IDB_STORE = 'api_cache';
@@ -94,8 +94,7 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
 
   // Não cachear chamadas da API POST/PUT/DELETE, origens externas ou rotas sensíveis.
-  // IMPORTANTE: url.origin !== self.location.origin permite que imagens de terceiros (ex: QR code de api.qrserver.com)
-  // sejam carregadas pelo navegador diretamente via tag <img>, sem que o SW intercepte como fetch (o que violaria connect-src).
+  // Origem externa nao e interceptada nem cacheada pelo SW.
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/run') || url.pathname.startsWith('/auth/')) {
     return;
   }

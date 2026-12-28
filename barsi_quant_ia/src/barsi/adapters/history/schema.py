@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 12
+SCHEMA_VERSION: int = 13
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -205,8 +205,9 @@ INIT_BUDGET_SCHEMA_SQL = """
         aporte_planejado     REAL NOT NULL DEFAULT 0,
         rentabilidade_mes    REAL DEFAULT 0,
         setores_json         TEXT DEFAULT '{}',
+        user_id              INTEGER DEFAULT 1,
         created_at           TEXT NOT NULL DEFAULT (datetime('now')),
-        UNIQUE(data_snapshot)
+        UNIQUE(data_snapshot, user_id)
     );
 
     -- 9. Histórico de Análises da IA para RLHF e explicabilidade
@@ -312,6 +313,7 @@ INIT_BUDGET_SCHEMA_SQL = """
         data_source   TEXT NOT NULL,
         fields        TEXT NOT NULL,
         filters       TEXT,
+        user_id       INTEGER DEFAULT 1,
         visible_in    TEXT NOT NULL DEFAULT '["analytics"]',
         created_at    TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at    TEXT NOT NULL DEFAULT (datetime('now'))
@@ -339,6 +341,7 @@ INIT_BUDGET_SCHEMA_SQL = """
         headline     TEXT NOT NULL,
         snippet      TEXT NOT NULL,
         source       TEXT DEFAULT 'google_rss',
+        user_id      INTEGER DEFAULT 1,
         active       INTEGER DEFAULT 1,
         created_at   TEXT DEFAULT (datetime('now')),
         dismissed_at TEXT

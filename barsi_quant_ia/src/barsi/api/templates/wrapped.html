@@ -348,10 +348,10 @@ function renderizarRanking(ranking) {
       <tr>
         <td style="font-weight: 700; color: var(--text);">${medalha}</td>
         <td>
-          <strong>${r.ticker}</strong>
-          <div style="font-size: 0.75rem; color: var(--text-muted);">${r.empresa || '—'}</div>
+          <strong>${esc(r.ticker)}</strong>
+          <div style="font-size: 0.75rem; color: var(--text-muted);">${esc(r.empresa || '—')}</div>
         </td>
-        <td>${r.setor} ${badgeBest}</td>
+        <td>${esc(r.setor)} ${badgeBest}</td>
         <td style="font-weight: 700; color: var(--green);">R$ ${r.total.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}</td>
         <td>
           <div style="display: flex; align-items: center; gap: 0.5rem;">
@@ -387,11 +387,11 @@ function renderizarBadges(badges) {
       <div style="padding: 1rem; border-radius: 10px; ${borderStyle} display: flex; flex-direction: column; justify-content: space-between;">
         <div>
           <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.5rem;">
-            <span style="font-size: 1.8rem;">${b.icon}</span>
+            <span style="font-size: 1.8rem;">${esc(b.icon)}</span>
             ${statusText}
           </div>
-          <h4 style="margin: 0; font-size: 0.95rem; color: var(--text); font-weight: 700;">${b.titulo}</h4>
-          <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0.35rem 0 0.75rem 0; line-height: 1.35;">${b.descricao}</p>
+          <h4 style="margin: 0; font-size: 0.95rem; color: var(--text); font-weight: 700;">${esc(b.titulo)}</h4>
+          <p style="font-size: 0.78rem; color: var(--text-muted); margin: 0.35rem 0 0.75rem 0; line-height: 1.35;">${esc(b.descricao)}</p>
         </div>
         <div style="font-size: 0.74rem; color: var(--accent); font-weight: 600;">
           ${b.progresso}

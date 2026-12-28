@@ -38,8 +38,8 @@ async function carregarUsuarios() {
           <td>${badge2fa}</td>
           <td style="color:var(--text-muted); font-size:0.8rem;">${esc(u.created_at || '—')}</td>
           <td style="text-align:center; white-space:nowrap;">
-            <button type="button" class="btn btn-secondary" onclick="abrirModalTrocarSenha(${Number(u.id) || 0}, '${esc(u.username)}')" style="padding:0.25rem 0.5rem; font-size:0.75rem;" title="Redefinir Senha">🔑 Senha</button>
-            <button type="button" class="btn btn-secondary" onclick="vincularEmail(${Number(u.id) || 0}, '${esc(u.email || '')}')" style="padding:0.25rem 0.5rem; font-size:0.75rem; margin-left:4px;" title="Vincular Google">📧 Email</button>
+            <button type="button" class="btn btn-secondary" data-username="${esc(u.username)}" onclick="abrirModalTrocarSenha(${Number(u.id) || 0}, this.dataset.username)" style="padding:0.25rem 0.5rem; font-size:0.75rem;" title="Redefinir Senha">🔑 Senha</button>
+            <button type="button" class="btn btn-secondary" data-email="${esc(u.email || '')}" onclick="vincularEmail(${Number(u.id) || 0}, this.dataset.email)" style="padding:0.25rem 0.5rem; font-size:0.75rem; margin-left:4px;" title="Vincular Google">📧 Email</button>
           </td>
         </tr>
       `;

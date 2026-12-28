@@ -51,6 +51,10 @@ def auth_client(monkeypatch, tmp_path):
     from barsi.adapters.history.user_repository import UserRepository
     u_repo = UserRepository(test_db)
     u_repo.create_user("admin_test", "pass123", "admin")
+    # Tokens de investidor/leitor dos testes RBAC precisam de usuario
+    # real no banco (ids 2 e 3): token de inexistente nao vale mais.
+    u_repo.create_user("investidor_test", "pass123", "investidor")
+    u_repo.create_user("leitor_test", "pass123", "leitor")
 
     client = TestClient(app)
     token = create_session_token(user_id=1, username="admin_test", role="admin", secret_key=settings.secret_key)

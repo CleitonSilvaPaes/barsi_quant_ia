@@ -11,7 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
 
 from barsi.adapters.history.budget_repository import BudgetRepository
-from barsi.api.common import get_current_user
+from barsi.api.common import get_current_user, require_role_action
 from barsi.config import settings
 from barsi.services.replica_sqlite import gerar_replica, meta_replica
 from barsi.services.sync_offline import (
@@ -56,8 +56,9 @@ async def get_snapshot(request: Request,
 async def get_replica_meta(request: Request):
     """Versao atual da replica, sem gerar copia: o app so baixa
     quando a versao muda. Sem login, 401."""
-    _repo(request)
-    return JSONResponse(content=meta_replica(settings.sqlite_db_path))
+    repo = _repo(request)
+    return JSONResponse(content=meta_replica(
+        settings.sqlite_db_path, user_id=repo.user_id))
 
 
 @router.get("/api/sync/replica")
@@ -68,8 +69,9 @@ async def get_replica(request: Request):
     versao, gerado_em e sha256 nos cabecalhos para o app conferir
     antes de trocar a copia guardada. Sem login, 401.
     """
-    _repo(request)
-    comprimido, meta = gerar_replica(settings.sqlite_db_path)
+    repo = _repo(request)
+    comprimido, meta = gerar_replica(
+        settings.sqlite_db_path, user_id=repo.user_id)
     return Response(
         content=comprimido,
         media_type="application/gzip",
@@ -85,6 +87,7 @@ async def get_replica(request: Request):
 async def post_eventos(request: Request):
     """Aplica a fila offline da replica (idempotente por UUID e pela
     chave natural) e devolve o snapshot novo para a replica convergir."""
+    require_role_action(request, action_type="edit")
     repo = _repo(request)
     corpo = await request.body()
     if len(corpo) > MAX_CORPO_EVENTOS:
@@ -116,6 +119,7 @@ async def post_caixa(request: Request):
     trazer caixa real (ancora + movimentos RDB do OFX posteriores) e
     patrimonio total = bolsa + caixa. Sem registro, caixa segue null.
     """
+    require_role_action(request, action_type="edit")
     repo = _repo(request)
     corpo = await request.body()
     if len(corpo) > 16 * 1024:
@@ -147,6 +151,7 @@ async def post_aporte(request: Request):
     Sem vigencia, vale a partir de hoje; com vigencia futura, programa
     o reajuste. Snapshot e alocacao passam a usar o valor vigente.
     """
+    require_role_action(request, action_type="edit")
     repo = _repo(request)
     corpo = await request.body()
     if len(corpo) > 16 * 1024:

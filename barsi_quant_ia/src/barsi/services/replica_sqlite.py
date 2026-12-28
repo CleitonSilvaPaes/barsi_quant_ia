@@ -8,8 +8,10 @@ so baixa quando a versao muda, confere o hash e troca a copia guardada
 de forma atomica; falha de download nunca apaga a copia boa anterior.
 
 O que a copia contem: os dados do investidor autenticado (posicoes,
-transacoes, proventos, precos, alertas, caixa, aporte) porque e o
-mesmo banco. O que ela NAO contem: segredo de autenticacao. Hash de
+transacoes, proventos, precos, alertas, caixa, aporte). Linha com
+dono (user_id) de outro usuario e removida da copia antes de sair:
+replica de um nao carrega carteira de outro. O que ela NAO contem:
+segredo de autenticacao. Hash de
 senha, segredo TOTP, codigos de backup, sessoes, tentativas de login
 e trilha de auditoria sao removidos da copia antes de sair do
 primario. Escrita feita no celular nunca sobrescreve o online: ela
@@ -52,7 +54,7 @@ def versao_replica(db_path):
     return hashlib.sha256(bruto.encode()).hexdigest()[:32]
 
 
-def meta_replica(db_path):
+def meta_replica(db_path, user_id=1):
     """Metadados da replica sem gerar a copia (checagem barata)."""
     tamanho = 0
     for sufixo in ("", "-wal"):
@@ -70,10 +72,29 @@ def meta_replica(db_path):
     }
 
 
-def _sanitizar(conn):
+def _sanitizar(conn, user_id=1):
     tabelas = {r[0] for r in conn.execute(
         "SELECT name FROM sqlite_master WHERE type='table'")}
+    # Isolamento: toda tabela com user_id so mantem linha do dono
+    # (legado sem dono so desce para o usuario 1, como no primario).
+    for tabela in sorted(tabelas):
+        if tabela in ("usuarios", "replica_meta"):
+            continue
+        cols = {r[1] for r in conn.execute(
+            f"PRAGMA table_info({tabela})")}
+        if "user_id" in cols:
+            if int(user_id) == 1:
+                conn.execute(
+                    f"DELETE FROM {tabela} "
+                    "WHERE user_id IS NOT NULL AND user_id <> 1")
+            else:
+                conn.execute(
+                    f"DELETE FROM {tabela} "
+                    "WHERE user_id IS NULL OR user_id <> ?",
+                    (int(user_id),))
     if "usuarios" in tabelas:
+        conn.execute("DELETE FROM usuarios WHERE id <> ?",
+                     (int(user_id),))
         cols = {r[1] for r in conn.execute("PRAGMA table_info(usuarios)")}
         sets = ["password_hash='replica-sem-senha'"]
         for col in ("totp_secret", "backup_codes_hash", "google_id",
@@ -88,7 +109,7 @@ def _sanitizar(conn):
             conn.execute(f"DELETE FROM {tabela}")
 
 
-def gerar_replica(db_path):
+def gerar_replica(db_path, user_id=1):
     """Gera a copia consistente comprimida. Retorna (bytes, meta).
 
     Backup online do SQLite: a copia e um retrato consistente mesmo
@@ -106,7 +127,7 @@ def gerar_replica(db_path):
             destino = sqlite3.connect(caminho)
             try:
                 origem.backup(destino)
-                _sanitizar(destino)
+                _sanitizar(destino, user_id=user_id)
                 destino.execute(
                     "CREATE TABLE IF NOT EXISTS replica_meta ("
                     "id INTEGER PRIMARY KEY CHECK (id = 1),"

@@ -250,7 +250,7 @@ def test_security_headers_and_cache_control(clean_db):
     csp = res_root.headers.get("Content-Security-Policy", "")
     assert "connect-src 'self';" in csp
     assert "api.qrserver.com" not in csp
-    assert "img-src 'self' data: https:;" in csp
+    assert "img-src 'self' data:;" in csp
 
     # Rota estática
     res_static = client.get("/static/manifest.json")

@@ -11,6 +11,7 @@ from barsi.domain.rules import atualizar_posicao_quant
 from barsi.services.early_warning_service import EarlyWarningService
 from barsi.api.common import (
     get_current_user,
+    get_user_budget_repo,
     require_role_action,
     get_canonical_positions,
     FeedbackRequest,
@@ -28,7 +29,8 @@ async def get_insights_api(request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
 
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
 
     db_path = settings.sqlite_db_path
     db_items = {}
@@ -103,7 +105,7 @@ async def save_insight_feedback_batch(req: FeedbackBatchRequest, request: Reques
     if not req.items:
         return {"ok": True, "count": 0}
 
-    budget_repo = BudgetRepository(settings.sqlite_db_path)
+    budget_repo = get_user_budget_repo(request)
     for it in req.items:
         budget_repo.update_insight_feedback(it.ticker, it.feedback)
 
@@ -128,7 +130,7 @@ async def list_early_warning_alerts(request: Request, active_only: bool = True):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     news = AdapterFactory.create_news_adapter(settings)
     service = EarlyWarningService(repo, news)
     return JSONResponse(content=service.list_alerts(active_only=active_only))
@@ -138,7 +140,7 @@ async def list_early_warning_alerts(request: Request, active_only: bool = True):
 async def scan_early_warning_portfolio(request: Request):
     """Executa varredura ativa de notícias e fatos relevantes para todos os ativos em carteira."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     news = AdapterFactory.create_news_adapter(settings)
     notifier = AdapterFactory.create_notification_adapter(settings)
     service = EarlyWarningService(repo, news, notifier)
@@ -150,7 +152,7 @@ async def scan_early_warning_portfolio(request: Request):
 async def dismiss_early_warning_alert(alert_id: int, request: Request):
     """Dispensa e arquiva um alerta de risco já revisado pelo usuário."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     news = AdapterFactory.create_news_adapter(settings)
     service = EarlyWarningService(repo, news)
     ok = service.dismiss_alert(alert_id)

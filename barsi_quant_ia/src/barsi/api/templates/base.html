@@ -30,13 +30,8 @@
       } catch (e) {}
     })();
   </script>
-  <!-- Chart.js Offline Bundled Local com fallback CDN -->
+  <!-- Chart.js empacotado local (sem CDN: script de terceiro nao entra) -->
   <script src="/static/js/chart.umd.min.js"></script>
-  <script>
-    if (typeof Chart === 'undefined') {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"><\/script>');
-    }
-  </script>
   <!-- Biblioteca Comum e Helpers Globais -->
   <script src="/static/js/common.js"></script>
   <script src="/static/js/live.js" defer></script>

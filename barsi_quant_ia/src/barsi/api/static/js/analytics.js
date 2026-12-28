@@ -381,8 +381,8 @@ async function atualizarCamposFonte() {
     label.style.color = "var(--text)";
     label.style.cursor = "pointer";
     label.innerHTML = `
-      <input type="checkbox" name="art_field" value="${f.id}" ${isDefaultChecked ? "checked" : ""} />
-      <span>${f.name}</span>
+      <input type="checkbox" name="art_field" value="${esc(f.id)}" ${isDefaultChecked ? "checked" : ""} />
+      <span>${esc(f.name)}</span>
     `;
     container.appendChild(label);
   });
@@ -474,18 +474,18 @@ async function carregarArtefatos() {
         <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
           <div>
             <div style="display:flex; align-items:center; gap:0.5rem;">
-              <h3 style="color: var(--accent); font-size: 1.05rem; margin: 0;">${art.name}</h3>
-              <span class="badge-acumular" style="text-transform:uppercase; font-size:0.68rem;">${art.chart_type}</span>
+              <h3 style="color: var(--accent); font-size: 1.05rem; margin: 0;">${esc(art.name)}</h3>
+              <span class="badge-acumular" style="text-transform:uppercase; font-size:0.68rem;">${esc(art.chart_type)}</span>
             </div>
             <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">
-              ${art.description || `Fonte: ${art.data_source} | Campos: ${art.fields.join(', ')}`}
+              ${esc(art.description || `Fonte: ${art.data_source} | Campos: ${(art.fields || []).join(', ')}`)}
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 0.5rem;">
             <a href="/api/artifacts/${art.id}/export" class="btn btn-outline" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;" title="Exportar para planilha Excel (.xlsx)">
               📥 Excel
             </a>
-            <button class="btn btn-logout" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="excluirArtefato(${art.id}, '${art.name}')" title="Excluir este artefato">
+            <button class="btn btn-logout" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="excluirArtefato(${Number(art.id)})" title="Excluir este artefato">
               🗑️
             </button>
           </div>

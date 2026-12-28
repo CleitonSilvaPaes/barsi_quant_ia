@@ -17,6 +17,7 @@ from barsi.domain.rules import atualizar_posicao_quant
 from barsi.services.snowball_backtest_service import SnowballBacktestService
 from barsi.api.common import (
     get_current_user,
+    get_user_budget_repo,
     require_role_action,
     get_canonical_positions,
     invalidate_canonical_positions_cache,
@@ -219,9 +220,7 @@ async def get_plano_meta(request: Request, meta: float = None,
 @router.post("/api/alertas/scan")
 async def scan_alertas(request: Request):
     """Varredura de alertas de tese/preco-teto da carteira."""
-    user = get_current_user(request)
-    if not user:
-        raise HTTPException(status_code=401, detail="Não autorizado")
+    user = require_role_action(request, action_type="edit")
     from barsi.services.monitoramento_service import MonitoramentoService
     repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     return JSONResponse(content=MonitoramentoService(repo).varrer())
@@ -281,6 +280,9 @@ async def cotahist_historico(ticker: str, request: Request,
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
+    if garantir:
+        # GET que baixa e grava nao e leitura: leitor nao dispara.
+        require_role_action(request, action_type="edit")
     from barsi.services.cotahist import historico_bruto
     dados = await asyncio.to_thread(
         historico_bruto, settings.sqlite_db_path, ticker, inicio, fim,
@@ -378,7 +380,9 @@ async def receber_notificacao(request: Request):
                         token_esperado = linha.split("=", 1)[1].strip().strip('"')
         except OSError:
             pass
-    if not token_esperado or request.headers.get("x-notif-token") != token_esperado:
+    import hmac as _hmac
+    if not token_esperado or not _hmac.compare_digest(
+            request.headers.get("x-notif-token") or "", token_esperado):
         raise HTTPException(status_code=401, detail="Token invalido")
     from barsi.domain.notificacoes import extrair_payload, parse_notificacao
     corpo = await request.body()
@@ -533,8 +537,8 @@ def _record_snapshot_logic(positions: List[Position], repo: BudgetRepository) ->
 @router.post("/api/snapshot/today")
 async def record_today_snapshot(request: Request):
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
-    positions = await get_canonical_positions()
+    repo = get_user_budget_repo(request)
+    positions = await get_canonical_positions(user_id=repo.user_id)
     return _record_snapshot_logic(positions, repo)
 
 def get_real_benchmarks(snapshots: List[Dict[str, Any]]) -> Dict[str, Any]:
@@ -630,7 +634,7 @@ async def get_benchmarks(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    budget_repo = BudgetRepository(settings.sqlite_db_path)
+    budget_repo = get_user_budget_repo(request)
     snapshots = budget_repo.get_portfolio_snapshots(12)
     return await asyncio.to_thread(get_real_benchmarks, snapshots)
 
@@ -640,7 +644,8 @@ async def get_analytics_data(request: Request, months: int = 12):
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
 
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
 
     soma_patrimonio = 0.0
     soma_cotas = 0
@@ -657,7 +662,7 @@ async def get_analytics_data(request: Request, months: int = 12):
         setor = p.setor or "B.E.S.T."
         setores[setor] = round(setores.get(setor, 0.0) + val, 2)
 
-    budget_repo = BudgetRepository(settings.sqlite_db_path)
+    budget_repo = get_user_budget_repo(request)
     if not positions or soma_patrimonio <= 0:
         snapshots = []
     else:
@@ -693,7 +698,7 @@ async def simulate_snowball_api(req: SnowballSimulateRequest, request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     service = SnowballBacktestService(repo)
     try:
         res = service.simulate_snowball(
@@ -721,7 +726,7 @@ async def get_dividends_endpoint(
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     records = repo.list_dividends_received(ticker=ticker, mes_ano=mes_ano, year=year)
     monthly_summary = repo.get_dividends_summary_by_month(months=12)
     total = repo.get_total_dividends_received(year=year)
@@ -735,7 +740,7 @@ async def get_dividends_endpoint(
 async def record_dividend_endpoint(req: DividendItem, request: Request):
     """Registra manualmente ou importa um dividendo real recebido no SQLite."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     new_id = repo.record_dividend_received(
         ticker=req.ticker,
         data_pagamento=req.data_pagamento,
@@ -772,8 +777,8 @@ async def trigger_run_web(request: Request):
     invalidate_canonical_positions_cache()
 
     try:
-        repo = BudgetRepository(settings.sqlite_db_path)
-        positions = await get_canonical_positions()
+        repo = get_user_budget_repo(request)
+        positions = await get_canonical_positions(user_id=repo.user_id)
         _record_snapshot_logic(positions, repo)
     except Exception as exc:
         logger.warning("run_snapshot_save_failed", error=str(exc))

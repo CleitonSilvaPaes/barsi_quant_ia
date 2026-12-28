@@ -181,10 +181,32 @@ def montar_snapshot(repo: BudgetRepository, orcamento: float = None,
 def _garantir_tabela(conn: sqlite3.Connection) -> None:
     conn.execute(
         "CREATE TABLE IF NOT EXISTS sync_eventos ("
-        "uuid TEXT PRIMARY KEY, user_id INTEGER NOT NULL, tipo TEXT NOT NULL,"
+        "uuid TEXT NOT NULL, user_id INTEGER NOT NULL, tipo TEXT NOT NULL,"
         " payload_json TEXT NOT NULL, criado_em_cliente TEXT,"
         " resultado TEXT NOT NULL,"
-        " aplicado_em TEXT DEFAULT (datetime('now')))")
+        " aplicado_em TEXT DEFAULT (datetime('now')),"
+        " PRIMARY KEY (uuid, user_id))")
+    # Legado: PK era so uuid, entao o mesmo UUID de outro usuario
+    # colidia e suprimia o evento dele. Rebuild p/ (uuid, dono).
+    sql = conn.execute(
+        "SELECT sql FROM sqlite_master WHERE type='table'"
+        " AND name='sync_eventos'").fetchone()
+    if sql and "uuid TEXT PRIMARY KEY" in (sql[0] or ""):
+        conn.execute(
+            "CREATE TABLE sync_eventos_nova ("
+            "uuid TEXT NOT NULL, user_id INTEGER NOT NULL,"
+            " tipo TEXT NOT NULL, payload_json TEXT NOT NULL,"
+            " criado_em_cliente TEXT, resultado TEXT NOT NULL,"
+            " aplicado_em TEXT DEFAULT (datetime('now')),"
+            " PRIMARY KEY (uuid, user_id))")
+        conn.execute(
+            "INSERT OR IGNORE INTO sync_eventos_nova"
+            " SELECT uuid, user_id, tipo, payload_json,"
+            " criado_em_cliente, resultado, aplicado_em"
+            " FROM sync_eventos")
+        conn.execute("DROP TABLE sync_eventos")
+        conn.execute(
+            "ALTER TABLE sync_eventos_nova RENAME TO sync_eventos")
 
 
 def _validar_evento(evento: Any) -> Dict[str, Any]:
@@ -246,8 +268,10 @@ def _aplicar_um(conn: sqlite3.Connection, user_id: int,
     if ev["tipo"] == "provento_recebido":
         ja = conn.execute(
             "SELECT 1 FROM dividends_received WHERE ticker=? AND"
-            " data_pagamento=? AND valor_total=? LIMIT 1",
-            (ev["ticker"], ev["data"], ev["valor"])).fetchone()
+            " data_pagamento=? AND valor_total=?"
+            " AND (user_id=? OR (user_id IS NULL AND ?=1)) LIMIT 1",
+            (ev["ticker"], ev["data"], ev["valor"],
+             user_id, user_id)).fetchone()
         if ja:
             return "duplicado_natural"
         conn.execute(
@@ -262,8 +286,9 @@ def _aplicar_um(conn: sqlite3.Connection, user_id: int,
     ja = conn.execute(
         "SELECT 1 FROM transacoes WHERE data=? AND valor=? AND"
         " categoria='Aporte Ações/FIIs' AND COALESCE(ticker,'')=COALESCE(?,'')"
-        " LIMIT 1",
-        (ev["data"], ev["valor"], ev["ticker"])).fetchone()
+        " AND (user_id=? OR (user_id IS NULL AND ?=1)) LIMIT 1",
+        (ev["data"], ev["valor"], ev["ticker"],
+         user_id, user_id)).fetchone()
     if ja:
         return "duplicado_natural"
     conn.execute(
@@ -297,9 +322,12 @@ def aplicar_eventos(repo: BudgetRepository,
                 resultados.append({"uuid": uuid_bruto or None,
                                    "status": "erro", "motivo": str(exc)})
                 continue
+            # UUID e do usuario: reuso por outro nao suprime o evento
+            # dele nem revela o resultado do primeiro.
             ja = conn.execute(
-                "SELECT resultado FROM sync_eventos WHERE uuid=?",
-                (ev["uuid"],)).fetchone()
+                "SELECT resultado FROM sync_eventos "
+                "WHERE uuid=? AND user_id=?",
+                (ev["uuid"], repo.user_id)).fetchone()
             if ja:
                 resultados.append({"uuid": ev["uuid"], "status": "duplicado",
                                    "resultado_original": ja[0]})

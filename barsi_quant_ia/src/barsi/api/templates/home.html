@@ -312,8 +312,8 @@
         card.innerHTML = `
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
             <div>
-              <h4 style="color: var(--accent); font-size: 0.95rem; margin: 0;">${art.name}</h4>
-              <span style="font-size: 0.72rem; color: var(--text-muted);">${art.description || art.data_source}</span>
+              <h4 style="color: var(--accent); font-size: 0.95rem; margin: 0;">${esc(art.name)}</h4>
+              <span style="font-size: 0.72rem; color: var(--text-muted);">${esc(art.description || art.data_source)}</span>
             </div>
             <a href="/api/artifacts/${art.id}/export" class="btn btn-outline" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">📥 Excel</a>
           </div>
@@ -374,7 +374,7 @@
           .sort((a, b) => b[1].volatilidade_anualizada - a[1].volatilidade_anualizada);
         tbody.innerHTML = linhas.length ? linhas.map(([ticker, m]) => `
           <tr>
-            <td><strong>${ticker}</strong>${m.amostras < 30 ? ' <span title="Amostra curta: métrica instável">⚠️</span>' : ''}</td>
+            <td><strong>${esc(ticker)}</strong>${m.amostras < 30 ? ' <span title="Amostra curta: métrica instável">⚠️</span>' : ''}</td>
             <td style="text-align: right;">${pctQuant(m.volatilidade_anualizada)}</td>
             <td style="text-align: right;">${Number(m.sharpe).toFixed(2)}</td>
             <td style="text-align: right; color: var(--red);">${pctQuant(m.drawdown_maximo)}</td>

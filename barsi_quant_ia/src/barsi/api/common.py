@@ -381,14 +381,25 @@ def get_current_user(request: Request) -> Optional[Dict[str, Any]]:
     repo = get_user_repo()
     if jti and repo.is_session_revoked(jti):
         return None
-    sv = data.get("sv")
-    if sv is not None and "uid" in data:
+    if "uid" in data:
         user_db = repo.get_by_id(data["uid"])
         if not user_db:
-            logger.warning("token_for_deleted_user", uid=data["uid"], jti=jti)
-            return None
-        if user_db.get("session_version", 1) != sv:
-            return None
+            # Token assinado de usuario que nao existe mais nao vale,
+            # mesmo sem "sv" (token legado). Unica excecao: token sem
+            # "sv" com tabela vazia (bootstrap/teste isolado; em
+            # producao ha usuario cadastrado e todo token tem "sv").
+            if "sv" in data or repo.list_users():
+                logger.warning("token_for_deleted_user",
+                               uid=data["uid"], jti=jti)
+                return None
+        else:
+            # Sem "sv" = versao 1: troca de senha/2FA sobe a versao e
+            # derruba tambem o token legado. Papel e nome vem do banco,
+            # nao do token: rebaixamento vale na hora.
+            if user_db.get("session_version", 1) != data.get("sv", 1):
+                return None
+            data = {**data, "user": user_db["username"],
+                    "role": user_db["role"]}
     return data
 
 def require_role_action(request: Request, action_type: str = "edit") -> Dict[str, Any]:

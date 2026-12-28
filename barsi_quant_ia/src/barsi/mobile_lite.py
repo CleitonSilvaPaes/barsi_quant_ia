@@ -157,21 +157,22 @@ def materializar_snapshot(db_path, snapshot, user_id=1):
             conn.execute(
                 "INSERT INTO dividends_received (ticker, data_pagamento,"
                 " mes_ano, valor_total, valor_por_cota, quantidade, tipo,"
-                " fonte) VALUES (?,?,?,?,?,?,?,?)",
+                " fonte, user_id) VALUES (?,?,?,?,?,?,?,?,?)",
                 (r.get("ticker"), data, data[:7],
                  float(r.get("valor_total") or 0),
                  float(r.get("valor_por_cota") or 0),
                  int(r.get("quantidade") or 0),
-                 r.get("tipo") or "DIVIDENDO", r.get("fonte") or "snapshot"))
+                 r.get("tipo") or "DIVIDENDO", r.get("fonte") or "snapshot",
+                 user_id))
         conn.execute("DELETE FROM thesis_alerts")
         for a in snapshot.get("alertas_ativos") or []:
             conn.execute(
                 "INSERT INTO thesis_alerts (ticker, risk_type, severity,"
-                " headline, snippet, source, active, created_at)"
-                " VALUES (?,?,?,?,?,'snapshot',1,?)",
+                " headline, snippet, source, user_id, active, created_at)"
+                " VALUES (?,?,?,?,?,'snapshot',?,1,?)",
                 (a.get("ticker") or "", a.get("tipo") or "",
                  a.get("severidade") or "", a.get("titulo") or "",
-                 a.get("detalhe") or "", a.get("criado_em")))
+                 a.get("detalhe") or "", user_id, a.get("criado_em")))
         if resumo.get("caixa") is not None:
             conn.execute("DELETE FROM saldo_caixa_registros WHERE user_id=?",
                          (user_id,))

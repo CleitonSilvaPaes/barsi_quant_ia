@@ -39,7 +39,7 @@ def _anuncio_e_credito(repo, valor, vpa=0.50, data_com="2025-06-02",
 def test_schema_v12_e_base_inicial_da_posicao_vigente(tmp_path):
     db = str(tmp_path / "base.db")
     repo = BudgetRepository(db)
-    assert repo.get_schema_version() == SCHEMA_VERSION == 12
+    assert repo.get_schema_version() == SCHEMA_VERSION == 13
     # Posicao que ja existia antes do historico, registrada em janeiro:
     # a base nasce dessa data/fonte, sem reconstruir compra anterior.
     with sqlite3.connect(db) as conn:

@@ -36,7 +36,8 @@ async def get_carteira(request: Request):
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
     
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
     
     data = []
     is_leitor = (user.get("role") == "leitor")
@@ -73,8 +74,9 @@ async def get_carteira(request: Request):
 async def save_carteira_edits(req: SaveEditsRequest, request: Request):
     require_role_action(request, action_type="edit")
     
-    budget_repo = BudgetRepository(settings.sqlite_db_path)
-    positions = await get_canonical_positions()
+    budget_repo = get_user_budget_repo(request)
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
     pos_map = {p.ticker: p for p in positions}
 
     for item in req.items:
@@ -178,7 +180,7 @@ async def update_single_carteira_position(ticker: str, item: EditItem, request: 
 async def delete_carteira_position(ticker: str, request: Request):
     """Exclui uma posição da carteira pelo ticker e invalida o cache de posições."""
     require_role_action(request, action_type="edit")
-    budget_repo = BudgetRepository(settings.sqlite_db_path)
+    budget_repo = get_user_budget_repo(request)
     success = budget_repo.delete_position(ticker)
     if not success:
         raise HTTPException(status_code=404, detail=f"Ativo {ticker} não encontrado na carteira.")
@@ -242,7 +244,7 @@ async def import_b3_custodia_endpoint(
     if not content:
         raise HTTPException(status_code=400, detail="Arquivo vazio.")
 
-    budget_repo = BudgetRepository(settings.sqlite_db_path)
+    budget_repo = get_user_budget_repo(request)
     service = B3CustodiaService(budget_repo)
     result = service.sync_custodia_to_sqlite(content)
     invalidate_canonical_positions_cache(user_id=budget_repo.user_id)
@@ -255,7 +257,7 @@ async def simulate_drip_api(req: DripSimulateRequest, request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     service = DripService(repo)
     result = service.simulate_drip(
         valor_disponivel=req.valor_disponivel,
@@ -268,7 +270,7 @@ async def simulate_drip_api(req: DripSimulateRequest, request: Request):
 @router.post("/api/drip/apply")
 async def apply_drip_api(req: DripApplyRequest, request: Request):
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     service = DripService(repo)
     orders_dicts = [o.model_dump() for o in req.ordens]
     res = service.apply_drip_orders(orders_dicts)
@@ -281,7 +283,7 @@ async def apply_drip_api(req: DripApplyRequest, request: Request):
 async def export_to_sheets(request: Request):
     """Exporta unidirecionalmente as posições e métricas do SQLite para o Google Sheets."""
     require_role_action(request, action_type="edit")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     positions = repo.load_positions()
     if not positions:
         raise HTTPException(status_code=400, detail="Nenhuma posição no SQLite para exportar.")
@@ -297,7 +299,7 @@ async def export_to_sheets(request: Request):
 async def export_xlsx(request: Request):
     """Exporta as posições do SQLite para planilha Excel local (.xlsx) para download."""
     require_role_action(request, action_type="read")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     positions = repo.load_positions()
     if not positions:
         raise HTTPException(status_code=400, detail="Nenhuma posição no SQLite para exportar.")
@@ -340,7 +342,7 @@ async def export_xlsx(request: Request):
 @router.post("/api/history/sync")
 async def sync_market_history_endpoint(request: Request, background_tasks: BackgroundTasks):
     require_role_action(request, action_type="run")
-    repo = BudgetRepository(settings.sqlite_db_path)
+    repo = get_user_budget_repo(request)
     def _do_sync():
         try:
             count = repo.sync_yfinance_history()
@@ -357,7 +359,8 @@ async def get_payout_score(ticker: str, request: Request):
     """Retorna o score de sustentabilidade de dividendos v2 (Regressão Logística) com explicabilidade completa."""
     require_role_action(request, action_type="read")
 
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
     pos = next((p for p in positions if p.ticker.upper() == ticker.upper()), None)
     if not pos:
         raise HTTPException(status_code=404, detail=f"Ativo {ticker.upper()} não encontrado na carteira")
@@ -395,7 +398,8 @@ async def get_payout_score(ticker: str, request: Request):
 async def get_carteira_setores(request: Request, max_concentracao: float = 35.0):
     """Retorna análise de concentração setorial B.E.S.T. e recomendações de rebalanceamento."""
     require_role_action(request, action_type="read")
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
     from barsi.services.portfolio_balance_service import PortfolioBalanceService
     return PortfolioBalanceService.analyze_sector_allocation(positions, max_concentration=max_concentracao)
 
@@ -404,7 +408,8 @@ async def get_carteira_setores(request: Request, max_concentracao: float = 35.0)
 async def get_radar_b3(request: Request, margem_min: float = 20.0):
     """Executa screening da B3 para ativos B.E.S.T. com margem de segurança atrativa."""
     require_role_action(request, action_type="read")
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
     from barsi.services.radar_screening_service import RadarScreeningService
     market = AdapterFactory.create_market_adapter(settings)
     oportunidades = await RadarScreeningService.screen_opportunities(
@@ -423,7 +428,8 @@ async def get_radar_b3(request: Request, margem_min: float = 20.0):
 async def get_radar_fiis(request: Request):
     """Executa FII Screener conservador (DY, P/VP e Vacancia Fisica)."""
     require_role_action(request, action_type="read")
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
     from barsi.services.fii_screener_service import FiiScreenerService
     market = AdapterFactory.create_market_adapter(settings)
     items = await FiiScreenerService.screen_fiis(
@@ -437,7 +443,8 @@ async def get_radar_fiis(request: Request):
 async def get_risco_corte_dividendos(ticker: str, request: Request):
     """Estima probabilidade de corte de dividendos em 6m e 12m via Cox Hazards (ML-3)."""
     require_role_action(request, action_type="read")
-    positions = await get_canonical_positions()
+    positions = await get_canonical_positions(
+        user_id=get_user_budget_repo(request).user_id)
     pos = next((p for p in positions if p.ticker.upper() == ticker.upper()), None)
     if not pos:
         raise HTTPException(status_code=404, detail=f"Ativo {ticker.upper()} não encontrado na carteira")

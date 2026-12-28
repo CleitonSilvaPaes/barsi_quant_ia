@@ -62,10 +62,26 @@ class B3CustodiaService:
     def parse_b3_excel(self, file_path_or_bytes: Any) -> List[Dict[str, Any]]:
         """Lê arquivo Excel da B3 e extrai todos os ativos das abas 'Acoes' e 'Fundo de Investimento'."""
         if isinstance(file_path_or_bytes, (str, Path)):
-            wb = openpyxl.load_workbook(file_path_or_bytes, data_only=True)
+            wb = openpyxl.load_workbook(
+                file_path_or_bytes, data_only=True, read_only=True)
         else:
             import io
-            wb = openpyxl.load_workbook(io.BytesIO(file_path_or_bytes), data_only=True)
+            import zipfile
+            # .xlsx e ZIP: 10 MB comprimidos podem virar GB na RAM da
+            # caixa. Teto de entradas e de total descompactado antes
+            # de o parser abrir qualquer XML.
+            try:
+                with zipfile.ZipFile(io.BytesIO(file_path_or_bytes)) as z:
+                    infos = z.infolist()
+                    total = sum(i.file_size for i in infos)
+            except zipfile.BadZipFile:
+                raise ValueError("arquivo nao e uma planilha .xlsx valida")
+            if len(infos) > 200 or total > 50 * 1024 * 1024:
+                raise ValueError(
+                    "planilha excede o limite descompactado seguro")
+            wb = openpyxl.load_workbook(
+                io.BytesIO(file_path_or_bytes), data_only=True,
+                read_only=True)
 
         ativos: List[Dict[str, Any]] = []
 
