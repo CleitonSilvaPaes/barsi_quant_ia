@@ -198,7 +198,8 @@ def treinar_e_validar(db_bruto: str = None,
                       incluir_proventos_bruto: bool = True,
                       avaliar_veto: bool = False,
                       comparar_diarias: bool = False,
-                      calibrar_dss: bool = False) -> Dict[str, Any]:
+                      calibrar_dss: bool = False,
+                      comparar_rna: bool = False) -> Dict[str, Any]:
     dividendos, fundamentos = coletar(sorted(UNIVERSO))
     fundamentos_mensais = fundamentos
     eventos_bruto = None
@@ -230,6 +231,12 @@ def treinar_e_validar(db_bruto: str = None,
         # So leitura do score: nao promove modelo, nao muda veto.
         resultado["calibracao_dss"] = curva_calibracao_dss(
             amostras, n_janelas=4)
+    if comparar_rna:
+        # Estudo 3.5: RNA "na unha" contra GBM e baseline nas mesmas
+        # amostras/janelas. Criterio declarado em rna_na_unha; passar
+        # so candidata a shadow, nao troca modelo nem veto aqui.
+        from barsi.training.rna_na_unha import comparar_rna_gbm
+        resultado["comparacao_rna"] = comparar_rna_gbm(amostras, n_janelas=4)
     if comparar_vazamento:
         # Mesmas amostras, features da variante com a data vazada
         # (snapshot de fim de mes datado no dia 1, como era).
@@ -361,6 +368,10 @@ def main() -> None:
     parser.add_argument("--comparar-features-diarias", action="store_true",
                         help="compara features diarias canonicas contra "
                              "mensais nas mesmas amostras BR (exige --db-bruto)")
+    parser.add_argument("--comparar-rna", action="store_true",
+                        help="estudo 3.5: RNA na unha contra GBM e baseline "
+                             "nas mesmas amostras/janelas (criterio em "
+                             "rna_na_unha; nao promove nem muda o veto)")
     args = parser.parse_args()
     resultado = treinar_e_validar(
         db_bruto=args.db_bruto,
@@ -369,6 +380,7 @@ def main() -> None:
         avaliar_veto=args.avaliar_veto,
         calibrar_dss=args.calibrar_dss,
         comparar_diarias=args.comparar_features_diarias,
+        comparar_rna=args.comparar_rna,
     )
     texto = json.dumps(resultado, ensure_ascii=False, indent=2)
     print(texto)
