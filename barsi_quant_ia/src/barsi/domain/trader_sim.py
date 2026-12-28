@@ -191,6 +191,150 @@ def calcular_painel_registro(
         },
     }
 
+
+def _ic_bootstrap_sessao(registros: Sequence[Dict[str, Any]],
+                         finais: Sequence[float]) -> Dict[str, Any]:
+    """IC 95% da expectativa liquida por bootstrap agrupado por sessao.
+
+    Operacoes do mesmo replay sao correlacionadas; reamostrar sessoes
+    inteiras (com reposicao, seed fixa) respeita isso. Com uma sessao
+    so, o bootstrap agrupado degenera: cai para bootstrap por operacao
+    e declara o metodo, sem fingir independencia entre sessoes.
+    """
+    total = len(finais)
+    if total == 0:
+        return {"ic95_inferior": None, "ic95_superior": None,
+                "metodo": "sem_operacoes", "sessoes": 0}
+    por_sessao: Dict[str, List[float]] = {}
+    for r, v in zip(registros, finais):
+        por_sessao.setdefault(str(r.get("session_id") or "sem_sessao"), []).append(v)
+    sessoes = list(por_sessao.values())
+    rng = random.Random(20261228)
+    medias: List[float] = []
+    if len(sessoes) >= 2:
+        for _ in range(2000):
+            amostra: List[float] = []
+            for _ in range(len(sessoes)):
+                amostra.extend(rng.choice(sessoes))
+            medias.append(sum(amostra) / len(amostra))
+        metodo = "bootstrap_por_sessao"
+    elif total >= 2:
+        valores = list(finais)
+        for _ in range(2000):
+            medias.append(sum(rng.choice(valores) for _ in valores) / total)
+        metodo = "bootstrap_por_operacao_sessao_unica"
+    else:
+        return {"ic95_inferior": round(finais[0], 2),
+                "ic95_superior": round(finais[0], 2),
+                "metodo": "operacao_unica_sem_ic", "sessoes": len(sessoes)}
+    medias.sort()
+    return {
+        "ic95_inferior": round(medias[int(0.025 * len(medias))], 2),
+        "ic95_superior": round(medias[min(len(medias) - 1, int(0.975 * len(medias)))], 2),
+        "metodo": metodo,
+        "sessoes": len(sessoes),
+    }
+
+
+def _wilson(vencedores: int, total: int) -> Dict[str, Any]:
+    """Taxa de acerto com intervalo de Wilson 95% (honesto em n pequeno)."""
+    if total == 0:
+        return {"taxa_acerto_pct": None, "ic95_inferior_pct": None,
+                "ic95_superior_pct": None}
+    z = 1.96
+    p = vencedores / total
+    denominador = 1 + z * z / total
+    centro = (p + z * z / (2 * total)) / denominador
+    margem = z * math.sqrt(p * (1 - p) / total + z * z / (4 * total * total)) / denominador
+    return {
+        "taxa_acerto_pct": round(p * 100.0, 1),
+        "ic95_inferior_pct": round(max(0.0, centro - margem) * 100.0, 1),
+        "ic95_superior_pct": round(min(1.0, centro + margem) * 100.0, 1),
+    }
+
+
+def _quebra(registros: Sequence[Dict[str, Any]], finais: Sequence[float],
+            chave: str, padrao: str) -> Dict[str, Dict[str, Any]]:
+    grupos: Dict[str, List[float]] = {}
+    for r, v in zip(registros, finais):
+        grupos.setdefault(str(r.get(chave) or padrao), []).append(v)
+    return {
+        nome: {
+            "total": len(valores),
+            "expectativa_liquida": round(sum(valores) / len(valores), 2),
+            "pnl_liquido_final_total": round(sum(valores), 2),
+            **_wilson(sum(1 for v in valores if v > 0), len(valores)),
+        }
+        for nome, valores in sorted(grupos.items())
+    }
+
+
+def calcular_medicao_criterio(
+    registros: Sequence[Dict[str, Any]],
+    oportunidades: Optional[Sequence[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Etapa 2 do robo ML: medicao do criterio pessoal, sem modelo.
+
+    Expectativa liquida com IC, taxa de acerto com incerteza, baselines
+    triviais ao lado (nao operar = zero; operar tudo que foi avaliado =
+    operacoes + contrafactuais concluidos) e quebra por motivo e modo.
+    Com poucas operacoes e so descritivo: nenhuma vantagem afirmada
+    antes do criterio pre-declarado do estudo.
+    """
+    regs = list(registros)
+    total = len(regs)
+    finais = [float(r.get("pnl_liquido_final", r.get("pnl_liquido", 0.0))) for r in regs]
+    vencedores = sum(1 for v in finais if v > 0)
+    expectativa = round(sum(finais) / total, 2) if total else None
+    ic = _ic_bootstrap_sessao(regs, finais)
+    opps = [o for o in (oportunidades or []) if o.get("status") == "concluida"]
+    opps_finais = [float(o.get("pnl_liquido_final") or 0.0) for o in opps]
+    tudo = finais + opps_finais
+    marco = _marco_volume(total)
+    ic_cruza_zero = (
+        ic["ic95_inferior"] is not None
+        and ic["ic95_inferior"] <= 0 <= (ic["ic95_superior"] or 0)
+    )
+    return {
+        "total_operacoes": total,
+        "expectativa_liquida": expectativa,
+        **ic,
+        "ic_cruza_zero": ic_cruza_zero if total else None,
+        **_wilson(vencedores, total),
+        "vencedores": vencedores,
+        "pnl_liquido_final_total": round(sum(finais), 2),
+        "baselines": {
+            "nao_operar": {"expectativa_liquida": 0.0, "pnl_total": 0.0},
+            "contrafactual_regra_fixa": {
+                "total": len(opps_finais),
+                "expectativa_liquida": (
+                    round(sum(opps_finais) / len(opps_finais), 2) if opps_finais else None
+                ),
+                "pnl_total": round(sum(opps_finais), 2),
+            },
+            "operar_tudo_avaliado": {
+                "total": len(tudo),
+                "expectativa_liquida": (
+                    round(sum(tudo) / len(tudo), 2) if tudo else None
+                ),
+                "pnl_total": round(sum(tudo), 2),
+            },
+        },
+        "por_motivo": _quebra(regs, finais, "motivo_entrada", "sem_motivo_declarado"),
+        "por_modo": _quebra(regs, finais, "modo_fonte", "sem_modo_declarado"),
+        "volume": marco,
+        "afirmacao": (
+            "Sem operacoes registradas com contexto ainda: medicao pronta "
+            "para quando houver, nenhum numero inventado."
+            if total == 0 else
+            "Medicao descritiva: nenhuma vantagem afirmada antes do "
+            "criterio pre-declarado do estudo (volume, IC sem cruzar o "
+            "zero e baselines batidos fora da amostra)."
+            if marco["marco"] in ("descritivo", "hipoteses") else
+            "Nenhuma vantagem afirmada antes do criterio pre-declarado do estudo."
+        ),
+    }
+
 TIMEFRAME_MINUTOS: Dict[str, int] = {
     "M1": 1,
     "M5": 5,

@@ -13,6 +13,7 @@ from barsi.config import settings
 from barsi.domain.trader_sim import (
     TAXA_B3_PCT,
     TraderSimEngine,
+    calcular_medicao_criterio,
     calcular_ema,
     gerar_book_ofertas,
     gerar_candles_sinteticos,
@@ -485,3 +486,47 @@ def test_oportunidade_nao_operada_contrafactual(tmp_path):
         "stop_contrafactual", "alvo_contrafactual", "horizonte_contrafactual",
     )
     assert svc.repo.list_oportunidades(user_id=2) == []
+
+
+def test_medicao_criterio_etapa2_com_baselines_e_quebras():
+    # Dados anonimizados: 4 operacoes em 2 sessoes, 2 motivos, 2 modos.
+    registros = [
+        {"session_id": "s1", "pnl_liquido_final": 100.0,
+         "motivo_entrada": "leitura_book", "modo_fonte": "sintetico"},
+        {"session_id": "s1", "pnl_liquido_final": -50.0,
+         "motivo_entrada": "leitura_book", "modo_fonte": "sintetico"},
+        {"session_id": "s2", "pnl_liquido_final": 80.0,
+         "motivo_entrada": "rompimento", "modo_fonte": "historico_b3"},
+        {"session_id": "s2", "pnl_liquido_final": -30.0,
+         "motivo_entrada": "rompimento", "modo_fonte": "historico_b3"},
+    ]
+    oportunidades = [
+        {"status": "concluida", "pnl_liquido_final": -20.0},
+        {"status": "concluida", "pnl_liquido_final": 10.0},
+        {"status": "pendente", "pnl_liquido_final": None},
+    ]
+    m = calcular_medicao_criterio(registros, oportunidades)
+    assert m["total_operacoes"] == 4
+    assert m["expectativa_liquida"] == 25.0
+    assert m["metodo"] == "bootstrap_por_sessao" and m["sessoes"] == 2
+    assert m["ic95_inferior"] <= 25.0 <= m["ic95_superior"]
+    assert m["taxa_acerto_pct"] == 50.0
+    assert m["ic95_inferior_pct"] < 50.0 < m["ic95_superior_pct"]
+    assert m["baselines"]["nao_operar"]["expectativa_liquida"] == 0.0
+    contra = m["baselines"]["contrafactual_regra_fixa"]
+    assert contra["total"] == 2 and contra["expectativa_liquida"] == -5.0
+    tudo = m["baselines"]["operar_tudo_avaliado"]
+    assert tudo["total"] == 6 and tudo["pnl_total"] == 90.0
+    assert m["por_motivo"]["leitura_book"]["expectativa_liquida"] == 25.0
+    assert m["por_modo"]["historico_b3"]["total"] == 2
+    assert m["volume"]["marco"] == "descritivo"
+    assert "nenhuma vantagem afirmada" in m["afirmacao"]
+
+
+def test_medicao_criterio_sem_operacoes_declara_vazio():
+    m = calcular_medicao_criterio([], [])
+    assert m["total_operacoes"] == 0
+    assert m["expectativa_liquida"] is None
+    assert m["ic95_inferior"] is None and m["taxa_acerto_pct"] is None
+    assert m["baselines"]["contrafactual_regra_fixa"]["total"] == 0
+    assert "nenhum numero inventado" in m["afirmacao"]

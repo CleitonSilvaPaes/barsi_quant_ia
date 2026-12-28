@@ -711,6 +711,48 @@
 
 
 
+  function renderMedicao(m) {
+    // Etapa 2 do robo ML: medicao do criterio, sem modelo e sem
+    // vantagem afirmada antes do criterio pre-declarado.
+    if (!m || !m.total_operacoes) {
+      return "<br><br><b>📐 Medição do critério (Etapa 2)</b><br>" +
+        "<span style='color:var(--text-muted);'>" +
+        safeEsc(m.afirmacao || "Sem operações registradas com contexto ainda.") +
+        "</span>";
+    }
+    const base = m.baselines || {};
+    const contra = base.contrafactual_regra_fixa || {};
+    const tudo = base.operar_tudo_avaliado || {};
+    function quebra(titulo, grupos) {
+      const nomes = Object.keys(grupos || {});
+      if (!nomes.length) return "";
+      return "<br>" + titulo + ": " + nomes.map(function (nome) {
+        const g = grupos[nome];
+        return safeEsc(nome) + " " + safeEsc(g.total) + " op · exp. " +
+          fmtMoney(g.expectativa_liquida) + " · acerto " +
+          (g.taxa_acerto_pct == null ? "—" : safeEsc(g.taxa_acerto_pct) + "%");
+      }).join(" · ");
+    }
+    return "<br><br><b>📐 Medição do critério (Etapa 2)</b>" +
+      "<br>Expectativa líquida/operação: <b>" + fmtMoney(m.expectativa_liquida) + "</b>" +
+      " · IC 95%: [" + fmtMoney(m.ic95_inferior) + " , " + fmtMoney(m.ic95_superior) + "]" +
+      " (" + safeEsc(m.metodo) + ", " + safeEsc(m.sessoes) + " sessões)" +
+      (m.ic_cruza_zero ? " · <b>IC cruza o zero: vantagem não provada</b>" : "") +
+      "<br>Taxa de acerto: <b>" + safeEsc(m.taxa_acerto_pct) + "%</b>" +
+      " · IC 95% (Wilson): [" + safeEsc(m.ic95_inferior_pct) + "% , " +
+      safeEsc(m.ic95_superior_pct) + "%]" +
+      "<br>Baselines: não operar " + fmtMoney((base.nao_operar || {}).expectativa_liquida) +
+      " · contrafactual regra fixa " +
+      (contra.expectativa_liquida == null ? "sem concluídas" :
+        fmtMoney(contra.expectativa_liquida) + " (" + safeEsc(contra.total) + " op)") +
+      " · operar tudo avaliado " +
+      (tudo.expectativa_liquida == null ? "—" :
+        fmtMoney(tudo.expectativa_liquida) + " (" + safeEsc(tudo.total) + " op)") +
+      quebra("Por motivo", m.por_motivo) +
+      quebra("Por modo", m.por_modo) +
+      "<br><span style='color:var(--text-muted);'>" + safeEsc(m.afirmacao || "") + "</span>";
+  }
+
   function renderRegistro() {
     const el = document.getElementById("ts-registro-painel");
     const tbody = document.getElementById("ts-registro-body");
@@ -736,7 +778,8 @@
       " (" + safeEsc(opp.pendentes || 0) + " pendentes, " + safeEsc(opp.concluidas || 0) + " concluídas)" +
       (opp.expectativa_contrafactual == null ? "" :
         " · expectativa contrafactual: " + fmtMoney(opp.expectativa_contrafactual)) +
-      "<br><span style='color:var(--text-muted);'>" + safeEsc(p.afirmacao || "") + "</span>";
+      "<br><span style='color:var(--text-muted);'>" + safeEsc(p.afirmacao || "") + "</span>" +
+      renderMedicao(p.medicao || {});
     if (!tbody) return;
     const recentes = p.recentes || [];
     if (recentes.length === 0) {

@@ -23,6 +23,7 @@ from barsi.domain.trader_sim import (
     arredondar_tick,
     calcular_ema,
     calcular_imposto_simulado,
+    calcular_medicao_criterio,
     calcular_painel_registro,
     contexto_de_candle_book,
     gerar_book_ofertas,
@@ -796,6 +797,7 @@ class TraderSimService:
         registros = self.repo.list_registros(user_id)
         oportunidades = self.repo.list_oportunidades(user_id)
         painel = calcular_painel_registro(registros, oportunidades)
+        painel["medicao"] = calcular_medicao_criterio(registros, oportunidades)
         painel["trades_antigos_sem_contexto"] = self.repo.contar_trades_sem_contexto(user_id)
         painel["recentes"] = [
             {
