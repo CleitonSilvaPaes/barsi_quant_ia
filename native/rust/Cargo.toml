@@ -11,3 +11,6 @@ opt-level = 3
 lto = true
 codegen-units = 1
 panic = "abort"
+# Sem simbolos de debug no .so: -21% medido no build do nucleo
+# (528 -> 417 KB no host); panic=abort ja dispensa unwind.
+strip = true

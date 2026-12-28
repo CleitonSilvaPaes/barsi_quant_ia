@@ -652,7 +652,11 @@ class MainActivity : Activity() {
         // declarado com retry, nunca tela branca muda.
         thread {
             var ultimoErro = "sem resposta"
-            for (tentativa in 1..180) {
+            // Poll de 100 ms (900 tentativas = mesmo limite de 90 s):
+            // com 500 ms, o servidor ja no ar esperava em media
+            // 250 ms so para ser percebido (medido no estudo de
+            // tamanho/partida); agora a espera media cai para 50 ms.
+            for (tentativa in 1..900) {
                 try {
                     val conn = URL(
                         "http://127.0.0.1:$PORTA_LOCAL/api/mobile/origem")
@@ -682,12 +686,12 @@ class MainActivity : Activity() {
                 } catch (e: Exception) {
                     ultimoErro = e.message ?: e.javaClass.simpleName
                 }
-                if (tentativa % 20 == 0) {
+                if (tentativa % 100 == 0) {
                     mostrarEstado(
                         "Subindo o servidor local... " +
-                            "(${tentativa / 2}s, ainda sem resposta)")
+                            "(${tentativa / 10}s, ainda sem resposta)")
                 }
-                Thread.sleep(500)
+                Thread.sleep(100)
             }
             registrarLog("servidor local sem resposta: $ultimoErro")
             mostrarEstado(

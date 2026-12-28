@@ -295,3 +295,43 @@ def test_cockpit_local_sobre_replica_sem_rede(tmp_path):
         capture_output=True, text=True, timeout=120)
     assert resultado.returncode == 0, resultado.stderr[-2000:]
     assert "cockpit replica ok" in resultado.stdout
+
+
+def test_paginas_locais_do_lite_respondem(tmp_path):
+    """Home, snapshot, extratos e simulador servidos pelo lite.
+
+    Guarda do item de tamanho/partida do app: aparar dependencia ou
+    packaging nao pode quebrar pagina local. Subprocesso pelo mesmo
+    motivo dos testes acima (stubs e middleware no app global).
+    """
+    import os
+    import subprocess
+    import sys
+
+    import barsi
+
+    db = str(tmp_path / "local.db")
+    materializar_snapshot(db, SNAPSHOT)
+    codigo = (
+        "from fastapi.testclient import TestClient\n"
+        "from barsi.mobile_lite import criar_app_local\n"
+        f"c = TestClient(criar_app_local({db!r}, 'token-teste'),"
+        " raise_server_exceptions=False)\n"
+        "r = c.get('/__mobile_auth?token=token-teste',"
+        " follow_redirects=False)\n"
+        "assert r.status_code == 303, r.text\n"
+        "for rota in ('/', '/api/sync/snapshot', '/extratos',"
+        " '/api/extratos/transacoes', '/trader-sim',"
+        " '/api/trader-sim/curso'):\n"
+        "    resp = c.get(rota, follow_redirects=False)\n"
+        "    assert resp.status_code == 200, (rota, resp.status_code)\n"
+        "    assert len(resp.content) > 100, rota\n"
+        "print('paginas locais ok')\n"
+    )
+    src = os.path.dirname(os.path.dirname(os.path.abspath(barsi.__file__)))
+    env = {**os.environ, "PYTHONPATH": src}
+    resultado = subprocess.run(
+        [sys.executable, "-c", codigo], env=env,
+        capture_output=True, text=True, timeout=120)
+    assert resultado.returncode == 0, resultado.stderr[-2000:]
+    assert "paginas locais ok" in resultado.stdout

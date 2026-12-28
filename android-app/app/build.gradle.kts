@@ -48,6 +48,20 @@ android {
         buildConfig = true
     }
 
+    // Tamanho do APK (medido em docs/estudo-tamanho-partida-app.md):
+    // sem isto, o AGP guarda as libs nativas (.so) sem compressao no
+    // APK para carregar direto do arquivo: 14,2 MB dos 29,7 MB do
+    // APK sao .so crus, que comprimem para ~4,8 MB. Com o packaging
+    // legado, o Android extrai as libs na instalacao (custa ~9 MB a
+    // mais de disco no aparelho e uma extracao na instalacao) e o
+    // download/atualizacao cai ~31%. Partida nao muda: depois de
+    // instalado, a lib carrega do disco do mesmo jeito.
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
+    }
+
     // Assinatura de release: a keystore e do investidor e nunca vai
     // ao repositorio. O workflow decodifica o secret
     // ANDROID_KEYSTORE_BASE64 para android-app/release.jks e passa as
