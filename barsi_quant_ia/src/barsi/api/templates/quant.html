@@ -155,9 +155,22 @@
       const d = await res.json();
       if (d.erro) { el.innerText = ticker + ': ' + d.erro; return; }
       const c = d.componentes;
-      el.innerHTML = `<strong>${d.ticker}: ${d.score}/100 (${d.grau})</strong> — ${d.sinal}<br>` +
-        `Técnica ${c.tecnica} · Fundamental ${c.fundamental} · Sentimento ${c.sentimento} (neutro) · Risco ${c.risco} · Tese ${c.tese} · RSI ${d.rsi14}<br>` +
-        `<span style="font-size:0.8rem;">${d.aviso}</span>`;
+      const s = d.sentimento_info || {};
+      const esc = v => String(v ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+      const sentimentoTxt = (c.sentimento === null || c.sentimento === undefined)
+        ? `Sentimento fora da conta (${esc(s.motivo_exclusao || 'sem dado fresco')})`
+        : `Sentimento ${c.sentimento} (${esc(s.rotulo || '')}, peso ${esc(s.peso_pct ?? 5)}%)`;
+      const fonteTxt = s.fonte
+        ? `<br><span style="font-size:0.8rem;">Sentimento: ${esc(s.fonte)}` +
+          (s.manchetes ? ` · ${esc(s.manchetes)} manchetes` : '') +
+          (s.idade_noticia_dias !== null && s.idade_noticia_dias !== undefined ? ` · notícia mais recente há ${esc(s.idade_noticia_dias)} dia(s)` : '') +
+          (s.idade_coleta_horas !== null && s.idade_coleta_horas !== undefined ? ` · coletado há ${esc(s.idade_coleta_horas)}h` : '') +
+          `</span>`
+        : '';
+      el.innerHTML = `<strong>${esc(d.ticker)}: ${d.score}/100 (${esc(d.grau)})</strong> — ${esc(d.sinal)}<br>` +
+        `Técnica ${c.tecnica} · Fundamental ${c.fundamental} · ${sentimentoTxt} · Risco ${c.risco} · Tese ${c.tese} · RSI ${d.rsi14}` +
+        fonteTxt +
+        `<br><span style="font-size:0.8rem;">${esc(d.aviso)}</span>`;
     } catch (e) { el.innerText = 'Análise indisponível no momento.'; }
   }
   async function carregarFronteiraQuant() {

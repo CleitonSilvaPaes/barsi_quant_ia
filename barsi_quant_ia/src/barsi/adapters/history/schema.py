@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Tuple
 
 # Versão canônica do schema SQLite (PRAGMA user_version) para controle de migrações e rollback
-SCHEMA_VERSION: int = 13
+SCHEMA_VERSION: int = 14
 
 INIT_BUDGET_SCHEMA_SQL = """
     -- 1. Categorias canônicas de despesa (fonte única da verdade)
@@ -498,6 +498,28 @@ INIT_BUDGET_SCHEMA_SQL = """
     );
     CREATE INDEX IF NOT EXISTS idx_posicao_eventos_lookup
         ON posicao_eventos(user_id, ticker, data DESC, id DESC);
+
+    -- 28. Sentimento de noticias do Trade Score (schema v14,
+    -- roadmap 3.4): historico completo por coleta, fonte publica
+    -- declarada, para cache de 24h e avaliacao fora da amostra
+    -- antes de qualquer aumento do peso de 5%. Sem registro nao
+    -- ha sentimento: o componente sai da conta, nunca neutro
+    -- disfarcado de medido.
+    CREATE TABLE IF NOT EXISTS sentimento_trade (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ticker TEXT NOT NULL,
+        score REAL NOT NULL,
+        componente REAL NOT NULL,
+        rotulo TEXT NOT NULL,
+        fonte TEXT NOT NULL,
+        coletado_em TEXT NOT NULL,
+        noticia_mais_recente_em TEXT,
+        manchetes INTEGER NOT NULL,
+        termos INTEGER NOT NULL,
+        titulos_json TEXT NOT NULL DEFAULT '[]'
+    );
+    CREATE INDEX IF NOT EXISTS idx_sentimento_trade_lookup
+        ON sentimento_trade(ticker, coletado_em DESC, id DESC);
 """
 
 DEFAULT_GOAL_SEEDS: List[Dict[str, Any]] = [

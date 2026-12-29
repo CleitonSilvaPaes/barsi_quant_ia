@@ -28,6 +28,14 @@ async def main() -> None:
         print(f"anuncios oficiais data-com futuro: {anuncios}")
     except Exception as exc:
         print(f"coleta de anuncios oficiais falhou: {exc}")
+    try:
+        from barsi.services.sentimento_noticias import coletar_carteira
+        sentimento = coletar_carteira(
+            settings.sqlite_db_path,
+            [p.ticker for p in repo.load_positions()])
+        print(f"sentimento Trade Score: {sentimento}")
+    except Exception as exc:  # coleta nunca derruba o scan de alertas
+        print(f"coleta de sentimento falhou: {exc}")
     resultado = MonitoramentoService(repo).varrer()
     novos = resultado["novos"]
     print(resultado)

@@ -2,13 +2,22 @@
 
 Versao deterministica e leve para a TV Box (sem LLM): tecnica
 (tendencia/momentum), fundamental (DY/perenidade), risco
-(volatilidade/drawdown) e tese (margem Barsi). Pesos do original:
-tecnica 25, fundamental 25, sentimento 20 (sem fonte -> neutro
-declarado), risco 15, tese 15.
+(volatilidade/drawdown), tese (margem Barsi) e sentimento de
+noticias (roadmap 3.4, Google News RSS publico via
+services/sentimento_noticias).
+
+Pesos: tecnica 25, fundamental 25, risco 15, tese 15 somam 80.
+Sentimento entra com peso pequeno de 5 (os demais sao reescalados
+para 95) ate provar valor fora da amostra; criterio para aumentar
+declarado no servico de sentimento. Sem dado fresco de sentimento,
+o componente sai da conta e os demais sao reescalados para 100:
+nunca neutro disfarcado de medido.
 """
-from typing import Any, Dict, List, Optional, Sequence
+from typing import Any, Dict, Optional, Sequence
 
 from barsi.domain.quant_risco import metricas, retornos
+
+PESO_SENTIMENTO = 0.05
 
 
 def _media(xs: Sequence[float]) -> float:
@@ -17,7 +26,10 @@ def _media(xs: Sequence[float]) -> float:
 
 def trade_score(precos: Sequence[float], dy: float = 0.0,
                 perenidade: float = 0.85,
-                margem: Optional[float] = None) -> Dict[str, Any]:
+                margem: Optional[float] = None,
+                sentimento: Optional[float] = None,
+                sentimento_info: Optional[Dict[str, Any]] = None,
+                ) -> Dict[str, Any]:
     if len(precos) < 30:
         return {"erro": "historico insuficiente (min. 30 pregoes)"}
     preco = precos[-1]
@@ -38,11 +50,21 @@ def trade_score(precos: Sequence[float], dy: float = 0.0,
     vol = m.get("volatilidade_anualizada", 0.3)
     dd = abs(m.get("drawdown_maximo", 0.0))
     risco = max(0.0, min(100.0, 100.0 - vol * 150.0 - dd * 100.0))
-    sentimento = 50.0  # sem fonte de noticias aqui: neutro declarado
     tese = 50.0 if margem is None else max(0.0, min(100.0, 50.0 + margem * 2.0))
 
-    score = round(0.25 * tecnica + 0.25 * fundamental + 0.20 * sentimento
-                  + 0.15 * risco + 0.15 * tese, 1)
+    base = 0.25 * tecnica + 0.25 * fundamental + 0.15 * risco + 0.15 * tese
+    if sentimento is None:
+        score = round(base / 0.80, 1)
+        pesos = {"tecnica": 31.25, "fundamental": 31.25, "sentimento": 0.0,
+                 "risco": 18.75, "tese": 18.75}
+        sentimento_comp = None
+    else:
+        sentimento_comp = round(max(0.0, min(100.0, sentimento)), 1)
+        score = round(base / 0.80 * (1.0 - PESO_SENTIMENTO)
+                      + PESO_SENTIMENTO * sentimento_comp, 1)
+        pesos = {"tecnica": 29.69, "fundamental": 29.69,
+                 "sentimento": PESO_SENTIMENTO * 100.0,
+                 "risco": 17.81, "tese": 17.81}
     if score >= 85:
         grau, sinal = "A+", "Compra forte (conviccao alta)"
     elif score >= 70:
@@ -59,8 +81,14 @@ def trade_score(precos: Sequence[float], dy: float = 0.0,
         "score": score, "grau": grau, "sinal": sinal,
         "componentes": {
             "tecnica": round(tecnica, 1), "fundamental": round(fundamental, 1),
-            "sentimento": sentimento, "risco": round(risco, 1),
+            "sentimento": sentimento_comp, "risco": round(risco, 1),
             "tese": round(tese, 1)},
+        "pesos_pct": pesos,
+        "sentimento_info": sentimento_info or {
+            "incluido": sentimento is not None,
+            "motivo_exclusao": None if sentimento is not None else
+            "sem dado de sentimento nesta chamada; componente fora da conta",
+        },
         "rsi14": round(rsi, 1), "preco": preco,
         "metricas": m,
         "aviso": "Pesquisa educacional, nao e recomendacao de investimento.",

@@ -482,8 +482,28 @@ async def trade_analyze(ticker: str, request: Request):
     pos = next((p for p in repo.load_positions() if p.ticker == ticker), None)
     dy = (pos.div_proj / pos.preco_atual) if pos and pos.preco_atual else 0.0
     margem = pos.margem_seguranca if pos else None
+    # Sentimento (roadmap 3.4): cache fresco ou coleta leve isolada;
+    # falha/velho exclui o componente, nunca derruba a tela.
+    sentimento_info = None
+    sentimento = None
+    try:
+        from barsi.services.sentimento_noticias import obter_sentimento
+        sentimento_info = await asyncio.to_thread(
+            obter_sentimento, settings.sqlite_db_path, ticker)
+        if sentimento_info.get("incluido"):
+            sentimento = sentimento_info.get("componente")
+    except Exception as exc:
+        logger.warning("trade_sentimento_falhou", ticker=ticker,
+                       error=str(exc))
+        sentimento_info = {
+            "incluido": False, "componente": None,
+            "motivo_exclusao": "coleta de sentimento indisponivel; "
+                               "componente fora da conta"}
     return JSONResponse(content={"ticker": ticker,
-                                 **trade_score(precos, dy=dy, margem=margem)})
+                                 **trade_score(
+                                     precos, dy=dy, margem=margem,
+                                     sentimento=sentimento,
+                                     sentimento_info=sentimento_info)})
 
 @router.get("/api/quant/market-maker")
 async def quant_market_maker(request: Request, vol_implicita: float = 0.20):
