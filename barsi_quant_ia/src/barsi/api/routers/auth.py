@@ -18,6 +18,7 @@ from barsi.infra.security import (
     decode_session_token,
     generate_csrf_token,
     create_2fa_pending_token,
+    SESSION_TTL_SEC,
     decode_2fa_pending_token,
 )
 from barsi.api.common import (
@@ -30,6 +31,7 @@ from barsi.api.common import (
     set_barsi_cookie,
     get_user_repo,
     get_current_user,
+    aplicar_csp_nonce,
     ChangePasswordRequest,
     TotpConfirmRequest,
 )
@@ -56,7 +58,7 @@ async def login_page(request: Request, error: Optional[str] = None):
     session_token = request.cookies.get("barsi_session", "")
     csrf_token = generate_csrf_token(session_token, settings.secret_key)
     html = html.replace("{{ERROR_MSG}}", err_html).replace("{{CSRF_TOKEN}}", csrf_token)
-    res = HTMLResponse(content=html)
+    res = HTMLResponse(content=aplicar_csp_nonce(request, html))
     set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, samesite="lax", path="/")
     return res
 
@@ -136,9 +138,9 @@ async def do_login(request: Request):
             else "/"
         )
         res = RedirectResponse(url=redirect_target, status_code=303)
-        set_barsi_cookie(response=res, key="barsi_session", value=token, request=request, httponly=True, max_age=86400 * 7, samesite="lax")
+        set_barsi_cookie(response=res, key="barsi_session", value=token, request=request, httponly=True, max_age=SESSION_TTL_SEC, samesite="lax")
         csrf_token = repo.rotate_session_csrf(jti, user_id=user["id"])
-        set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, max_age=86400 * 7, samesite="lax", path="/")
+        set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, max_age=SESSION_TTL_SEC, samesite="lax", path="/")
         return res
 
     recent_attempts.append(now)
@@ -175,7 +177,7 @@ async def login_2fa_page(request: Request, error: Optional[str] = None):
     err_html = f'<div class="err">{html_lib.escape(error)}</div>' if error else ""
     csrf_token = generate_csrf_token(pending_token, settings.secret_key)
     html = html.replace("{{ERROR_MSG}}", err_html).replace("{{CSRF_TOKEN}}", csrf_token)
-    res = HTMLResponse(content=html)
+    res = HTMLResponse(content=aplicar_csp_nonce(request, html))
     set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, samesite="lax", path="/")
     return res
 
@@ -258,9 +260,9 @@ async def do_login_2fa(request: Request):
         session_version=user.get("session_version", 1)
     )
     res = RedirectResponse(url="/", status_code=303)
-    set_barsi_cookie(response=res, key="barsi_session", value=token, request=request, httponly=True, max_age=86400 * 7, samesite="lax")
+    set_barsi_cookie(response=res, key="barsi_session", value=token, request=request, httponly=True, max_age=SESSION_TTL_SEC, samesite="lax")
     csrf_token = repo.rotate_session_csrf(jti, user_id=user["id"])
-    set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, max_age=86400 * 7, samesite="lax", path="/")
+    set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, max_age=SESSION_TTL_SEC, samesite="lax", path="/")
     res.delete_cookie(key="barsi_2fa_pending")
     return res
 
@@ -374,9 +376,9 @@ async def google_callback(request: Request, code: Optional[str] = None, state: O
         session_version=user.get("session_version", 1)
     )
     res = RedirectResponse(url=redirect_target, status_code=303)
-    set_barsi_cookie(response=res, key="barsi_session", value=token, request=request, httponly=True, max_age=86400 * 7, samesite="lax")
+    set_barsi_cookie(response=res, key="barsi_session", value=token, request=request, httponly=True, max_age=SESSION_TTL_SEC, samesite="lax")
     csrf_token = repo.rotate_session_csrf(jti, user_id=user["id"])
-    set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, max_age=86400 * 7, samesite="lax", path="/")
+    set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, max_age=SESSION_TTL_SEC, samesite="lax", path="/")
     res.delete_cookie(key="barsi_oauth_state")
     return res
 
@@ -475,12 +477,12 @@ async def change_user_password_self(req: ChangePasswordRequest, request: Request
     })
     set_barsi_cookie(
         response=res, key="barsi_session", value=new_token,
-        request=request, httponly=True, max_age=86400 * 7, samesite="lax"
+        request=request, httponly=True, max_age=SESSION_TTL_SEC, samesite="lax"
     )
     new_csrf = repo.rotate_session_csrf(new_jti, user_id=user["uid"])
     set_barsi_cookie(
         response=res, key="barsi_csrf", value=new_csrf,
-        request=request, httponly=False, max_age=86400 * 7, samesite="lax", path="/"
+        request=request, httponly=False, max_age=SESSION_TTL_SEC, samesite="lax", path="/"
     )
     return res
 
@@ -581,12 +583,12 @@ async def disable_2fa(req: TotpConfirmRequest, request: Request):
     })
     set_barsi_cookie(
         response=res, key="barsi_session", value=new_token,
-        request=request, httponly=True, max_age=86400 * 7, samesite="lax"
+        request=request, httponly=True, max_age=SESSION_TTL_SEC, samesite="lax"
     )
     new_csrf = repo.rotate_session_csrf(new_jti, user_id=user["uid"])
     set_barsi_cookie(
         response=res, key="barsi_csrf", value=new_csrf,
-        request=request, httponly=False, max_age=86400 * 7, samesite="lax", path="/"
+        request=request, httponly=False, max_age=SESSION_TTL_SEC, samesite="lax", path="/"
     )
     return res
 

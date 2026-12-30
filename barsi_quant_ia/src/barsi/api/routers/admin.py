@@ -2,7 +2,6 @@
 import os
 import shlex
 import time
-import psutil
 from fastapi import APIRouter, Request, HTTPException
 from fastapi.responses import FileResponse
 
@@ -10,7 +9,6 @@ from barsi.config import settings
 from barsi.infra.logging import logger
 from barsi.adapters.factory import AdapterFactory
 from barsi.adapters.history.budget_repository import BudgetRepository
-from barsi.domain.anomaly_detector import AnomalyDetector
 from barsi.api.common import (
     START_TIME,
     LAST_RUN_SUMMARY,
@@ -360,50 +358,13 @@ async def health_sync_reconcile(request: Request, master: str = "sqlite"):
 
 @router.get("/health")
 async def health():
-    mem = psutil.virtual_memory()
-    proc = psutil.Process()
-    uptime_sec = int(time.time() - START_TIME)
-    # Health nunca pode cair por causa de um subsistema: no perfil
-    # lite do celular o detector usa numpy, que fica fora do APK, e
-    # o /health respondendo 500 travava o app esperando o servidor
-    # local subir (tela branca). Indisponivel e declarado, nao 500.
-    try:
-        ml_detector = AnomalyDetector.get_instance()
-        ml_info = {
-            "anomaly_detector_loaded": ml_detector.is_loaded,
-            "anomaly_threshold": ml_detector.anomaly_threshold,
-        }
-    except Exception as exc:
-        ml_info = {
-            "anomaly_detector_loaded": False,
-            "anomaly_threshold": None,
-            "indisponivel": str(exc),
-        }
-    rss_mb = round(proc.memory_info().rss / (1024 * 1024), 2)
-    sheets_info = AdapterFactory.resolve_sheets_provider_info(settings)
-    schema_ver = BudgetRepository(settings.sqlite_db_path).get_schema_version()
-
-    return {
-        "status": "healthy",
-        "uptime_sec": uptime_sec,
-        "schema_version": schema_ver,
-        "memory": {
-            "system_free_mb": round(mem.available / (1024 * 1024), 2),
-            "system_total_mb": round(mem.total / (1024 * 1024), 2),
-            "process_rss_mb": rss_mb,
-            "memory_pressure_warning": rss_mb > 200.0,
-        },
-        "last_run": LAST_RUN_SUMMARY.model_dump() if LAST_RUN_SUMMARY else None,
-        "adapters": {
-            "market": settings.market_provider,
-            "news": settings.news_provider,
-            "ai": settings.ai_provider,
-            "sheets": settings.sheets_provider,
-            "sheets_active": sheets_info["active"],
-            "sheets_fallback": sheets_info["fallback"],
-        },
-        "ml": ml_info
-    }
+    """Sondagem publica minima: so prova de vida para monitoramento
+    e para o app saber que o servidor responde. Memoria, schema,
+    adapters e ML moram no card autenticado /api/saude-caixa; nada
+    disso precisa vazar para quem nao esta logado. Nunca responde
+    500 por subsistema (no lite do celular isso travava a subida).
+    """
+    return {"status": "healthy"}
 
 @router.get("/api/saude-caixa")
 async def saude_caixa(request: Request):

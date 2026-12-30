@@ -1,5 +1,6 @@
 """Módulo de utilitários, modelos Pydantic, dependências e estado compartilhado da API Barsi Quant IA."""
 import html as html_lib
+import secrets as _secrets
 import os
 import time
 import hashlib
@@ -219,7 +220,7 @@ def set_barsi_cookie(
     value: str,
     request: Optional[Request] = None,
     httponly: bool = True,
-    max_age: Optional[int] = 86400 * 7,
+    max_age: Optional[int] = 86400,
     samesite: str = "lax",
     path: str = "/"
 ):
@@ -477,6 +478,15 @@ def get_or_create_session_csrf(
     return user_repo.rotate_session_csrf(session_id, user_id=uid)
 
 
+def aplicar_csp_nonce(request: Request, html: str) -> str:
+    """Gera o nonce CSP da resposta e preenche os placeholders dos
+    templates proprios. Nunca aplicado sobre conteudo do usuario:
+    nonce em tag injetada anularia a protecao contra XSS armazenado.
+    """
+    nonce = _secrets.token_urlsafe(16)
+    request.state.csp_nonce = nonce
+    return html.replace("{{CSP_NONCE}}", nonce)
+
 def render_page(template_name: str, request: Request, page_title: str, active_nav: str) -> Response:
     """Renderiza páginas compartilhando o layout mestre base.html com sidebar e telemetria."""
     user = get_current_user(request)
@@ -530,7 +540,7 @@ def render_page(template_name: str, request: Request, page_title: str, active_na
     for n in navs:
         html = html.replace(f"{{{{NAV_{n.upper()}}}}}", "active" if n == active_nav else "")
 
-    res = HTMLResponse(content=html)
+    res = HTMLResponse(content=aplicar_csp_nonce(request, html))
     set_barsi_cookie(response=res, key="barsi_csrf", value=csrf_token, request=request, httponly=False, samesite="lax", path="/")
     return res
 

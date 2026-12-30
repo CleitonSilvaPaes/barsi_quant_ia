@@ -17,7 +17,11 @@ from starlette.middleware.gzip import GZipMiddleware
 
 from barsi.config import settings
 from barsi.infra.logging import logger
-from barsi.infra.security import generate_csrf_token, verify_csrf_token, decode_session_token
+from barsi.infra.security import (
+    generate_csrf_token, verify_csrf_token, decode_session_token,
+    create_session_token, SESSION_TTL_SEC, SESSION_ABSOLUTE_SEC,
+    SESSION_RENEW_WINDOW_SEC,
+)
 
 from barsi.domain.models import Position
 from barsi.adapters.factory import AdapterFactory
@@ -232,6 +236,27 @@ async def csrf_protection_middleware(request: Request, call_next):
     response = await call_next(request)
 
     session_token = request.cookies.get("barsi_session")
+    # Renovacao deslizante da sessao: faltando menos de 12h para o
+    # exp de 24h e dentro do teto absoluto de 7 dias desde o login,
+    # emite token novo com o mesmo jti (revogacao e CSRF intactos).
+    # Uso diario nao pede login; token parado morre em 24h.
+    _tok = request.cookies.get("barsi_session")
+    if _tok and request.url.path != "/logout":
+        _dados = decode_session_token(_tok, settings.secret_key)
+        if _dados and "uid" in _dados:
+            import time as _time
+            _agora = _time.time()
+            _auth = _dados.get("auth_time") or (_dados.get("exp", 0) - SESSION_ABSOLUTE_SEC)
+            if (0 < _dados.get("exp", 0) - _agora < SESSION_RENEW_WINDOW_SEC
+                    and _agora - float(_auth) < SESSION_ABSOLUTE_SEC):
+                _novo = create_session_token(
+                    _dados["uid"], _dados.get("user", ""), _dados.get("role", "leitor"),
+                    settings.secret_key, jti=_dados.get("jti"),
+                    session_version=_dados.get("sv"), auth_time=int(float(_auth)))
+                set_barsi_cookie(response=response, key="barsi_session", value=_novo,
+                                 request=request, httponly=True,
+                                 max_age=SESSION_TTL_SEC, samesite="lax")
+
     if session_token and not request.url.path.startswith("/static") and request.url.path != "/logout":
         # Evita recriar CSRF token se a resposta estiver limpando a sessão
         set_cookie_headers = response.headers.getlist("set-cookie")
@@ -271,14 +296,27 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Permissions-Policy"] = "geolocation=(), camera=(), microphone=(), payment=()"
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    # CSP apertada: script/style inline so com o nonce da resposta
+    # (templates proprios). Resta 'unsafe-inline' apenas nos
+    # atributos (onclick/style= das telas atuais, centenas deles):
+    # script-src-attr/style-src-attr declaram isso sem liberar
+    # <script> injetado, que e o vetor do XSS armazenado.
+    _nonce = getattr(request.state, "csp_nonce", None)
+    _nonce_src = f" 'nonce-{_nonce}'" if _nonce else ""
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
-        "script-src 'self' 'unsafe-inline'; "
-        "style-src 'self' 'unsafe-inline'; "
+        "script-src 'self'; "
+        f"script-src-elem 'self'{_nonce_src}; "
+        "script-src-attr 'unsafe-inline'; "
+        "style-src 'self'; "
+        f"style-src-elem 'self'{_nonce_src}; "
+        "style-src-attr 'unsafe-inline'; "
         "font-src 'self' data:; "
         "img-src 'self' data:; "
+        "media-src 'self'; "
         "connect-src 'self'; "
         "object-src 'none'; "
+        "frame-src 'none'; "
         "worker-src 'self'; "
         "manifest-src 'self'; "
         "frame-ancestors 'none'; "

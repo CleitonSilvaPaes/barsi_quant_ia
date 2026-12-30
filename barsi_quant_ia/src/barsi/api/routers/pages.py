@@ -48,7 +48,7 @@ async def page_home(request: Request, error: Optional[str] = None):
             .replace("&", "\\u0026")
         )
         toast_injection = (
-            f"<script>document.addEventListener('DOMContentLoaded', () => {{"
+            f"<script nonce=\"{getattr(request.state, 'csp_nonce', '')}\">document.addEventListener('DOMContentLoaded', () => {{"
             f" if (typeof showToast === 'function') showToast({erro_js}, 'error');"
             f"}});</script>"
         )

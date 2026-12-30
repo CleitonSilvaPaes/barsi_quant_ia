@@ -170,7 +170,7 @@ def test_service_worker_e_cliente_offline():
     assert sw.status_code == 200
     assert "/api/sync/snapshot" in sw.text
     assert "fila_eventos" in sw.text
-    assert "barsi-pwa-v1.20" in sw.text
+    assert "barsi-pwa-v1.21" in sw.text
     assert "/api/analytics/data" in sw.text
     assert "x-barsi-offline" in client.get("/static/js/offline.js").text
     # estatico atualiza em segundo plano: JS velho nao fica preso no cache

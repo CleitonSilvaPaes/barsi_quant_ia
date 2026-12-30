@@ -10,6 +10,14 @@ import secrets
 import urllib.parse
 from typing import Optional, Dict, Any, Tuple, List
 
+# Sessao: 24h deslizantes com renovacao por uso e teto absoluto de
+# 7 dias desde o login (auth_time). Token roubado e nao usado morre
+# em 24h; uso diario renova sem novo login/2FA; aos 7 dias o login
+# completo volta a ser exigido mesmo com uso continuo.
+SESSION_TTL_SEC = 86400
+SESSION_ABSOLUTE_SEC = 86400 * 7
+SESSION_RENEW_WINDOW_SEC = 86400 // 2
+
 def generate_totp_secret() -> str:
     """Gera um segredo Base32 criptograficamente seguro de 160 bits (20 bytes) para 2FA TOTP."""
     raw = secrets.token_bytes(20)
@@ -114,19 +122,26 @@ def create_session_token(
     username: str,
     role: str,
     secret_key: str,
-    expires_in_sec: int = 86400 * 7,
+    expires_in_sec: int = SESSION_TTL_SEC,
     jti: Optional[str] = None,
-    session_version: Optional[int] = None
+    session_version: Optional[int] = None,
+    auth_time: Optional[int] = None
 ) -> str:
     """Cria um token assinado criptograficamente com HMAC-SHA256 contendo ID, usuário, perfil, jti, versão e expiração."""
     if not jti:
         jti = secrets.token_hex(16)
+    agora = int(time.time())
+    auth_time = int(auth_time) if auth_time else agora
+    # Nunca emite alem do teto absoluto desde o login original.
+    exp = min(agora + expires_in_sec, auth_time + SESSION_ABSOLUTE_SEC)
     payload = {
         "uid": user_id,
         "user": username,
         "role": role,
         "jti": jti,
-        "exp": int(time.time() + expires_in_sec)
+        "iat": agora,
+        "auth_time": auth_time,
+        "exp": exp
     }
     if session_version is not None:
         payload["sv"] = session_version
@@ -154,9 +169,13 @@ def decode_session_token(token: str, secret_key: str) -> Optional[Dict[str, Any]
         payload_json = base64.urlsafe_b64decode(payload_b64).decode("utf-8")
         data = json.loads(payload_json)
         
-        if data.get("exp", 0) < time.time():
+        agora = time.time()
+        if data.get("exp", 0) < agora:
             return None  # Token expirado
-            
+        auth_time = data.get("auth_time")
+        if auth_time and agora - float(auth_time) > SESSION_ABSOLUTE_SEC:
+            return None  # Teto absoluto desde o login, mesmo renovando
+
         return data
     except Exception:
         return None

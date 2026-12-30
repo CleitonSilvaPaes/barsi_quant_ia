@@ -303,7 +303,7 @@ def test_circuit_breaker_half_open_single_probe_and_thread_safety():
 
 
 def test_sqlite_schema_user_version_and_health_diagnostics(tmp_path, monkeypatch):
-    """Valida PRAGMA user_version, X-Request-ID e diagnóstico de adapters/memória no /health."""
+    """Valida PRAGMA user_version, X-Request-ID e /health publico minimo."""
     from barsi.adapters.history.schema import SCHEMA_VERSION
 
     db_file = str(tmp_path / "schema_ver.db")
@@ -315,10 +315,9 @@ def test_sqlite_schema_user_version_and_health_diagnostics(tmp_path, monkeypatch
     res = client.get("/health", headers={"X-Request-ID": "req-test-999"})
     assert res.status_code == 200
     assert res.headers.get("X-Request-ID") == "req-test-999"
-    body = res.json()
-    assert body["schema_version"] == SCHEMA_VERSION
-    assert "memory_pressure_warning" in body["memory"]
-    assert body["adapters"]["sheets_active"] in ("gspread", "xlsx_fallback")
+    # Health publico e so prova de vida: schema/memoria/adapters
+    # moram no card autenticado, nao vazam sem login.
+    assert res.json() == {"status": "healthy"}
 
 
 def test_budget_layout_json_and_required_keys(tmp_path):
