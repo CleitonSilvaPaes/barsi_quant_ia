@@ -1359,15 +1359,19 @@ class BudgetRepository:
             )
 
     def get_portfolio_snapshots(self, limit_months: int = 12) -> List[Dict[str, Any]]:
-        """Retorna histórico de snapshots ordenados por data."""
+        """Retorna os snapshots mais recentes, ordenados por data crescente."""
         with self._conn() as c:
             rows = c.execute(
                 """
                 SELECT data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json
-                FROM portfolio_snapshots
-                WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))
+                FROM (
+                    SELECT data_snapshot, patrimonio_total, cotas_totais, dividendos_mes, aporte_planejado, rentabilidade_mes, setores_json
+                    FROM portfolio_snapshots
+                    WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))
+                    ORDER BY data_snapshot DESC
+                    LIMIT ?
+                )
                 ORDER BY data_snapshot ASC
-                LIMIT ?
             """,
                 (self.user_id, self.user_id, limit_months),
             ).fetchall()
@@ -1477,10 +1481,14 @@ class BudgetRepository:
             rows = c.execute(
                 """
                 SELECT ticker, data_pregao, preco_fechamento, volume
-                FROM price_history
-                WHERE ticker = ?
+                FROM (
+                    SELECT ticker, data_pregao, preco_fechamento, volume
+                    FROM price_history
+                    WHERE ticker = ?
+                    ORDER BY data_pregao DESC
+                    LIMIT ?
+                )
                 ORDER BY data_pregao ASC
-                LIMIT ?
             """,
                 (ticker, limit_days),
             ).fetchall()
@@ -1541,17 +1549,18 @@ class BudgetRepository:
             setores_base[sec] = round(setores_base.get(sec, 0.0) + (p.qtd_antes or 0) * (p.preco_atual or 0.0), 2)
 
         with self._conn() as c:
-            # Obtém as datas de fechamento mensal presentes no price_history
+            # Obtém as datas de fechamento dos meses mais recentes do price_history
             dates = c.execute(
                 """
                 SELECT DISTINCT strftime('%Y-%m', data_pregao) as ym, MAX(data_pregao) as end_date
                 FROM price_history
                 GROUP BY ym
-                ORDER BY end_date ASC
+                ORDER BY end_date DESC
                 LIMIT ?
             """,
                 (limit_months,),
             ).fetchall()
+            dates = list(reversed(dates))
 
             if not dates or len(dates) < 3:
                 if soma_pat > 0 and len(positions) > 0:
@@ -1611,10 +1620,13 @@ class BudgetRepository:
 
             rows = c.execute(
                 """
-                SELECT * FROM portfolio_snapshots
-                WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))
+                SELECT * FROM (
+                    SELECT * FROM portfolio_snapshots
+                    WHERE (user_id = ? OR (user_id IS NULL AND ? = 1))
+                    ORDER BY data_snapshot DESC
+                    LIMIT ?
+                )
                 ORDER BY data_snapshot ASC
-                LIMIT ?
             """,
                 (self.user_id, self.user_id, limit_months),
             ).fetchall()
