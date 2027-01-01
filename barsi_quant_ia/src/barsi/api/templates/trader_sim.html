@@ -353,12 +353,12 @@
   }
 </style>
 
-<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; margin-bottom:0.8rem;">
+<div class="e105 e365 e279 e170 e7 e346">
   <div>
     <span class="ts-badge-sim">SIMULAÇÃO EDUCACIONAL — SEM ORDENS REAIS</span>
-    <span id="ts-fonte-badge" style="font-size:0.75rem; color:var(--text-muted); margin-left:0.5rem;">Banco isolado: trader_sim.db</span>
+    <span id="ts-fonte-badge" class="e175 e38 e309">Banco isolado: trader_sim.db</span>
   </div>
-  <div style="font-size:0.76rem; color:var(--text-muted);">
+  <div class="e176 e38">
     Taxa B3 simulada: 0,03%/ponta · Imposto simulado: day trade 20% · comum 15% (isenção até R$ 20 mil/mês em vendas) · FII 20%
   </div>
 </div>
@@ -395,11 +395,11 @@
   </div>
   <div class="ts-field">
     <label for="ts-saldo">Saldo R$</label>
-    <input id="ts-saldo" type="number" value="100000" min="1000" step="1000" style="width:96px;">
+    <input id="ts-saldo" type="number" value="100000" min="1000" step="1000" class="e64">
   </div>
   <div class="ts-field">
     <label for="ts-corretagem">Corretagem/ordem R$</label>
-    <input id="ts-corretagem" type="number" value="0" min="0" step="0.01" style="width:72px;">
+    <input id="ts-corretagem" type="number" value="0" min="0" step="0.01" class="e58">
   </div>
   <div class="ts-field">
     <label for="ts-modo-risco">Camada 0 de risco</label>
@@ -410,11 +410,11 @@
   </div>
   <div class="ts-field">
     <label for="ts-risco-pct">Risco/operação %</label>
-    <input id="ts-risco-pct" type="number" value="1" min="0.1" max="5" step="0.1" style="width:64px;">
+    <input id="ts-risco-pct" type="number" value="1" min="0.1" max="5" step="0.1" class="e57">
   </div>
   <div class="ts-field">
     <label for="ts-limite-perda-pct">Limite perda sessão %</label>
-    <input id="ts-limite-perda-pct" type="number" value="3" min="0.5" max="20" step="0.5" style="width:64px;">
+    <input id="ts-limite-perda-pct" type="number" value="3" min="0.5" max="20" step="0.5" class="e57">
   </div>
   <button id="ts-btn-nova" class="btn btn-green" type="button">Nova Sessão</button>
   <button id="ts-btn-play" class="btn btn-outline" type="button">▶ Play</button>
@@ -427,10 +427,10 @@
       <option value="5">5x</option>
     </select>
   </div>
-  <label class="ts-field" style="cursor:pointer;">
+  <label class="ts-field e83">
     <input id="ts-toggle-ema9" type="checkbox" checked> EMA 9
   </label>
-  <label class="ts-field" style="cursor:pointer;">
+  <label class="ts-field e83">
     <input id="ts-toggle-ema21" type="checkbox" checked> EMA 21
   </label>
   <span id="ts-progresso" class="ts-progress-pill">Candle 0 / 0</span>
@@ -439,10 +439,10 @@
 </div>
 
 <!-- KPIs da Sessão -->
-<div class="grid-stats" style="margin-bottom:1rem;">
+<div class="grid-stats e349">
   <div class="stat-card">
     <h4>Patrimônio Líquido</h4>
-    <div class="val" id="ts-kpi-patrimonio" style="color:var(--accent);">R$ 100.000,00</div>
+    <div class="val e32" id="ts-kpi-patrimonio">R$ 100.000,00</div>
     <div class="sub" id="ts-kpi-retorno">Retorno: 0,00%</div>
   </div>
   <div class="stat-card">
@@ -457,7 +457,7 @@
   </div>
   <div class="stat-card">
     <h4>Drawdown Máx.</h4>
-    <div class="val" id="ts-kpi-drawdown" style="color:#f59e0b;">0,00%</div>
+    <div class="val e25" id="ts-kpi-drawdown">0,00%</div>
     <div class="sub" id="ts-kpi-trades-count">0 trades</div>
   </div>
 </div>
@@ -474,18 +474,18 @@
         <span><b>C</b> -</span>
         <span><b>V</b> -</span>
       </div>
-      <div style="display:flex; gap:0.35rem;">
-        <button id="ts-zoom-in" class="btn btn-outline" type="button" style="padding:0.2rem 0.55rem; font-size:0.78rem;">+</button>
-        <button id="ts-zoom-out" class="btn btn-outline" type="button" style="padding:0.2rem 0.55rem; font-size:0.78rem;">-</button>
-        <button id="ts-zoom-reset" class="btn btn-outline" type="button" style="padding:0.2rem 0.55rem; font-size:0.78rem;">Reset</button>
+      <div class="e105 e2">
+        <button id="ts-zoom-in" class="btn btn-outline e125 e177" type="button">+</button>
+        <button id="ts-zoom-out" class="btn btn-outline e125 e177" type="button">-</button>
+        <button id="ts-zoom-reset" class="btn btn-outline e125 e177" type="button">Reset</button>
       </div>
     </div>
     <div class="ts-canvas-wrap">
       <canvas id="ts-chart-canvas"></canvas>
     </div>
-    <div style="font-size:0.72rem; color:var(--text-muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:0.4rem;">
+    <div class="e173 e38 e105 e365 e170 e5">
       <span>Dica: arraste o gráfico para mover, use a roda do mouse para zoom.</span>
-      <span><span style="color:#38bdf8;">━ EMA 9</span> &nbsp; <span style="color:#f59e0b;">━ EMA 21</span> &nbsp; <span style="color:#10b981;">┄ Entrada/TP</span> &nbsp; <span style="color:#ef4444;">┄ Stop Loss</span></span>
+      <span><span class="e19">━ EMA 9</span> &nbsp; <span class="e25">━ EMA 21</span> &nbsp; <span class="e17">┄ Entrada/TP</span> &nbsp; <span class="e24">┄ Stop Loss</span></span>
     </div>
   </div>
 
@@ -494,12 +494,12 @@
     <div class="ts-panel">
       <h3>
         <span>📚 Book de Ofertas (DOM)</span>
-        <span id="ts-dom-imbalance-label" style="font-size:0.72rem; color:var(--text-muted);">Equilíbrio: 0%</span>
+        <span id="ts-dom-imbalance-label" class="e173 e38">Equilíbrio: 0%</span>
       </h3>
-      <div style="display:grid; grid-template-columns:44px 1fr 78px; font-size:0.68rem; color:var(--text-muted); padding:0 0.35rem 0.25rem 0.35rem;">
+      <div class="e106 e370 e172 e38 e112">
         <span>Ord.</span>
-        <span style="text-align:right; padding-right:0.45rem;">Qtd</span>
-        <span style="text-align:right;">Preço</span>
+        <span class="e277 e351">Qtd</span>
+        <span class="e277">Preço</span>
       </div>
       <div id="ts-dom-asks"></div>
       <div id="ts-dom-spread" class="ts-spread-bar">
@@ -560,12 +560,12 @@
             <option value="outro">Outro</option>
           </select>
         </label>
-        <label style="grid-column: 1 / -1;">
+        <label class="e298">
           Nota do motivo (opcional, fica no registro)
           <input id="ts-order-motivo-texto" type="text" maxlength="200" placeholder="Por que entrar agora?">
         </label>
       </div>
-      <div id="ts-risco-preview" style="font-size:0.76rem; color:var(--text-muted); margin:0.4rem 0;">
+      <div id="ts-risco-preview" class="e176 e38 e100">
         Camada 0: informe o stop para ver risco planejado e quantidade máxima.
       </div>
       <div class="ts-order-actions">
@@ -573,7 +573,7 @@
         <button id="ts-btn-sell" class="ts-btn-sell" type="button">VENDER</button>
       </div>
       <button id="ts-btn-flatten" class="ts-btn-flatten" type="button">ZERAR POSIÇÃO / CANCELAR ORDENS</button>
-      <button id="ts-btn-oportunidade" class="btn btn-outline" type="button" style="width:100%; margin-top:0.4rem;"
+      <button id="ts-btn-oportunidade" class="btn btn-outline e42 e262" type="button"
         title="Registra a oportunidade avaliada e não operada; contrafactual por regra fixa: long no ask, stop -1%, alvo +2%, 20 candles">
         NÃO OPERAR: REGISTRAR OPORTUNIDADE</button>
     </div>
@@ -596,8 +596,8 @@
 
   <!-- Aba 1: Posição & Ordens -->
   <div id="ts-tab-posicao">
-    <div id="ts-pos-box" style="margin-bottom:0.8rem; font-size:0.85rem; color:var(--text-muted);">Nenhuma posição aberta.</div>
-    <h4 style="font-size:0.82rem; color:var(--text-muted); margin:0 0 0.4rem 0;">Ordens Pendentes</h4>
+    <div id="ts-pos-box" class="e346 e181 e38">Nenhuma posição aberta.</div>
+    <h4 class="e179 e38 e96">Ordens Pendentes</h4>
     <div class="table-container">
       <table class="tbl">
         <thead>
@@ -612,14 +612,14 @@
           </tr>
         </thead>
         <tbody id="ts-orders-body">
-          <tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Nenhuma ordem pendente.</td></tr>
+          <tr><td colspan="7" class="e276 e38">Nenhuma ordem pendente.</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
   <!-- Aba 2: Diário de Trades -->
-  <div id="ts-tab-diario" style="display:none;">
+  <div id="ts-tab-diario" class="e109">
     <div class="ts-metrics-row">
       <div class="ts-metric-box"><small>Total Trades</small><strong id="ts-stat-total">0</strong></div>
       <div class="ts-metric-box"><small>Win Rate</small><strong id="ts-stat-winrate">0,0%</strong></div>
@@ -643,14 +643,14 @@
           </tr>
         </thead>
         <tbody id="ts-journal-body">
-          <tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Nenhum trade encerrado nesta sessão.</td></tr>
+          <tr><td colspan="9" class="e276 e38">Nenhum trade encerrado nesta sessão.</td></tr>
         </tbody>
       </table>
     </div>
   </div>
 
   <!-- Aba 3: Sessões Anteriores -->
-  <div id="ts-tab-sessoes" style="display:none;">
+  <div id="ts-tab-sessoes" class="e109">
     <div class="table-container">
       <table class="tbl">
         <thead>
@@ -666,7 +666,7 @@
           </tr>
         </thead>
         <tbody id="ts-sessions-body">
-          <tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Carregando sessões...</td></tr>
+          <tr><td colspan="8" class="e276 e38">Carregando sessões...</td></tr>
         </tbody>
       </table>
     </div>
@@ -675,48 +675,48 @@
 
 
 <!-- Painel do registro com contexto (Etapa 1 do robô ML) -->
-<div class="card" style="margin-top:1rem;">
-  <h3 style="margin:0 0 0.4rem 0;">🧾 Registro de operações com contexto
-    <span id="ts-registro-marco" style="font-size:0.75rem; color:var(--text-muted);"></span></h3>
-  <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.7rem 0;">
+<div class="card e267">
+  <h3 class="e96">🧾 Registro de operações com contexto
+    <span id="ts-registro-marco" class="e175 e38"></span></h3>
+  <p class="e184 e38 e98">
     Cada operação fechada vira uma linha de dataset no banco isolado: modo, candle, book e spread
     da entrada, motivo declarado, stop/alvo planejados e resultado líquido de taxas, corretagem e
     imposto simulado (day trade 20% sem isenção · comum 15% com isenção até R$ 20 mil/mês em vendas ·
     FII 20% sem isenção). O spread já está nos preços executados e não é descontado de novo.
     Abaixo, a medição do critério (Etapa 2): expectativa líquida com intervalo de confiança, taxa de acerto com incerteza, baselines de não operar e operar tudo avaliado, e quebra por motivo e modo. Nenhum modelo treinado e nenhuma vantagem afirmada antes do critério do estudo.</p>
-  <div id="ts-registro-painel" style="font-size:0.82rem;">Carregando registro...</div>
-  <div class="table-container" style="margin-top:0.6rem;">
+  <div id="ts-registro-painel" class="e179">Carregando registro...</div>
+  <div class="table-container e264">
     <table class="tbl">
       <thead><tr>
         <th>Ativo</th><th>Lado</th><th>Motivo</th><th>Bruto</th><th>Taxas</th>
         <th>Spread pago</th><th>Imposto sim.</th><th>Líquido final</th><th>Aderência</th>
       </tr></thead>
       <tbody id="ts-registro-body">
-        <tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Nenhuma operação registrada com contexto ainda.</td></tr>
+        <tr><td colspan="9" class="e276 e38">Nenhuma operação registrada com contexto ainda.</td></tr>
       </tbody>
     </table>
   </div>
 </div>
 
 <!-- Curso de operacao + book simulado / estudo ML -->
-<div class="card" style="margin-top:1rem;">
-  <h3 style="margin:0 0 0.4rem 0;">🎓 Curso de operação no simulador
-    <span id="ts-curso-progresso" style="font-size:0.75rem; color:var(--text-muted);"></span></h3>
-  <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.7rem 0;">
+<div class="card e267">
+  <h3 class="e96">🎓 Curso de operação no simulador
+    <span id="ts-curso-progresso" class="e175 e38"></span></h3>
+  <p class="e184 e38 e98">
     Lições curtas com exercício no replay e pergunta de conferência. Progresso salvo por usuário.
     Sem promessa de lucro e sem recomendação de operação real.</p>
   <div id="ts-curso-licoes"></div>
 </div>
 
-<div class="card" style="margin-top:1rem;">
-  <h3 style="margin:0 0 0.4rem 0;">📖 Book simulado e estudo de ML</h3>
-  <p style="font-size:0.8rem; color:var(--text-muted); margin:0 0 0.5rem 0;">
+<div class="card e267">
+  <h3 class="e96">📖 Book simulado e estudo de ML</h3>
+  <p class="e184 e38 e97">
     SIMULAÇÃO: book sintético calibrado pelos candles diários do banco, com ordens entrando,
     executando e cancelando; notícia impactante entra como choque declarado no modelo.
     Não é mercado real nem sinal de operação.</p>
-  <div id="ts-book-simulado" style="font-size:0.82rem; margin-bottom:0.6rem;">Carregando book simulado da sessão...</div>
+  <div id="ts-book-simulado" class="e179 e343">Carregando book simulado da sessão...</div>
   <button id="ts-btn-estudo-book" class="btn btn-outline" type="button">Rodar estudo ML do book (treino/teste fora da amostra)</button>
-  <div id="ts-estudo-book" style="font-size:0.82rem; margin-top:0.6rem;"></div>
+  <div id="ts-estudo-book" class="e179 e264"></div>
 </div>
 
 <script src="/static/js/trader_sim.js?v=7"></script>

@@ -1,12 +1,12 @@
 <div id="admin-2fa-warning"
-  style="display:none; background:rgba(239, 68, 68, 0.15); border:1px solid #ef4444; border-radius:8px; padding:0.85rem 1.25rem; margin-bottom:1.5rem;">
-  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem;">
-    <div style="color:#fca5a5; font-size:0.875rem;">
+  class="e109 e234 e68 e336 e149 e348">
+  <div class="e105 e365 e279 e170 e7">
+    <div class="e29 e182">
       <strong>⚠️ Recomendação de Segurança:</strong> Existe conta de <strong>Administrador</strong> com autenticação em
       duas etapas (2FA) desativada. Proteja seu acesso contra senhas vazadas ativando em <a href="/settings"
-        style="color:#fff; font-weight:bold; text-decoration:underline;">Configurações ➔ 2FA</a>.
+        class="e30 e296 e367">Configurações ➔ 2FA</a>.
     </div>
-    <a href="/settings" class="btn btn-primary" style="padding:0.25rem 0.65rem; font-size:0.78rem;">🔐 Configurar
+    <a href="/settings" class="btn btn-primary e121 e177">🔐 Configurar
       2FA</a>
   </div>
 </div>
@@ -14,35 +14,35 @@
 <div class="grid-stats">
   <div class="stat-card">
     <h4>Usuários Cadastrados</h4>
-    <div class="val" id="adm-users-count" style="color: var(--accent);">0</div>
+    <div class="val e32" id="adm-users-count">0</div>
     <div class="sub">Perfis de acesso no SQLite</div>
   </div>
   <div class="stat-card">
     <h4>Uptime do Servidor</h4>
-    <div class="val" style="color: var(--green);">{{UPTIME_STR}}</div>
+    <div class="val e35">{{UPTIME_STR}}</div>
     <div class="sub">TV Box ARM64 Ativo</div>
   </div>
   <div class="stat-card">
     <h4>Memória Livre</h4>
-    <div class="val" style="color: #cbd5e1;">{{FREE_MB}} MB</div>
+    <div class="val e22">{{FREE_MB}} MB</div>
     <div class="sub">Total: {{TOTAL_MB}} MB</div>
   </div>
   <div class="stat-card">
     <h4>Consumo do Processo</h4>
-    <div class="val" style="color: var(--amber);">{{RSS_MB}} MB</div>
+    <div class="val e33">{{RSS_MB}} MB</div>
     <div class="sub">Otimizado para baixo consumo</div>
   </div>
 </div>
 
 <!-- ALTERAÇÃO AQUI: grid responsivo com auto-fit -->
-<div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap:1.5rem; align-items:start;">
+<div class="e106 e383 e12 e283">
 
   <!-- Coluna 1: Tabela -->
-  <div class="card" style="padding:0; overflow:hidden;">
-    <div style="padding:1rem 1.25rem; border-bottom:1px solid var(--border);">
-      <h3 style="font-size:1rem; color:#fff;">👥 Usuários do Sistema</h3>
+  <div class="card e111 e166">
+    <div class="e155 e329">
+      <h3 class="e200 e30">👥 Usuários do Sistema</h3>
     </div>
-    <div style="overflow-x:auto;">
+    <div class="e274">
       <table>
         <thead>
           <tr>
@@ -52,12 +52,12 @@
             <th>Perfil (RBAC)</th>
             <th>2FA (TOTP)</th>
             <th>Criado em</th>
-            <th style="text-align:center;">Ações</th>
+            <th class="e276">Ações</th>
           </tr>
         </thead>
         <tbody id="tbl-users">
           <tr>
-            <td colspan="7" style="text-align:center; color:var(--text-muted);">Carregando usuários...</td>
+            <td colspan="7" class="e276 e38">Carregando usuários...</td>
           </tr>
         </tbody>
       </table>
@@ -66,50 +66,50 @@
 
   <!-- Coluna 2: Formulário -->
   <div class="card">
-    <h3 style="font-size:1rem; color:var(--accent); margin-bottom:1rem;">➕ Adicionar Usuário</h3>
-    <form onsubmit="criarUsuario(event)" style="display:flex; flex-direction:column; gap:0.75rem;">
+    <h3 class="e200 e32 e349">➕ Adicionar Usuário</h3>
+    <form data-on-submit="criarUsuario" data-on-submit-args='["@event"]' class="e105 e352 e9">
       <div>
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Nome de Usuário</label>
+        <label class="e175 e38 e360">Nome de Usuário</label>
         <input type="text" id="new-user-name" class="tbl-input" required />
       </div>
       <div>
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">E-mail (para Login Google)</label>
+        <label class="e175 e38 e360">E-mail (para Login Google)</label>
         <input type="email" id="new-user-email" class="tbl-input" placeholder="Opcional" />
       </div>
       <div>
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Senha Inicial</label>
+        <label class="e175 e38 e360">Senha Inicial</label>
         <input type="password" id="new-user-pass" class="tbl-input" required />
       </div>
       <div>
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Perfil (Permissão)</label>
+        <label class="e175 e38 e360">Perfil (Permissão)</label>
         <select id="new-user-role" class="tbl-input">
           <option value="investidor">Investidor (Visualiza & Edita)</option>
           <option value="leitor">Leitor (Apenas Leitura)</option>
           <option value="admin">Administrador (Total)</option>
         </select>
       </div>
-      <button type="submit" class="btn btn-green" style="margin-top:0.5rem; justify-content:center;">Criar Usuário</button>
+      <button type="submit" class="btn btn-green e263 e363">Criar Usuário</button>
     </form>
   </div>
 </div>
 
 <!-- Modal para Trocar Senha -->
-<div id="modal-trocar-senha" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9999; align-items:center; justify-content:center;">
-  <div class="card" style="width:100%; max-width:400px; padding:1.5rem; background:#1e293b; border:1px solid #334155; border-radius:8px;">
-    <h3 style="margin-top:0; color:#38bdf8; font-size:1.1rem;">🔑 Redefinir Senha do Usuário</h3>
-    <p style="font-size:0.85rem; color:var(--text-muted); margin-bottom:1rem;">Usuário selecionado: <strong id="modal-pass-username" style="color:#fff;"></strong></p>
-    <form onsubmit="confirmarTrocaSenha(event)" style="display:flex; flex-direction:column; gap:0.75rem;">
+<div id="modal-trocar-senha" class="e109 e167 e14 e16 e42 e84 e226 e165 e279 e363">
+  <div class="card e42 e204 e152 e220 e67 e336">
+    <h3 class="e257 e19 e190">🔑 Redefinir Senha do Usuário</h3>
+    <p class="e181 e38 e349">Usuário selecionado: <strong id="modal-pass-username" class="e30"></strong></p>
+    <form data-on-submit="confirmarTrocaSenha" data-on-submit-args='["@event"]' class="e105 e352 e9">
       <input type="hidden" id="modal-pass-userid" />
       <div>
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Nova Senha (mínimo 6 caracteres)</label>
+        <label class="e175 e38 e360">Nova Senha (mínimo 6 caracteres)</label>
         <input type="password" id="modal-new-pass" class="tbl-input" minlength="6" required />
       </div>
       <div>
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Confirmar Nova Senha</label>
+        <label class="e175 e38 e360">Confirmar Nova Senha</label>
         <input type="password" id="modal-new-pass-confirm" class="tbl-input" minlength="6" required />
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem;">
-        <button type="button" class="btn" onclick="fecharModalTrocarSenha()" style="background:#475569; color:#fff;">Cancelar</button>
+      <div class="e105 e364 e7 e263">
+        <button type="button" class="btn e221 e30" data-on-click="fecharModalTrocarSenha">Cancelar</button>
         <button type="submit" class="btn btn-primary">Salvar Nova Senha</button>
       </div>
     </form>

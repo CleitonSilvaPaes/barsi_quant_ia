@@ -185,7 +185,9 @@ def test_xss_armazenado_escapado_nas_telas():
         "barsi_quant_ia/src/barsi/api/static/js/common.js":
             ["${esc(msg)}"],
         "barsi_quant_ia/src/barsi/api/static/js/analytics.js":
-            ["${esc(art.name)}", "excluirArtefato(${Number(art.id)})"],
+            ["${esc(art.name)}",
+             "data-on-click=\"excluirArtefato\" "
+             "data-on-click-args='[${Number(art.id)}]'"],
         "barsi_quant_ia/src/barsi/api/templates/home.html":
             ["${esc(art.name)}"],
         "barsi_quant_ia/src/barsi/api/templates/aportes.html":
@@ -197,7 +199,8 @@ def test_xss_armazenado_escapado_nas_telas():
         texto = (RAIZ / caminho).read_text(encoding="utf-8")
         for trecho in trechos:
             assert trecho in texto, caminho
-    # onclick com string escapada quebra via entidade HTML: proibido.
+    # Handler inline com string escapada quebra via entidade HTML:
+    # proibido (delegacao data-on-* com id numerico no lugar).
     for js in (RAIZ / "barsi_quant_ia/src/barsi/api/static/js").glob("*.js"):
         assert "onclick=" not in js.read_text(encoding="utf-8") or \
             "'${esc(" not in js.read_text(encoding="utf-8"), js.name

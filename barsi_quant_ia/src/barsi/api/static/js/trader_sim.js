@@ -309,7 +309,7 @@
       const res = await apiJson("/api/trader-sim/sessions");
       const list = res.sessions || [];
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted);">Nenhuma sessão salva ainda.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" class="e276 e38">Nenhuma sessão salva ainda.</td></tr>';
         return;
       }
       tbody.innerHTML = list.map(function (s) {
@@ -323,7 +323,7 @@
           '<td class="' + retCls + '">' + safeEsc(Number(s.retorno_pct).toFixed(2)) + "%</td>" +
           "<td>" + safeEsc(Number(s.drawdown_max_pct).toFixed(2)) + "%</td>" +
           "<td>" + safeEsc(s.status) + "</td>" +
-          '<td><button type="button" class="btn btn-outline ts-load-session" data-id="' + safeEsc(s.id) + '" style="padding:0.2rem 0.5rem; font-size:0.74rem;">Abrir</button></td>' +
+          '<td><button type="button" class="btn btn-outline ts-load-session e126 e174" data-id="' + safeEsc(s.id) + '">Abrir</button></td>' +
           "</tr>"
         );
       }).join("");
@@ -333,7 +333,7 @@
         });
       });
     } catch (err) {
-      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#f87171;">Erro ao listar sessões.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="e276 e26">Erro ao listar sessões.</td></tr>';
     }
   }
 
@@ -379,7 +379,7 @@
       const minha = lvl.minha_ordem ? " ts-minha" : "";
       return (
         '<div class="ts-dom-row ' + sideClass + minha + '" data-price="' + safeEsc(lvl.preco) + '">' +
-        '<div class="ts-dom-bar" style="width:' + Math.min(100, Number(lvl.pct_bar || 0)) + '%;"></div>' +
+        '<div class="ts-dom-bar e41"></div>' +
         '<span class="ts-dom-ord">' + safeEsc(lvl.ordens) + "</span>" +
         '<span class="ts-dom-qty">' + safeEsc(lvl.quantidade) + "</span>" +
         '<span class="ts-dom-price">' + safeEsc(fmtPreco(lvl.preco)) + "</span>" +
@@ -428,10 +428,10 @@
       const cls = isBuy ? "ts-pos-green" : "ts-pos-red";
       return (
         '<div class="ts-tape-row">' +
-        '<span style="color:var(--text-muted);">' + safeEsc(n.hora) + "</span>" +
-        '<span class="' + cls + '" style="font-weight:700;">' + safeEsc(fmtPreco(n.preco)) + "</span>" +
-        '<span style="text-align:right;">' + safeEsc(n.quantidade) + "</span>" +
-        '<span class="' + cls + '" style="text-align:right; font-weight:700;">' + (isBuy ? "C" : "V") + "</span>" +
+        '<span class="e38">' + safeEsc(n.hora) + "</span>" +
+        '<span class="' + cls + ' e295">' + safeEsc(fmtPreco(n.preco)) + "</span>" +
+        '<span class="e277">' + safeEsc(n.quantidade) + "</span>" +
+        '<span class="' + cls + ' e277 e295">' + (isBuy ? "C" : "V") + "</span>" +
         "</div>"
       );
     }).join("");
@@ -444,12 +444,12 @@
     const posBox = document.getElementById("ts-pos-box");
     const qtd = Number(pos.quantidade || 0);
     if (qtd === 0) {
-      posBox.innerHTML = '<span style="color:var(--text-muted);">Nenhuma posição aberta.</span>';
+      posBox.innerHTML = '<span class="e38">Nenhuma posição aberta.</span>';
     } else {
       const lado = qtd > 0 ? "COMPRADO (LONG)" : "VENDIDO (SHORT)";
       const cor = qtd > 0 ? "#34d399" : "#f87171";
       posBox.innerHTML =
-        '<strong style="color:' + cor + ';">' + lado + " · " + Math.abs(qtd) + " un.</strong>" +
+        '<strong class="e31">' + lado + " · " + Math.abs(qtd) + " un.</strong>" +
         " &nbsp;|&nbsp; PM: <strong>" + safeEsc(fmtPreco(pos.preco_medio)) + "</strong>" +
         " &nbsp;|&nbsp; SL: <strong>" + (pos.stop_loss ? safeEsc(fmtPreco(pos.stop_loss)) : "—") + "</strong>" +
         " &nbsp;|&nbsp; TP: <strong>" + (pos.take_profit ? safeEsc(fmtPreco(pos.take_profit)) : "—") + "</strong>" +
@@ -459,7 +459,7 @@
     const tbody = document.getElementById("ts-orders-body");
     const ordens = s.ordens_pendentes || [];
     if (ordens.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Nenhuma ordem pendente.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" class="e276 e38">Nenhuma ordem pendente.</td></tr>';
       return;
     }
     tbody.innerHTML = ordens.map(function (o) {
@@ -472,7 +472,7 @@
         "<td>" + safeEsc(o.quantidade) + "</td>" +
         "<td>" + safeEsc(fmtPreco(o.preco_gatilho)) + "</td>" +
         "<td>" + safeEsc(sltp) + "</td>" +
-        '<td><button type="button" class="btn btn-outline ts-cancel-order" data-oid="' + safeEsc(o.id) + '" style="padding:0.15rem 0.45rem; font-size:0.72rem;">Cancelar</button></td>' +
+        '<td><button type="button" class="btn btn-outline ts-cancel-order e114 e173" data-oid="' + safeEsc(o.id) + '">Cancelar</button></td>' +
         "</tr>"
       );
     }).join("");
@@ -496,7 +496,7 @@
     const tbody = document.getElementById("ts-journal-body");
     const trades = s.trades || [];
     if (trades.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Nenhum trade encerrado nesta sessão.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="e276 e38">Nenhum trade encerrado nesta sessão.</td></tr>';
       return;
     }
     tbody.innerHTML = trades.map(function (tr) {
@@ -762,7 +762,7 @@
     // vantagem afirmada antes do criterio pre-declarado.
     if (!m || !m.total_operacoes) {
       return "<br><br><b>📐 Medição do critério (Etapa 2)</b><br>" +
-        "<span style='color:var(--text-muted);'>" +
+        "<span class='e38'>" +
         safeEsc(m.afirmacao || "Sem operações registradas com contexto ainda.") +
         "</span>";
     }
@@ -796,7 +796,7 @@
         fmtMoney(tudo.expectativa_liquida) + " (" + safeEsc(tudo.total) + " op)") +
       quebra("Por motivo", m.por_motivo) +
       quebra("Por modo", m.por_modo) +
-      "<br><span style='color:var(--text-muted);'>" + safeEsc(m.afirmacao || "") + "</span>";
+      "<br><span class='e38'>" + safeEsc(m.afirmacao || "") + "</span>";
   }
 
   function renderRegistro() {
@@ -824,12 +824,12 @@
       " (" + safeEsc(opp.pendentes || 0) + " pendentes, " + safeEsc(opp.concluidas || 0) + " concluídas)" +
       (opp.expectativa_contrafactual == null ? "" :
         " · expectativa contrafactual: " + fmtMoney(opp.expectativa_contrafactual)) +
-      "<br><span style='color:var(--text-muted);'>" + safeEsc(p.afirmacao || "") + "</span>" +
+      "<br><span class='e38'>" + safeEsc(p.afirmacao || "") + "</span>" +
       renderMedicao(p.medicao || {});
     if (!tbody) return;
     const recentes = p.recentes || [];
     if (recentes.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--text-muted);">Nenhuma operação registrada com contexto ainda. Opere e feche uma posição.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="9" class="e276 e38">Nenhuma operação registrada com contexto ainda. Opere e feche uma posição.</td></tr>';
       return;
     }
     tbody.innerHTML = recentes.map(function (r) {
@@ -878,7 +878,7 @@
       Math.round((b.taxa_cancelamento || 0) * 100) + "%) · Spread: <b>" +
       safeEsc(b.spread_ticks) + " ticks</b> · Imbalance: <b>" + safeEsc(b.imbalance) + "</b>" +
       (b.noticia ? " · <b>Choque de notícia simulado neste passo</b>" : "") +
-      "<br><span style='color:var(--text-muted);'>" + safeEsc(b.rotulo || "") + "</span>";
+      "<br><span class='e38'>" + safeEsc(b.rotulo || "") + "</span>";
   }
 
   function renderCurso(data) {
@@ -888,16 +888,16 @@
     if (!box) return;
     box.innerHTML = (data.licoes || []).map(function (l) {
       const opcoes = (l.opcoes || []).map(function (op, i) {
-        return "<button type='button' class='btn btn-outline ts-licao-opcao' data-licao='" +
-          safeEsc(l.id) + "' data-opcao='" + i + "' style='margin:0.15rem;'>" +
+        return "<button type='button' class='btn btn-outline ts-licao-opcao e385' data-licao='" +
+          safeEsc(l.id) + "' data-opcao='" + i + "''>" +
           safeEsc(op) + "</button>";
       }).join("");
-      return "<details style='margin-bottom:0.5rem;'><summary><b>" + safeEsc(l.titulo) + "</b>" +
+      return "<details class='e342'><summary><b>" + safeEsc(l.titulo) + "</b>" +
         (l.concluida ? " ✅" : "") + "</summary>" +
-        "<p style='font-size:0.83rem;'>" + safeEsc(l.conceito) + "</p>" +
-        "<p style='font-size:0.83rem;'><b>Exemplo:</b> " + safeEsc(l.exemplo) + "</p>" +
-        "<p style='font-size:0.83rem;'><b>Exercício no replay:</b> " + safeEsc(l.exercicio) + "</p>" +
-        "<p style='font-size:0.83rem;'><b>Conferência:</b> " + safeEsc(l.pergunta) + "</p>" +
+        "<p class='e384'>" + safeEsc(l.conceito) + "</p>" +
+        "<p class='e384'><b>Exemplo:</b> " + safeEsc(l.exemplo) + "</p>" +
+        "<p class='e384'><b>Exercício no replay:</b> " + safeEsc(l.exercicio) + "</p>" +
+        "<p class='e384'><b>Conferência:</b> " + safeEsc(l.pergunta) + "</p>" +
         opcoes + "</details>";
     }).join("");
     box.querySelectorAll(".ts-licao-opcao").forEach(function (btn) {
@@ -936,7 +936,7 @@
         " · retorno médio líquido/operação: <b>" + safeEsc(r.retorno_medio_liquido_pct) + "%</b>" +
         " · total líquido: " + safeEsc(r.retorno_total_liquido_pct) + "%" +
         "<br><b>Conclusão:</b> " + safeEsc(r.conclusao) +
-        "<br><span style='color:var(--text-muted);'>" + safeEsc(r.criterio_declarado) + "</span>";
+        "<br><span class='e38'>" + safeEsc(r.criterio_declarado) + "</span>";
     } catch (err) { el.textContent = "Falha no estudo: " + err.message; }
   }
 

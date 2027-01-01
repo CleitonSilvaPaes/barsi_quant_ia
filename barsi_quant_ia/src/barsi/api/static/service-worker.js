@@ -3,7 +3,7 @@
  * Versão do Cache: barsi-pwa-v1.0
  */
 
-const CACHE_NAME = 'barsi-pwa-v1.21';
+const CACHE_NAME = 'barsi-pwa-v1.22';
 const IDB_NAME = 'barsi-offline-db';
 const IDB_VERSION = 2;
 const IDB_STORE = 'api_cache';
@@ -56,10 +56,12 @@ const PRECACHE_ASSETS = [
   '/static/icons/icon-192.svg',
   '/static/icons/icon-512.svg',
   '/static/js/common.js',
+  '/static/js/delegacao.js',
   '/static/js/offline.js',
   '/static/css/theme.css',
   '/static/css/barsi.css',
-  '/static/css/analytics.css'
+  '/static/css/analytics.css',
+  '/static/css/utilidades.css'
 ];
 
 // Instalação: Pré-cache dos ativos estáticos fundamentais

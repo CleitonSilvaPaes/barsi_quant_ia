@@ -164,17 +164,17 @@ function renderizarListaCategorias() {
   if (!tbody) return;
 
   if (todasCategorias.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:1rem;">Nenhuma categoria encontrada.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="3" class="e276 e38 e154">Nenhuma categoria encontrada.</td></tr>`;
     return;
   }
 
   tbody.innerHTML = todasCategorias.map(c => `
       <tr>
-        <td style="padding:0.5rem 0.8rem; font-weight:600;">${esc(c.name)}</td>
-        <td style="padding:0.5rem 0.8rem;"><span class="badge-aguardar" style="font-size:0.75rem; text-transform:uppercase;">${esc(c.kind)}</span></td>
-        <td style="padding:0.5rem 0.8rem; text-align:center; white-space:nowrap;">
-          <button class="btn btn-outline" data-name="${esc(c.name)}" data-kind="${esc(c.kind)}" onclick="editarCategoria(${Number(c.id) || 0}, this.dataset.name, this.dataset.kind)" style="padding:0.15rem 0.4rem; font-size:0.75rem;" title="Editar">✏️</button>
-          <button class="btn btn-outline" data-name="${esc(c.name)}" onclick="excluirCategoria(${Number(c.id) || 0}, this.dataset.name)" style="padding:0.15rem 0.4rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
+        <td class="e138 e294">${esc(c.name)}</td>
+        <td class="e138"><span class="badge-aguardar e175 e360">${esc(c.kind)}</span></td>
+        <td class="e138 e276 e318">
+          <button class="btn btn-outline e115 e175" data-name="${esc(c.name)}" data-kind="${esc(c.kind)}" data-on-click="editarCategoria" data-on-click-args='[${Number(c.id) || 0},"@dataset.name","@dataset.kind"]' title="Editar">✏️</button>
+          <button class="btn btn-outline e115 e175 e36" data-name="${esc(c.name)}" data-on-click="excluirCategoria" data-on-click-args='[${Number(c.id) || 0},"@dataset.name"]' title="Excluir">🗑️</button>
         </td>
       </tr>
     `).join("");
@@ -299,13 +299,13 @@ function linhaTransacaoHtml(t) {
         <tr>
           <td>${esc(t.data || '')}</td>
           <td><strong>${esc(t.descricao || '')}</strong></td>
-          <td><span class="badge-aguardar" style="font-size:0.75rem;">${esc(t.categoria || 'Geral')}</span></td>
+          <td><span class="badge-aguardar e175">${esc(t.categoria || 'Geral')}</span></td>
           <td>${esc(t.tipo || 'DEBIT')}</td>
-          <td style="text-align: right; color: ${valColor}; font-weight:600;">${sinal} ${valFormatted}</td>
-          <td style="text-align: center;"><span class="badge-acumular">CONCILIADO</span></td>
-          <td style="text-align: center; white-space:nowrap;">
-            <button class="btn btn-outline" onclick="abrirModalEditarTransacao(${Number(t.id) || 0})" style="padding:0.2rem 0.45rem; font-size:0.75rem;" title="Editar">✏️</button>
-            <button class="btn btn-outline" data-descricao="${esc(t.descricao || '')}" onclick="excluirTransacao(${Number(t.id) || 0}, this.dataset.descricao)" style="padding:0.2rem 0.45rem; font-size:0.75rem; color:var(--red);" title="Excluir">🗑️</button>
+          <td data-estilo="text-align: right; color: ${valColor}; font-weight:600;">${sinal} ${valFormatted}</td>
+          <td class="e276"><span class="badge-acumular">CONCILIADO</span></td>
+          <td class="e276 e318">
+            <button class="btn btn-outline e123 e175" data-on-click="abrirModalEditarTransacao" data-on-click-args='[${Number(t.id) || 0}]' title="Editar">✏️</button>
+            <button class="btn btn-outline e123 e175 e36" data-descricao="${esc(t.descricao || '')}" data-on-click="excluirTransacao" data-on-click-args='[${Number(t.id) || 0},"@dataset.descricao"]' title="Excluir">🗑️</button>
           </td>
         </tr>
       `;
@@ -343,7 +343,7 @@ async function buscarPaginaTransacoes(geracao, offsetAlvo, modo) {
     totalTransacoes = data.total_count ?? totalTransacoes;
     if (offset === 0 && novas.length === 0) {
       transacoesCarregadas = [];
-      tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhuma transação encontrada com os filtros informados.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="e276 e38 e159">Nenhuma transação encontrada com os filtros informados.</td></tr>`;
     } else if (modo === "substituir" || offset === 0) {
       tbody.innerHTML = novas.map(linhaTransacaoHtml).join("");
       transacoesCarregadas = novas.slice();
@@ -363,7 +363,7 @@ async function buscarPaginaTransacoes(geracao, offsetAlvo, modo) {
     if (geracao !== geracaoTransacoes) return;
     console.warn("Erro ao buscar transações:", e);
     atualizarStatusTransacoes(
-      `⚠️ Falha ao carregar transações. <button class="btn btn-outline" onclick="tentarNovamenteTransacoes()" style="padding:0.15rem 0.5rem; font-size:0.78rem;">Tentar de novo</button>`);
+      `⚠️ Falha ao carregar transações. <button class="btn btn-outline e117 e177" data-on-click="tentarNovamenteTransacoes">Tentar de novo</button>`);
   } finally {
     if (geracao === geracaoTransacoes) {
       carregandoTransacoes = false;
@@ -577,7 +577,7 @@ function renderizarAnomalias() {
       vazio.style.display = "block";
       if (!modeloAnomaliaCarregado && listaAnomalias.length === 0) {
         vazio.style.color = "#fbbf24";
-        vazio.innerHTML = "⚠️ Nenhuma transação com desvio crítico detectada pela heurística de valor alto (&gt; R$ 10.000).<br/><span style='font-size:0.8rem; color:var(--text-muted);'>Treine o modelo Isolation Forest no PC para análise estatística sensível em compras cotidianas e desvios de frequência.</span>";
+        vazio.innerHTML = "⚠️ Nenhuma transação com desvio crítico detectada pela heurística de valor alto (&gt; R$ 10.000).<br/><span class='e184 e38'>Treine o modelo Isolation Forest no PC para análise estatística sensível em compras cotidianas e desvios de frequência.</span>";
       } else {
         vazio.style.color = "#10b981";
         vazio.innerText = listaAnomalias.length === 0
@@ -612,35 +612,35 @@ function renderizarAnomalias() {
 
     const txId = Number(a.transacao_id) || 0;
     const btnAction = txId
-      ? `<button class="btn btn-outline" onclick="marcarOkAnomalia(${txId}, this)" style="padding: 0.25rem 0.55rem; font-size: 0.78rem; color: #10b981; border-color: rgba(16, 185, 129, 0.4);" title="Confirmar que a transação é legítima e arquivar alertas">✅ É Legítima</button>`
-      : `<span style="font-size: 0.75rem; color: var(--text-muted);">-</span>`;
+      ? `<button class="btn btn-outline e119 e177 e17 e323" data-on-click="marcarOkAnomalia" data-on-click-args='[${txId},"@this"]' title="Confirmar que a transação é legítima e arquivar alertas">✅ É Legítima</button>`
+      : `<span class="e175 e38">-</span>`;
 
     const scoreFmt = typeof a.score === "number" ? a.score.toFixed(3) : "-";
     const thresFmt = typeof a.threshold === "number" ? a.threshold.toFixed(3) : "-";
 
     anomRowsHtml += `
       <tr id="anomalia-row-${txId || esc(a.fitid)}">
-        <td style="white-space:nowrap;">${esc(a.data || '')}</td>
+        <td class="e318">${esc(a.data || '')}</td>
         <td>
           <strong>${esc(a.descricao || '')}</strong>
-          ${a.ticker && a.ticker !== 'EXTRATO' ? `<span class="badge-aguardar" style="font-size:0.7rem; margin-left:0.3rem;">${esc(a.ticker)}</span>` : ''}
+          ${a.ticker && a.ticker !== 'EXTRATO' ? `<span class="badge-aguardar e178 e308">${esc(a.ticker)}</span>` : ''}
         </td>
-        <td><span style="font-size:0.75rem; color:var(--text-muted);">${esc(a.origem || 'CONTA')}</span></td>
-        <td style="text-align: right; color: ${valColor}; font-weight: 600; white-space:nowrap;">${sinal} ${valFormatted}</td>
-        <td style="text-align: center;">
-          <span style="display:inline-block; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 600; ${badgeSevStyle}">
+        <td><span class="e175 e38">${esc(a.origem || 'CONTA')}</span></td>
+        <td data-estilo="text-align: right; color: ${valColor}; font-weight: 600; white-space:nowrap;">${sinal} ${valFormatted}</td>
+        <td class="e276">
+          <span data-estilo="display:inline-block; font-size: 0.72rem; padding: 0.15rem 0.45rem; border-radius: 4px; font-weight: 600; ${badgeSevStyle}">
             ${badgeSevIcon} ${esc(a.severity || 'NORMAL')}
           </span>
         </td>
-        <td style="text-align: center; font-family: monospace; font-size: 0.78rem;">
-          <span style="color: #f87171;">${scoreFmt}</span>
-          <span style="font-size: 0.7rem; color: var(--text-muted);"> (limiar: ${thresFmt})</span>
+        <td class="e276 e292 e177">
+          <span class="e26">${scoreFmt}</span>
+          <span class="e178 e38"> (limiar: ${thresFmt})</span>
         </td>
-        <td style="font-size: 0.8rem; color: #cbd5e1;">
+        <td class="e184 e22">
           ${esc(a.reason || 'Desvio identificado pelo modelo')}
-          ${a.fallback ? '<span style="font-size:0.7rem; color:#f59e0b; margin-left:0.3rem;">[heurística]</span>' : ''}
+          ${a.fallback ? '<span class="e178 e25 e308">[heurística]</span>' : ''}
         </td>
-        <td style="text-align: center; white-space: nowrap;">
+        <td class="e276 e318">
           ${btnAction}
         </td>
       </tr>

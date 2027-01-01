@@ -85,7 +85,7 @@ async function carregarBenchmarks() {
     }
     if (cdiStatusEl) {
       if (bm.spread_cdi === null) {
-        cdiStatusEl.innerHTML = `<span style="color:var(--text-muted);">EM FORMAÇÃO</span>`;
+        cdiStatusEl.innerHTML = `<span class="e38">EM FORMAÇÃO</span>`;
       } else if (bm.spread_cdi >= 0) {
         cdiStatusEl.innerHTML = `<span class="badge-acumular">SUPEROU</span>`;
       } else {
@@ -104,7 +104,7 @@ async function carregarBenchmarks() {
     }
     if (ibovStatusEl) {
       if (bm.spread_ibov === null) {
-        ibovStatusEl.innerHTML = `<span style="color:var(--text-muted);">EM FORMAÇÃO</span>`;
+        ibovStatusEl.innerHTML = `<span class="e38">EM FORMAÇÃO</span>`;
       } else if (bm.spread_ibov >= 0) {
         ibovStatusEl.innerHTML = `<span class="badge-acumular">SUPEROU</span>`;
       } else {
@@ -124,7 +124,7 @@ async function carregarBenchmarks() {
     }
     if (ifixStatusEl) {
       if (spreadIfix === null) {
-        ifixStatusEl.innerHTML = `<span style="color:var(--text-muted);">EM FORMAÇÃO</span>`;
+        ifixStatusEl.innerHTML = `<span class="e38">EM FORMAÇÃO</span>`;
       } else if (spreadIfix >= 0) {
         ifixStatusEl.innerHTML = `<span class="badge-acumular">SUPEROU</span>`;
       } else {
@@ -367,7 +367,7 @@ async function atualizarCamposFonte() {
   container.innerHTML = "";
   const fields = (sources && sources[src]) ? sources[src].fields : [];
   if (!fields.length) {
-    container.innerHTML = `<span style="font-size:0.8rem; color:var(--text-muted);">Nenhum campo disponível para esta fonte.</span>`;
+    container.innerHTML = `<span class="e184 e38">Nenhum campo disponível para esta fonte.</span>`;
     return;
   }
 
@@ -471,21 +471,21 @@ async function carregarArtefatos() {
       card.className = "card";
       card.style.margin = "0";
       card.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
+        <div class="e105 e365 e282 e344 e170 e7">
           <div>
-            <div style="display:flex; align-items:center; gap:0.5rem;">
-              <h3 style="color: var(--accent); font-size: 1.05rem; margin: 0;">${esc(art.name)}</h3>
-              <span class="badge-acumular" style="text-transform:uppercase; font-size:0.68rem;">${esc(art.chart_type)}</span>
+            <div class="e105 e279 e7">
+              <h3 class="e32 e188 e95">${esc(art.name)}</h3>
+              <span class="badge-acumular e360 e172">${esc(art.chart_type)}</span>
             </div>
-            <div style="font-size: 0.78rem; color: var(--text-muted); margin-top: 0.25rem;">
+            <div class="e177 e38 e258">
               ${esc(art.description || `Fonte: ${art.data_source} | Campos: ${(art.fields || []).join(', ')}`)}
             </div>
           </div>
-          <div style="display: flex; align-items: center; gap: 0.5rem;">
-            <a href="/api/artifacts/${art.id}/export" class="btn btn-outline" style="padding: 0.25rem 0.6rem; font-size: 0.75rem;" title="Exportar para planilha Excel (.xlsx)">
+          <div class="e105 e279 e7">
+            <a href="/api/artifacts/${art.id}/export" class="btn btn-outline e122 e175" title="Exportar para planilha Excel (.xlsx)">
               📥 Excel
             </a>
-            <button class="btn btn-logout" style="padding: 0.25rem 0.5rem; font-size: 0.75rem;" onclick="excluirArtefato(${Number(art.id)})" title="Excluir este artefato">
+            <button class="btn btn-logout e120 e175" data-on-click="excluirArtefato" data-on-click-args='[${Number(art.id)}]' title="Excluir este artefato">
               🗑️
             </button>
           </div>

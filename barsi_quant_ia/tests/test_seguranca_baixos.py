@@ -32,9 +32,10 @@ def test_csp_script_inline_so_com_nonce():
     assert "script-src 'self' 'unsafe-inline'" not in csp
     assert "style-src 'self' 'unsafe-inline'" not in csp
     assert f"style-src-elem 'self' 'nonce-{nonce}'" in csp
-    # Atributos inline das telas atuais seguem declarados.
-    assert "script-src-attr 'unsafe-inline'" in csp
-    assert "style-src-attr 'unsafe-inline'" in csp
+    # Atributo inline nao passa: handler e delegacao, estilo e classe.
+    assert "script-src-attr 'none'" in csp
+    assert "style-src-attr 'none'" in csp
+    assert "unsafe-inline" not in csp
     # O nonce do header e o mesmo das tags do template proprio.
     assert f'<style nonce="{nonce}">' in resp.text
     assert "{{CSP_NONCE}}" not in resp.text

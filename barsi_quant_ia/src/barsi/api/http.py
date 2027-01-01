@@ -297,20 +297,21 @@ async def add_security_headers(request: Request, call_next):
     response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
     response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
     # CSP apertada: script/style inline so com o nonce da resposta
-    # (templates proprios). Resta 'unsafe-inline' apenas nos
-    # atributos (onclick/style= das telas atuais, centenas deles):
-    # script-src-attr/style-src-attr declaram isso sem liberar
-    # <script> injetado, que e o vetor do XSS armazenado.
+    # (templates proprios) e nenhum atributo inline: handlers viraram
+    # delegacao (data-on-* + lista fechada em delegacao.js) e style=
+    # virou classe atomica (utilidades.css) ou data-estilo aplicado
+    # via CSSOM. script-src-attr/style-src-attr 'none' fecham o vetor
+    # de atributo do XSS armazenado.
     _nonce = getattr(request.state, "csp_nonce", None)
     _nonce_src = f" 'nonce-{_nonce}'" if _nonce else ""
     response.headers["Content-Security-Policy"] = (
         "default-src 'self'; "
         "script-src 'self'; "
         f"script-src-elem 'self'{_nonce_src}; "
-        "script-src-attr 'unsafe-inline'; "
+        "script-src-attr 'none'; "
         "style-src 'self'; "
         f"style-src-elem 'self'{_nonce_src}; "
-        "style-src-attr 'unsafe-inline'; "
+        "style-src-attr 'none'; "
         "font-src 'self' data:; "
         "img-src 'self' data:; "
         "media-src 'self'; "

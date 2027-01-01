@@ -210,8 +210,8 @@ async function carregarScheduler() {
     if (daysContainer) {
       daysContainer.innerHTML = DAYS.map(
         (name, i) =>
-          `<label style="font-size:0.8rem; background:#1e293b; padding:0.25rem 0.5rem; border-radius:4px; display:inline-flex; align-items:center; gap:0.25rem;">
-            <input type="checkbox" data-day="${i + 1}" ${daysSet.has(i + 1) ? "checked" : ""} onchange="salvarScheduler()" /> ${esc(name)}
+          `<label class="e184 e220 e120 e334 e108 e279 e0">
+            <input type="checkbox" data-day="${i + 1}" ${daysSet.has(i + 1) ? "checked" : ""} data-on-change="salvarScheduler" /> ${esc(name)}
           </label>`
       ).join("");
     }
@@ -222,8 +222,8 @@ async function carregarScheduler() {
       hoursContainer.innerHTML = Array.from(
         { length: 24 },
         (_, h) =>
-          `<label style="font-size:0.75rem; background:#1e293b; padding:0.2rem 0.4rem; border-radius:4px; display:inline-flex; align-items:center; gap:0.2rem;">
-            <input type="checkbox" data-hour="${h}" ${hoursSet.has(h) ? "checked" : ""} onchange="salvarScheduler()" />${h}h
+          `<label class="e175 e220 e124 e334 e108 e279 e1">
+            <input type="checkbox" data-hour="${h}" ${hoursSet.has(h) ? "checked" : ""} data-on-change="salvarScheduler" />${h}h
           </label>`
       ).join("");
     }
@@ -270,9 +270,9 @@ async function carregarNotifPrefs() {
     const rows = (data.items || []).map(p => {
       const safeType = esc(p.alert_type);
       return `
-        <label style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:0.65rem 0.85rem; border-radius:6px;">
-          <span style="font-size:0.85rem;"><code>${safeType}</code></span>
-          <input type="checkbox" data-alert-type="${safeType}" ${p.enabled ? "checked" : ""} onchange="toggleNotif(this.dataset.alertType, this.checked)" />
+        <label class="e105 e365 e279 e220 e139 e335">
+          <span class="e181"><code>${safeType}</code></span>
+          <input type="checkbox" data-alert-type="${safeType}" ${p.enabled ? "checked" : ""} data-on-change="toggleNotif" data-on-change-args='["@dataset.alertType","@checked"]' />
         </label>`;
     });
     box.innerHTML = rows.join("");
@@ -307,7 +307,7 @@ async function carregarArtefatosSettings() {
     const data = await res.json();
     const items = data.items || [];
     if (!items.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Nenhum artefato configurado. <a href="/analytics" style="color:var(--accent);">Crie seu primeiro artefato na página Analytics</a>.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="6" class="e276 e38 e152">Nenhum artefato configurado. <a href="/analytics" class="e32">Crie seu primeiro artefato na página Analytics</a>.</td></tr>`;
       return;
     }
     const rows = items.map(a => {
@@ -318,18 +318,18 @@ async function carregarArtefatosSettings() {
       const safeSource = esc(a.data_source || "");
       const safeFields = (a.fields || []).map(f => esc(f)).join(", ");
       const visBadges = (a.visible_in || [])
-        .map(v => `<span class="badge-acumular" style="font-size:0.65rem; margin-right:2px;">${esc(v)}</span>`)
+        .map(v => `<span class="badge-acumular e171 e327">${esc(v)}</span>`)
         .join(" ");
       return `
         <tr>
-          <td><strong>${safeName}</strong><br><span style="font-size:0.75rem; color:var(--text-muted);">${safeDesc}</span></td>
+          <td><strong>${safeName}</strong><br><span class="e175 e38">${safeDesc}</span></td>
           <td><code>${safeType}</code></td>
           <td><code>${safeSource}</code></td>
-          <td style="font-size:0.75rem; color:#cbd5e1;">${safeFields}</td>
+          <td class="e175 e22">${safeFields}</td>
           <td>${visBadges}</td>
-          <td style="text-align:center;">
-            <a href="/api/artifacts/${safeId}/export" class="btn btn-outline" style="padding:0.2rem 0.5rem; font-size:0.72rem;" title="Baixar Excel">📥 Excel</a>
-            <button type="button" class="btn btn-logout" style="padding:0.2rem 0.45rem; font-size:0.72rem; margin-left:4px;" data-art-id="${safeId}" data-art-name="${safeName}" onclick="excluirArtefatoSettings(Number(this.dataset.artId), this.dataset.artName)" title="Excluir">🗑️</button>
+          <td class="e276">
+            <a href="/api/artifacts/${safeId}/export" class="btn btn-outline e126 e173" title="Baixar Excel">📥 Excel</a>
+            <button type="button" class="btn btn-logout e123 e173 e310" data-art-id="${safeId}" data-art-name="${safeName}" data-on-click="excluirArtefatoSettings" data-on-click-args='["@numero:dataset.artId","@dataset.artName"]' title="Excluir">🗑️</button>
           </td>
         </tr>
       `;

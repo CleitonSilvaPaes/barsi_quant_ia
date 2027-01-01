@@ -1,10 +1,10 @@
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem;">
+<div class="e105 e365 e279 e348 e170 e13">
   <div>
-    <h2 style="font-size: 1.35rem; font-weight: 700; color: var(--text);">📊 Simulador de Aportes & Reinvestimento DRIP</h2>
-    <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem;">Planejamento fracionário de ordens e aceleração da bola de neve de dividendos.</p>
+    <h2 class="e193 e295 e37">📊 Simulador de Aportes & Reinvestimento DRIP</h2>
+    <p class="e38 e181 e259">Planejamento fracionário de ordens e aceleração da bola de neve de dividendos.</p>
   </div>
-  <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
-    <a href="/api/reports/monthly-closing" class="btn btn-outline" style="border-color: var(--accent); color: var(--accent);" download>📄 Fechamento Mensal (PDF)</a>
+  <div class="e105 e7 e170">
+    <a href="/api/reports/monthly-closing" class="btn btn-outline e325 e32" download>📄 Fechamento Mensal (PDF)</a>
     <a href="/api/reports/monthly-closing/preview" target="_blank" class="btn btn-outline">👁️ Visualizar Relatório</a>
   </div>
 </div>
@@ -12,64 +12,64 @@
 <div class="grid-stats">
   <div class="stat-card">
     <h4>Orçamento Selecionado</h4>
-    <div class="val" id="disp-orcamento" style="color: var(--accent);">R$ 1.000,00</div>
+    <div class="val e32" id="disp-orcamento">R$ 1.000,00</div>
     <div class="sub">Arraste o slider para simular novos cenários</div>
   </div>
   <div class="stat-card">
     <h4>Gasto Efetivo Total</h4>
-    <div class="val" id="disp-gasto" style="color: var(--green);">R$ 0,00</div>
+    <div class="val e35" id="disp-gasto">R$ 0,00</div>
     <div class="sub">Total nas 4 ordens prioritárias</div>
   </div>
   <div class="stat-card">
     <h4>Troco Residual</h4>
-    <div class="val" id="disp-troco" style="color: #cbd5e1;">R$ 0,00</div>
+    <div class="val e22" id="disp-troco">R$ 0,00</div>
     <div class="sub">Saldo para somar no próximo aporte</div>
   </div>
   <div class="stat-card">
     <h4>Provento Adicional / Ano</h4>
-    <div class="val" id="disp-provento-adic" style="color: #a855f7;">R$ 0,00</div>
+    <div class="val e21" id="disp-provento-adic">R$ 0,00</div>
     <div class="sub">Incremento de dividendos na carteira</div>
   </div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🎚️ Simulador Interativo de Orçamento Barsi</h3>
-  <div style="display: flex; align-items: center; gap: 1.5rem; flex-wrap: wrap;">
-    <input type="range" id="slider-orcamento" min="100" max="5000" step="50" value="1000" style="flex: 1; min-width: 250px; accent-color: var(--accent);" oninput="atualizarSlider(this.value)" />
-    <div style="display: flex; gap: 0.5rem;">
-      <button class="btn btn-outline" onclick="setSlider(500)">R$ 500</button>
-      <button class="btn btn-outline" onclick="setSlider(1000)">R$ 1.000</button>
-      <button class="btn btn-outline" onclick="setSlider(1500)">R$ 1.500</button>
-      <button class="btn btn-outline" onclick="setSlider(2500)">R$ 2.500</button>
+  <h3 class="e32 e188 e344">🎚️ Simulador Interativo de Orçamento Barsi</h3>
+  <div class="e105 e279 e12 e170">
+    <input type="range" id="slider-orcamento" min="100" max="5000" step="50" value="1000" class="e15 e211 e319" data-on-input="atualizarSlider" data-on-input-args='["@value"]' />
+    <div class="e105 e7">
+      <button class="btn btn-outline" data-on-click="setSlider" data-on-click-args='[500]'>R$ 500</button>
+      <button class="btn btn-outline" data-on-click="setSlider" data-on-click-args='[1000]'>R$ 1.000</button>
+      <button class="btn btn-outline" data-on-click="setSlider" data-on-click-args='[1500]'>R$ 1.500</button>
+      <button class="btn btn-outline" data-on-click="setSlider" data-on-click-args='[2500]'>R$ 2.500</button>
     </div>
   </div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🎯 Alocação Sugerida do Aporte (regras Barsi + restrições)</h3>
-  <div id="alocacao-ia" style="font-size: 0.9rem; color: var(--text-muted);">Calculando com a carteira atual...</div>
+  <h3 class="e32 e188 e344">🎯 Alocação Sugerida do Aporte (regras Barsi + restrições)</h3>
+  <div id="alocacao-ia" class="e187 e38">Calculando com a carteira atual...</div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">🏁 Aporte do mês, caixa e trajetória até a meta</h3>
-  <p style="color: var(--text-muted); font-size: 0.82rem; margin-bottom: 0.75rem;">Liga a sugestão acima ao caixa confirmado e ao plano: se o aporte deste mês fecha a trajetória no prazo ou precisa de reforço. Simulação declarada, sem ordem e sem promessa.</p>
-  <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: end; margin-bottom: 0.75rem;">
-    <label style="font-size: 0.78rem; color: var(--text-muted);">Meta (R$)<br><input type="number" id="pm-meta" value="100000" min="1" step="1000" style="width: 120px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
-    <label style="font-size: 0.78rem; color: var(--text-muted);">Rentabilidade premissa (% a.a.)<br><input type="number" id="pm-rentabilidade" value="10" min="-50" max="100" step="0.5" style="width: 110px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
-    <label style="font-size: 0.78rem; color: var(--text-muted);">Aporte cresce (% a.a.)<br><input type="number" id="pm-crescimento" value="5.38" min="0" max="50" step="0.01" style="width: 110px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
-    <label style="font-size: 0.78rem; color: var(--text-muted);">Reforço de dezembro (R$)<br><input type="number" id="pm-reforco" value="6167" min="0" step="100" style="width: 130px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
-    <label style="font-size: 0.78rem; color: var(--text-muted);">Prazo (meses)<br><input type="number" id="pm-prazo" value="48" min="1" max="600" step="1" style="width: 90px; padding: 0.35rem 0.5rem;" class="tbl-input" /></label>
-    <button class="btn btn-outline" onclick="carregarPlanoMeta()">Recalcular trajetória</button>
+  <h3 class="e32 e188 e342">🏁 Aporte do mês, caixa e trajetória até a meta</h3>
+  <p class="e38 e179 e344">Liga a sugestão acima ao caixa confirmado e ao plano: se o aporte deste mês fecha a trajetória no prazo ou precisa de reforço. Simulação declarada, sem ordem e sem promessa.</p>
+  <div class="e105 e9 e170 e280 e344">
+    <label class="e177 e38">Meta (R$)<br><input type="number" id="pm-meta" value="100000" min="1" step="1000" class="tbl-input e45 e128"  /></label>
+    <label class="e177 e38">Rentabilidade premissa (% a.a.)<br><input type="number" id="pm-rentabilidade" value="10" min="-50" max="100" step="0.5" class="tbl-input e44 e128"  /></label>
+    <label class="e177 e38">Aporte cresce (% a.a.)<br><input type="number" id="pm-crescimento" value="5.38" min="0" max="50" step="0.01" class="tbl-input e44 e128"  /></label>
+    <label class="e177 e38">Reforço de dezembro (R$)<br><input type="number" id="pm-reforco" value="6167" min="0" step="100" class="tbl-input e46 e128"  /></label>
+    <label class="e177 e38">Prazo (meses)<br><input type="number" id="pm-prazo" value="48" min="1" max="600" step="1" class="tbl-input e62 e128"  /></label>
+    <button class="btn btn-outline" data-on-click="carregarPlanoMeta">Recalcular trajetória</button>
   </div>
-  <div id="plano-meta" style="font-size: 0.9rem; color: var(--text-muted);">Calculando com caixa e aporte configurados...</div>
+  <div id="plano-meta" class="e187 e38">Calculando com caixa e aporte configurados...</div>
 </div>
 
-<div class="card" style="padding:0; overflow:hidden;">
-  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
-    <h3 style="font-size: 1rem; color: #fff;">📋 Distribuição Sugerida de Ordens Fracionárias</h3>
-    <button class="btn btn-primary" onclick="carregarSimulador()">🔄 Recalcular Simulador</button>
+<div class="card e111 e166">
+  <div class="e155 e329 e105 e365 e279">
+    <h3 class="e200 e30">📋 Distribuição Sugerida de Ordens Fracionárias</h3>
+    <button class="btn btn-primary" data-on-click="carregarSimulador">🔄 Recalcular Simulador</button>
   </div>
-  <div style="overflow-x: auto;">
+  <div class="e274">
     <table>
       <thead>
         <tr>
@@ -77,18 +77,18 @@
           <th>Ticker</th>
           <th>Empresa</th>
           <th>Setor</th>
-          <th style="text-align: right;">Cotação</th>
-          <th style="text-align: right;">Preço Teto</th>
-          <th style="text-align: right;">Margem</th>
-          <th style="text-align: right;">Qtd a Comprar</th>
-          <th style="text-align: right;">Gasto Efetivo</th>
-          <th style="text-align: right;">Troco</th>
-          <th style="text-align: right;">Provento Adic./Ano</th>
-          <th style="text-align: center;">Status da Ordem</th>
+          <th class="e277">Cotação</th>
+          <th class="e277">Preço Teto</th>
+          <th class="e277">Margem</th>
+          <th class="e277">Qtd a Comprar</th>
+          <th class="e277">Gasto Efetivo</th>
+          <th class="e277">Troco</th>
+          <th class="e277">Provento Adic./Ano</th>
+          <th class="e276">Status da Ordem</th>
         </tr>
       </thead>
       <tbody id="tbl-simulador-body">
-        <tr><td colspan="12" style="text-align:center; color: var(--text-muted);">Carregando ordens do simulador...</td></tr>
+        <tr><td colspan="12" class="e276 e38">Carregando ordens do simulador...</td></tr>
       </tbody>
     </table>
   </div>
@@ -109,11 +109,11 @@
         return;
       }
       el.innerHTML = d.sugestoes.map(s =>
-        `<div style="display:flex; justify-content:space-between; padding:0.35rem 0; border-bottom:1px solid var(--border);">
-           <span><strong>${esc(s.ticker)}</strong> <span style="color:var(--text-muted); font-size:0.8rem;">${esc(s.motivo)}</span></span>
+        `<div class="e105 e365 e127 e329">
+           <span><strong>${esc(s.ticker)}</strong> <span class="e38 e184">${esc(s.motivo)}</span></span>
            <span>${s.cotas} cotas = <strong>${formatBRL(s.valor)}</strong></span>
          </div>`).join("") +
-        `<div style="padding-top:0.5rem; color:var(--text-muted); font-size:0.8rem;">DY médio do aporte: <strong>${(d.dy_medio_ponderado_aporte || 0).toFixed(1)}%</strong> (piso ${d.dy_minimo || 9}%, meta da carteira ≥10%) · renda estimada ${formatBRL(d.renda_anual_estimada_aporte || 0)}/ano · Caixa restante: ${formatBRL(d.caixa_restante)} · ${d.aviso}</div>`;
+        `<div class="e315 e38 e184">DY médio do aporte: <strong>${(d.dy_medio_ponderado_aporte || 0).toFixed(1)}%</strong> (piso ${d.dy_minimo || 9}%, meta da carteira ≥10%) · renda estimada ${formatBRL(d.renda_anual_estimada_aporte || 0)}/ano · Caixa restante: ${formatBRL(d.caixa_restante)} · ${d.aviso}</div>`;
     } catch (e) { el.innerText = "Erro ao calcular alocação: " + e; }
   }
   // Botoes de valor chamam setSlider sem disparar "change": observa o
@@ -128,7 +128,7 @@
   carregarAlocacao();
 
   function _pmLinha(rotulo, valor) {
-    return `<div style="display:flex; justify-content:space-between; gap:1rem; padding:0.35rem 0; border-bottom:1px solid var(--border);"><span>${rotulo}</span><span style="text-align:right;">${valor}</span></div>`;
+    return `<div class="e105 e365 e13 e127 e329"><span>${rotulo}</span><span class="e277">${valor}</span></div>`;
   }
   function _pmChegada(c) {
     return c ? `<strong>${esc(c.ano_mes)}</strong> (em ${c.meses} meses)` : "fora do horizonte simulado";
@@ -137,18 +137,18 @@
     const el = document.getElementById("plano-meta");
     const sug = d.sugestao || {};
     let html = "";
-    if (origem) html += `<div style="color:var(--amber); font-size:0.8rem; padding-bottom:0.5rem;">${esc(origem)}</div>`;
+    if (origem) html += `<div class="e33 e184 e356">${esc(origem)}</div>`;
     html += _pmLinha("Bolsa hoje", `<strong>${formatBRL(d.bolsa)}</strong>`);
     if (d.caixa === null || d.caixa === undefined) {
-      html += _pmLinha("Caixa confirmado", `<strong style="color:var(--amber);">sem registro</strong>`);
-      html += `<div style="padding-top:0.6rem; color:var(--amber);">${esc(d.motivo || "Sem caixa confirmado, a trajetória não é calculada.")}</div>`;
+      html += _pmLinha("Caixa confirmado", `<strong class="e33">sem registro</strong>`);
+      html += `<div class="e316 e33">${esc(d.motivo || "Sem caixa confirmado, a trajetória não é calculada.")}</div>`;
     } else {
-      html += _pmLinha("Caixa confirmado", `<strong>${formatBRL(d.caixa)}</strong> <span style="color:var(--text-muted); font-size:0.8rem;">(${esc(d.caixa_origem || "")}${d.caixa_data_base ? ", base " + esc(d.caixa_data_base) : ""})</span>`);
+      html += _pmLinha("Caixa confirmado", `<strong>${formatBRL(d.caixa)}</strong> <span class="e38 e184">(${esc(d.caixa_origem || "")}${d.caixa_data_base ? ", base " + esc(d.caixa_data_base) : ""})</span>`);
       html += _pmLinha("Patrimônio solo (bolsa + caixa)", `<strong>${formatBRL(d.patrimonio_total)}</strong> de ${formatBRL(d.premissas.meta)}`);
     }
     const programado = d.aporte_programado
       ? ` · programado ${formatBRL(d.aporte_programado.valor)} a partir de ${esc(d.aporte_programado.vigencia_inicio)}` : "";
-    html += _pmLinha("Aporte configurado do mês", `<strong>${formatBRL(d.aporte_mensal)}</strong><span style="color:var(--text-muted); font-size:0.8rem;">${programado}</span>`);
+    html += _pmLinha("Aporte configurado do mês", `<strong>${formatBRL(d.aporte_mensal)}</strong><span class="e38 e184">${programado}</span>`);
     html += _pmLinha("Sugestão do motor (piso DY " + (d.premissas.dy_minimo_pct || 9) + "%)",
       `aloca <strong>${formatBRL(sug.total_alocado || 0)}</strong> · sobra em caixa <strong>${formatBRL(sug.caixa_restante || 0)}</strong>`);
     if (d.caixa !== null && d.caixa !== undefined) {
@@ -160,12 +160,12 @@
       html += _pmLinha(`Patrimônio em ${d.premissas.prazo_meses} meses`,
         `com <strong>${formatBRL(t.patrimonio_no_prazo_com_aporte)}</strong> · sem <strong>${formatBRL(t.patrimonio_no_prazo_sem_aporte)}</strong>`);
       html += t.fecha_no_prazo
-        ? `<div style="padding-top:0.6rem; color:var(--green);"><strong>O aporte fecha a trajetória no prazo</strong> pelas premissas declaradas, sem reforço extra.</div>`
-        : `<div style="padding-top:0.6rem; color:var(--amber);"><strong>Precisa de reforço:</strong> +${formatBRL(t.aporte_extra_mensal_necessario)}/mês, ou ${formatBRL(t.reforco_unico_hoje_necessario)} único hoje, para fechar a meta em ${d.premissas.prazo_meses} meses pelas premissas declaradas.</div>`;
-      html += `<div style="padding-top:0.4rem; color:var(--text-muted); font-size:0.8rem;">Marcos (com / sem o aporte do mês): ` +
+        ? `<div class="e316 e35"><strong>O aporte fecha a trajetória no prazo</strong> pelas premissas declaradas, sem reforço extra.</div>`
+        : `<div class="e316 e33"><strong>Precisa de reforço:</strong> +${formatBRL(t.aporte_extra_mensal_necessario)}/mês, ou ${formatBRL(t.reforco_unico_hoje_necessario)} único hoje, para fechar a meta em ${d.premissas.prazo_meses} meses pelas premissas declaradas.</div>`;
+      html += `<div class="e314 e38 e184">Marcos (com / sem o aporte do mês): ` +
         t.serie.map(s => `${s.meses}m ${formatBRL(s.com_aporte)} / ${formatBRL(s.sem_aporte)}`).join(" · ") + `</div>`;
     }
-    html += `<div style="padding-top:0.5rem; color:var(--text-muted); font-size:0.8rem;">Premissas: meta ${formatBRL(d.premissas.meta)} · rentabilidade ${d.premissas.rentabilidade_anual_pct}% a.a. (premissa, não promessa) · aporte cresce ${d.premissas.crescimento_aporte_anual_pct}% a.a. · reforço de dezembro ${formatBRL(d.premissas.reforco_dezembro)} · prazo ${d.premissas.prazo_meses} meses. ${esc(d.premissas.declaracao)} ${esc(d.aviso)}</div>`;
+    html += `<div class="e315 e38 e184">Premissas: meta ${formatBRL(d.premissas.meta)} · rentabilidade ${d.premissas.rentabilidade_anual_pct}% a.a. (premissa, não promessa) · aporte cresce ${d.premissas.crescimento_aporte_anual_pct}% a.a. · reforço de dezembro ${formatBRL(d.premissas.reforco_dezembro)} · prazo ${d.premissas.prazo_meses} meses. ${esc(d.premissas.declaracao)} ${esc(d.aviso)}</div>`;
     el.innerHTML = html;
   }
   async function carregarPlanoMeta() {
@@ -201,13 +201,13 @@
     try {
       const res = await fetch("/api/simulador");
       if (!res.ok) {
-        tbody.innerHTML = `<tr><td colspan="12" style="color:var(--amber); text-align:center;">Aguardando liberação de cota do Google Sheets. Clique em Recarregar em alguns instantes.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="12" class="e33 e276">Aguardando liberação de cota do Google Sheets. Clique em Recarregar em alguns instantes.</td></tr>`;
         return;
       }
       ordensOriginais = await res.json();
       recalcularDistribuicao(parseFloat(document.getElementById("slider-orcamento").value) || 1000);
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="12" style="color:var(--red); text-align:center;">Erro ao carregar simulador: ${err}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12" class="e36 e276">Erro ao carregar simulador: ${err}</td></tr>`;
     }
   }
 
@@ -226,7 +226,7 @@
     tbody.innerHTML = "";
 
     if (!ordensOriginais || ordensOriginais.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; color:var(--text-muted);">Nenhuma ordem programada no simulador no momento.</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12" class="e276 e38">Nenhuma ordem programada no simulador no momento.</td></tr>`;
       return;
     }
 
@@ -251,17 +251,17 @@
       linhasHtml.push(`
         <tr>
           <td><strong>#${o.rank}</strong></td>
-          <td><strong style="color: var(--accent);">${esc(o.ticker)}</strong></td>
+          <td><strong class="e32">${esc(o.ticker)}</strong></td>
           <td>${esc(o.empresa)}</td>
-          <td><span style="font-size:0.75rem; color:var(--text-muted); background:rgba(255,255,255,0.05); padding:2px 6px; border-radius:3px;">${esc(o.setor)}</span></td>
-          <td style="text-align: right;">R$ ${cotacao.toFixed(2)}</td>
-          <td style="text-align: right;">R$ ${(o.preco_teto || 0).toFixed(2)}</td>
-          <td style="text-align: right; color: var(--green); font-weight: 600;">${((o.margem_seg || 0) * 100).toFixed(1)}%</td>
-          <td style="text-align: right; font-weight: 700; color: #38bdf8;">${qtd} cotas</td>
-          <td style="text-align: right; font-weight: 600;">R$ ${gasto.toFixed(2)}</td>
-          <td style="text-align: right; color: var(--text-muted);">R$ ${troco.toFixed(2)}</td>
-          <td style="text-align: right; color: var(--green); font-weight: 600;">R$ ${provento.toFixed(2)}</td>
-          <td style="text-align: center;"><span class="badge-acumular">ORDEM VÁLIDA</span></td>
+          <td><span class="e175 e38 e239 e157 e333">${esc(o.setor)}</span></td>
+          <td class="e277">R$ ${cotacao.toFixed(2)}</td>
+          <td class="e277">R$ ${(o.preco_teto || 0).toFixed(2)}</td>
+          <td class="e277 e35 e294">${((o.margem_seg || 0) * 100).toFixed(1)}%</td>
+          <td class="e277 e295 e19">${qtd} cotas</td>
+          <td class="e277 e294">R$ ${gasto.toFixed(2)}</td>
+          <td class="e277 e38">R$ ${troco.toFixed(2)}</td>
+          <td class="e277 e35 e294">R$ ${provento.toFixed(2)}</td>
+          <td class="e276"><span class="badge-acumular">ORDEM VÁLIDA</span></td>
         </tr>
       `);
     });
@@ -283,7 +283,7 @@
     const balance = document.getElementById("drip-balance-toggle").checked;
     const container = document.getElementById("drip-orders-container");
 
-    container.innerHTML = `<div style="text-align:center; padding:1.5rem; color:var(--text-muted);">Calculando alocação ótima pelo Método Barsi...</div>`;
+    container.innerHTML = `<div class="e276 e152 e38">Calculando alocação ótima pelo Método Barsi...</div>`;
 
     try {
       const res = await fetch("/api/drip/simulate", {
@@ -314,7 +314,7 @@
 
       if (ordensDripAtuais.length === 0) {
         container.innerHTML = `
-          <div style="text-align:center; padding:1.5rem; color:var(--amber);">
+          <div class="e276 e152 e33">
             Nenhuma ordem sugerida no momento. Verifique se há ativos com margem de segurança positiva na carteira.
           </div>
         `;
@@ -323,19 +323,19 @@
       }
 
       let tblHtml = `
-        <div style="overflow-x:auto;">
-          <table style="width:100%; font-size:0.85rem;">
+        <div class="e274">
+          <table class="e42 e181">
             <thead>
               <tr>
                 <th>Ticker</th>
                 <th>Empresa / Setor</th>
-                <th style="text-align:right;">Cotação</th>
-                <th style="text-align:right;">Preço Teto</th>
-                <th style="text-align:right;">Margem</th>
-                <th style="text-align:right;">DY Proj.</th>
-                <th style="text-align:right;">Qtd a Reinvestir</th>
-                <th style="text-align:right;">Total Alocado</th>
-                <th style="text-align:right;">+ Provento Anual</th>
+                <th class="e277">Cotação</th>
+                <th class="e277">Preço Teto</th>
+                <th class="e277">Margem</th>
+                <th class="e277">DY Proj.</th>
+                <th class="e277">Qtd a Reinvestir</th>
+                <th class="e277">Total Alocado</th>
+                <th class="e277">+ Provento Anual</th>
               </tr>
             </thead>
             <tbody>
@@ -344,15 +344,15 @@
       ordensDripAtuais.forEach(o => {
         tblHtml += `
           <tr>
-            <td><strong style="color:var(--accent);">${esc(o.ticker)}</strong></td>
-            <td>${esc(o.empresa)} <span style="font-size:0.75rem; color:var(--text-muted);">(${esc(o.setor)})</span></td>
-            <td style="text-align:right;">${formatBRL(o.preco_atual)}</td>
-            <td style="text-align:right; font-weight:600;">${formatBRL(o.preco_teto)}</td>
-            <td style="text-align:right; color:var(--green); font-weight:700;">+${o.margem_seguranca}%</td>
-            <td style="text-align:right; font-weight:600;">${o.dy_proj}%</td>
-            <td style="text-align:right; font-weight:700; color:var(--accent); font-size:0.95rem;">${o.qtd_sugerida} cotas</td>
-            <td style="text-align:right; font-weight:600;">${formatBRL(o.valor_gasto)}</td>
-            <td style="text-align:right; color:var(--green); font-weight:700;">+${formatBRL(o.provento_anual_inc)}</td>
+            <td><strong class="e32">${esc(o.ticker)}</strong></td>
+            <td>${esc(o.empresa)} <span class="e175 e38">(${esc(o.setor)})</span></td>
+            <td class="e277">${formatBRL(o.preco_atual)}</td>
+            <td class="e277 e294">${formatBRL(o.preco_teto)}</td>
+            <td class="e277 e35 e295">+${o.margem_seguranca}%</td>
+            <td class="e277 e294">${o.dy_proj}%</td>
+            <td class="e277 e295 e32 e186">${o.qtd_sugerida} cotas</td>
+            <td class="e277 e294">${formatBRL(o.valor_gasto)}</td>
+            <td class="e277 e35 e295">+${formatBRL(o.provento_anual_inc)}</td>
           </tr>
         `;
       });
@@ -366,7 +366,7 @@
       container.innerHTML = tblHtml;
       document.getElementById("btn-aplicar-drip").style.display = "inline-flex";
     } catch (err) {
-      container.innerHTML = `<div style="text-align:center; padding:1.5rem; color:var(--red);">Erro ao simular DRIP: ${err.message}</div>`;
+      container.innerHTML = `<div class="e276 e152 e36">Erro ao simular DRIP: ${err.message}</div>`;
       document.getElementById("btn-aplicar-drip").style.display = "none";
     }
   }
@@ -410,59 +410,59 @@
 </script>
 
 <!-- PAINEL DRIP BARSI -->
-<div class="card" style="margin-top: 2rem; border-left: 4px solid #38bdf8;">
-  <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
+<div class="card e270 e289">
+  <div class="e105 e365 e282 e349 e170 e13">
     <div>
-      <h3 style="color: var(--accent); font-size: 1.15rem; display: flex; align-items: center; gap: 0.5rem;">
+      <h3 class="e32 e189 e105 e279 e7">
         ❄️ Bola de Neve: Reinvestimento Automático de Dividendos (DRIP Barsi)
       </h3>
-      <p style="color: var(--text-muted); font-size: 0.82rem; margin-top: 0.25rem;">
+      <p class="e38 e179 e258">
         Reinveste automaticamente proventos recebidos priorizando margem de segurança e equilíbrio setorial B.E.S.T.
       </p>
     </div>
-    <div style="display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;">
-      <div style="display: flex; align-items: center; gap: 0.4rem; font-size: 0.8rem; color: var(--text-muted);">
+    <div class="e105 e279 e9 e170">
+      <div class="e105 e279 e5 e184 e38">
         <input type="checkbox" id="drip-balance-toggle" checked />
         <label for="drip-balance-toggle">Equilibrar Setores B.E.S.T.</label>
       </div>
-      <div style="display: flex; gap: 0.4rem; align-items: center;">
-        <span style="font-size: 0.82rem; color: var(--text-muted);">R$</span>
-        <input type="number" id="drip-valor-input" placeholder="Total proventos" style="width: 120px; padding: 0.35rem 0.5rem; font-size: 0.85rem;" class="tbl-input" />
-        <button class="btn btn-outline" onclick="simularDrip()">⚡ Recalcular DRIP</button>
+      <div class="e105 e5 e279">
+        <span class="e179 e38">R$</span>
+        <input type="number" id="drip-valor-input" placeholder="Total proventos" class="tbl-input e45 e128 e181"  />
+        <button class="btn btn-outline" data-on-click="simularDrip">⚡ Recalcular DRIP</button>
       </div>
     </div>
   </div>
 
   <!-- Indicadores Rápidos do DRIP -->
-  <div class="grid-stats" style="margin-bottom: 1rem; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));">
-    <div class="stat-card" style="padding: 0.8rem;">
-      <h4 style="font-size: 0.7rem;">Proventos Disponíveis</h4>
-      <div id="drip-stat-disponivel" style="font-size: 1.15rem; font-weight: 700; color: var(--accent);">R$ 0,00</div>
+  <div class="grid-stats e349 e377">
+    <div class="stat-card e150">
+      <h4 class="e178">Proventos Disponíveis</h4>
+      <div id="drip-stat-disponivel" class="e189 e295 e32">R$ 0,00</div>
     </div>
-    <div class="stat-card" style="padding: 0.8rem;">
-      <h4 style="font-size: 0.7rem;">Total Alocado</h4>
-      <div id="drip-stat-alocado" style="font-size: 1.15rem; font-weight: 700; color: var(--green);">R$ 0,00</div>
+    <div class="stat-card e150">
+      <h4 class="e178">Total Alocado</h4>
+      <div id="drip-stat-alocado" class="e189 e295 e35">R$ 0,00</div>
     </div>
-    <div class="stat-card" style="padding: 0.8rem;">
-      <h4 style="font-size: 0.7rem;">Troco Residual</h4>
-      <div id="drip-stat-troco" style="font-size: 1.15rem; font-weight: 700; color: var(--text-muted);">R$ 0,00</div>
+    <div class="stat-card e150">
+      <h4 class="e178">Troco Residual</h4>
+      <div id="drip-stat-troco" class="e189 e295 e38">R$ 0,00</div>
     </div>
-    <div class="stat-card" style="padding: 0.8rem;">
-      <h4 style="font-size: 0.7rem;">+ Provento Anual Gerado</h4>
-      <div id="drip-stat-provento" style="font-size: 1.15rem; font-weight: 700; color: #a855f7;">R$ 0,00</div>
+    <div class="stat-card e150">
+      <h4 class="e178">+ Provento Anual Gerado</h4>
+      <div id="drip-stat-provento" class="e189 e295 e21">R$ 0,00</div>
     </div>
-    <div class="stat-card" style="padding: 0.8rem;">
-      <h4 style="font-size: 0.7rem;">Yield Incremental</h4>
-      <div id="drip-stat-yield" style="font-size: 1.15rem; font-weight: 700; color: #ea580c;">0.0% a.a.</div>
+    <div class="stat-card e150">
+      <h4 class="e178">Yield Incremental</h4>
+      <div id="drip-stat-yield" class="e189 e295 e23">0.0% a.a.</div>
     </div>
   </div>
 
-  <div id="drip-orders-container" style="border: 1px solid var(--border); border-radius: 8px; background: rgba(0,0,0,0.15); min-height: 80px; padding: 0.5rem;">
+  <div id="drip-orders-container" class="e77 e336 e223 e273 e136">
     <!-- Populado dinamicamente -->
   </div>
 
-  <div style="display: flex; justify-content: flex-end; margin-top: 1rem;">
-    <button id="btn-aplicar-drip" onclick="aplicarDripNaCarteira()" class="btn btn-green" style="display: none; align-items: center; gap: 0.4rem;">
+  <div class="e105 e364 e267">
+    <button id="btn-aplicar-drip" data-on-click="aplicarDripNaCarteira" class="btn btn-green e109 e279 e5">
       <span>✅</span> Aplicar Reinvestimento na Carteira
     </button>
   </div>

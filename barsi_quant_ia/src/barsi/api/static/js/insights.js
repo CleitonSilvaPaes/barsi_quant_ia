@@ -32,7 +32,7 @@ async function carregarInsights() {
 
     renderizarCards();
   } catch (err) {
-    document.getElementById("cards-container").innerHTML = `<div style="color:var(--red);">Erro ao carregar insights: ${err}</div>`;
+    document.getElementById("cards-container").innerHTML = `<div class="e36">Erro ao carregar insights: ${err}</div>`;
   }
 }
 
@@ -76,7 +76,7 @@ function renderizarCards() {
   });
 
   if (filtrados.length === 0) {
-    container.innerHTML = `<div style="color:var(--text-muted); grid-column: 1/-1; text-align:center; padding:2rem;">Nenhum insight encontrado para este filtro.</div>`;
+    container.innerHTML = `<div class="e38 e299 e276 e159">Nenhum insight encontrado para este filtro.</div>`;
     if (paginationEl) paginationEl.innerHTML = "";
     return;
   }
@@ -106,62 +106,62 @@ function renderizarCards() {
 
     card.innerHTML = `
       <div>
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 0.75rem;">
+        <div class="e105 e365 e282 e344">
           <div>
-            <strong style="font-size: 1.15rem; color: #fff;">${esc(item.ticker)}</strong>
-            <div style="font-size: 0.78rem; color: var(--text-muted);">${esc(item.empresa || '')} • <span style="color:var(--accent);">${esc(item.setor || 'B.E.S.T.')}</span></div>
+            <strong class="e189 e30">${esc(item.ticker)}</strong>
+            <div class="e177 e38">${esc(item.empresa || '')} • <span class="e32">${esc(item.setor || 'B.E.S.T.')}</span></div>
           </div>
-          <span class="${esc(badgeClass)}" style="font-size: 0.8rem;">${esc(item.acao_sugerida)}</span>
+          <span class="${esc(badgeClass)} e184">${esc(item.acao_sugerida)}</span>
         </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; background: rgba(0,0,0,0.25); border-radius: 6px; padding: 0.6rem; margin-bottom: 0.75rem; text-align: center;">
+        <div class="e106 e369 e225 e335 e141 e344 e276">
           <div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">COTAÇÃO</div>
-            <div style="font-weight: 600;">R$ ${item.preco.toFixed(2)}</div>
+            <div class="e178 e38">COTAÇÃO</div>
+            <div class="e294">R$ ${item.preco.toFixed(2)}</div>
           </div>
           <div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">PREÇO TETO</div>
-            <div style="font-weight: 600;">R$ ${item.teto.toFixed(2)}</div>
+            <div class="e178 e38">PREÇO TETO</div>
+            <div class="e294">R$ ${item.teto.toFixed(2)}</div>
           </div>
           <div>
-            <div style="font-size: 0.7rem; color: var(--text-muted);">MARGEM</div>
-            <div style="font-weight: 700; color: ${margemColor};">${item.margem.toFixed(1)}%</div>
+            <div class="e178 e38">MARGEM</div>
+            <div data-estilo="font-weight: 700; color: ${margemColor};">${item.margem.toFixed(1)}%</div>
           </div>
         </div>
 
-        <div style="display: flex; justify-content: space-between; align-items: center; background: rgba(0,0,0,0.22); border: 1px solid var(--border); border-radius: 6px; padding: 0.45rem 0.65rem; margin-bottom: 0.85rem; font-size: 0.76rem;">
-          <span style="color: var(--text-muted);">Sustentabilidade Proventos (ML-2):</span>
-          <span id="payout-pill-${esc(item.ticker)}" data-ticker="${esc(item.ticker)}" onclick="abrirModalPayout(this.dataset.ticker)" style="cursor: pointer; display: flex; align-items: center; gap: 0.35rem; padding: 0.18rem 0.55rem; border-radius: 9999px; font-weight: 600; background: rgba(255,255,255,0.06); font-size: 0.72rem;" title="Clique para ver explicabilidade matemática dos fatores">
+        <div class="e105 e365 e279 e224 e77 e335 e134 e345 e176">
+          <span class="e38">Sustentabilidade Proventos (ML-2):</span>
+          <span id="payout-pill-${esc(item.ticker)}" data-ticker="${esc(item.ticker)}" data-on-click="abrirModalPayout" data-on-click-args='["@dataset.ticker"]' class="e83 e105 e279 e2 e118 e337 e294 e240 e173" title="Clique para ver explicabilidade matemática dos fatores">
             ⏳ Carregando...
           </span>
         </div>
 
-        <div style="margin-bottom: 1rem;">
-          <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.25rem; font-weight: 700;">Raciocínio da IA (Chain-of-Thought):</div>
-          <p style="font-size: 0.84rem; color: #cbd5e1; line-height: 1.45; background: #090d16; padding: 0.65rem 0.85rem; border-radius: 6px; border: 1px solid var(--border);">
+        <div class="e349">
+          <div class="e173 e360 e38 e338 e295">Raciocínio da IA (Chain-of-Thought):</div>
+          <p class="e180 e22 e304 e218 e139 e335 e77">
             ${esc(item.insight_ia || 'Margem de segurança atrativa para acúmulo previdenciário com base no Método Barsi.')}
           </p>
         </div>
       </div>
 
       <div>
-        <div style="font-size: 0.72rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 0.4rem; font-weight: 700;">
+        <div class="e173 e360 e38 e341 e295">
           Validação Humana (RLHF):
-          ${feedbackAtual ? `<span style="color:var(--green); text-transform:none; font-weight:normal; margin-left:5px;">✓ Atual: ${esc(feedbackAtual)}</span>` : ''}
+          ${feedbackAtual ? `<span class="e35 e359 e297 e311">✓ Atual: ${esc(feedbackAtual)}</span>` : ''}
         </div>
 
-        <div style="display: flex; gap: 0.5rem; margin-bottom: 0.5rem;">
-          <button data-ticker="${esc(item.ticker)}" onclick="enviarFeedback(this.dataset.ticker, 'CONCORDO')" class="btn ${isConcordo ? 'btn-green' : 'btn-outline'}" style="flex:1; justify-content:center; font-size:0.8rem;">
+        <div class="e105 e7 e342">
+          <button data-ticker="${esc(item.ticker)}" data-on-click="enviarFeedback" data-on-click-args='["@dataset.ticker","CONCORDO"]' class="btn ${isConcordo ? 'btn-green' : 'btn-outline'} e15 e363 e184">
             👍 Concordo
           </button>
-          <button data-ticker="${esc(item.ticker)}" onclick="enviarFeedback(this.dataset.ticker, 'DISCORDO')" class="btn ${isDiscordo ? 'btn-amber' : 'btn-outline'}" style="flex:1; justify-content:center; font-size:0.8rem;">
+          <button data-ticker="${esc(item.ticker)}" data-on-click="enviarFeedback" data-on-click-args='["@dataset.ticker","DISCORDO"]' class="btn ${isDiscordo ? 'btn-amber' : 'btn-outline'} e15 e363 e184">
             👎 Discordo
           </button>
         </div>
 
-        <div style="display: flex; gap: 0.35rem;">
-          <input type="text" id="custom-fb-${esc(item.ticker)}" class="tbl-input" placeholder="Justificativa ou nota personalizada..." value="${(feedbackAtual !== 'CONCORDO' && feedbackAtual !== 'DISCORDO') ? esc(feedbackAtual) : ''}" style="font-size:0.78rem;" />
-          <button data-ticker="${esc(item.ticker)}" onclick="enviarCustomFeedback(this.dataset.ticker)" class="btn btn-outline" style="padding:0.25rem 0.6rem; font-size:0.75rem;">Salvar</button>
+        <div class="e105 e2">
+          <input type="text" id="custom-fb-${esc(item.ticker)}" class="tbl-input e177" placeholder="Justificativa ou nota personalizada..." value="${(feedbackAtual !== 'CONCORDO' && feedbackAtual !== 'DISCORDO') ? esc(feedbackAtual) : ''}" />
+          <button data-ticker="${esc(item.ticker)}" data-on-click="enviarCustomFeedback" data-on-click-args='["@dataset.ticker"]' class="btn btn-outline e122 e175">Salvar</button>
         </div>
       </div>
     `;
@@ -172,9 +172,9 @@ function renderizarCards() {
   if (paginationEl) {
     if (totalPages > 1) {
       paginationEl.innerHTML = `
-        <button class="btn btn-outline" onclick="mudarPagina(-1)" ${currentPage === 0 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>◀ Anterior</button>
-        <span style="font-size: 0.85rem; color: var(--text-muted);">Página <strong>${currentPage + 1}</strong> de <strong>${totalPages}</strong> (${filtrados.length} análises)</span>
-        <button class="btn btn-outline" onclick="mudarPagina(1)" ${currentPage >= totalPages - 1 ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>Próxima ▶</button>
+        <button class="btn btn-outline e110 e82" data-on-click="mudarPagina" data-on-click-args='[-1]' ${currentPage === 0 ? 'disabled' : ''}>◀ Anterior</button>
+        <span class="e181 e38">Página <strong>${currentPage + 1}</strong> de <strong>${totalPages}</strong> (${filtrados.length} análises)</span>
+        <button class="btn btn-outline e110 e82" data-on-click="mudarPagina" data-on-click-args='[1]' ${currentPage >= totalPages - 1 ? 'disabled' : ''}>Próxima ▶</button>
       `;
     } else {
       paginationEl.innerHTML = "";
@@ -243,7 +243,7 @@ async function carregarPillsPayoutParaPagina(pageItems) {
       el.style.color = color;
       el.style.border = border;
     } catch (e) {
-      if (el) el.innerHTML = `<span style="color:var(--text-muted);">Indisponível</span>`;
+      if (el) el.innerHTML = `<span class="e38">Indisponível</span>`;
     }
   }));
 }
@@ -307,7 +307,7 @@ async function abrirModalPayout(ticker) {
     renderizarBarrasPayoutModal(data.contributions || {});
   } catch (err) {
     loading.style.display = "block";
-    loading.innerHTML = `<span style="color:var(--text-muted);">Erro ao obter dados de sustentabilidade: ${err.message}</span>`;
+    loading.innerHTML = `<span class="e38">Erro ao obter dados de sustentabilidade: ${err.message}</span>`;
   }
 }
 
@@ -323,7 +323,7 @@ function renderizarBarrasPayoutModal(contribs) {
 
   const entries = Object.entries(contribs);
   if (entries.length === 0) {
-    container.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted);">Sem fatores decompostos.</div>`;
+    container.innerHTML = `<div class="e175 e38">Sem fatores decompostos.</div>`;
     return;
   }
 
@@ -344,12 +344,12 @@ function renderizarBarrasPayoutModal(contribs) {
     row.style.fontSize = "0.75rem";
 
     row.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="color:#cbd5e1;">${esc(meta.icon)} ${esc(meta.label)}</span>
-        <strong style="color:${color}; font-family:monospace;">${sign}${val.toFixed(2)}</strong>
+      <div class="e105 e365 e279">
+        <span class="e22">${esc(meta.icon)} ${esc(meta.label)}</span>
+        <strong data-estilo="color:${color}; font-family:monospace;">${sign}${val.toFixed(2)}</strong>
       </div>
-      <div style="width:100%; height:5px; background:rgba(255,255,255,0.06); border-radius:3px; overflow:hidden;">
-        <div style="height:100%; width:${widthPct}%; background:${color}; border-radius:3px;"></div>
+      <div class="e42 e93 e240 e333 e166">
+        <div data-estilo="height:100%; width:${widthPct}%; background:${color}; border-radius:3px;"></div>
       </div>
     `;
     container.appendChild(row);
@@ -456,25 +456,25 @@ async function carregarAlertasTese() {
       const item = document.createElement("div");
       item.style.cssText = `background: ${bgCol}; border: 1px solid ${borderCol}; border-radius: 6px; padding: 0.85rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem;`;
       item.innerHTML = `
-        <div style="flex: 1;">
-          <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.35rem; flex-wrap: wrap;">
-            <strong style="color: #fff; font-size: 0.95rem;">${alert.ticker}</strong>
-            <span style="background: ${badgeCol}; color: #000; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px;">
+        <div class="e15">
+          <div class="e105 e279 e7 e339 e170">
+            <strong class="e30 e186">${alert.ticker}</strong>
+            <span data-estilo="background: ${badgeCol}; color: #000; font-size: 0.7rem; font-weight: 700; padding: 0.15rem 0.4rem; border-radius: 4px;">
               ${alert.severity} • ${alert.category.replace('_', ' ')}
             </span>
-            <span style="font-size: 0.75rem; color: var(--text-muted);">
+            <span class="e175 e38">
               Detectado em ${new Date(alert.detected_at).toLocaleDateString()}
             </span>
           </div>
-          <div style="font-size: 0.85rem; color: #fff; margin-bottom: 0.35rem;">
+          <div class="e181 e30 e339">
             ${alert.news_title}
           </div>
-          <div style="font-size: 0.78rem; color: var(--text-muted); font-style: italic;">
+          <div class="e177 e38 e256">
             "${alert.snippet}"
           </div>
-          ${alert.news_url ? `<div style="margin-top: 0.3rem;"><a href="${alert.news_url}" target="_blank" rel="noopener noreferrer" style="font-size: 0.75rem; color: var(--accent);">🔗 Ler notícia na fonte</a></div>` : ''}
+          ${alert.news_url ? `<div class="e261"><a href="${alert.news_url}" target="_blank" rel="noopener noreferrer" class="e175 e32">🔗 Ler notícia na fonte</a></div>` : ''}
         </div>
-        <button class="btn btn-outline" style="font-size: 0.75rem; padding: 0.25rem 0.5rem; border-color: var(--border);" onclick="dispensarAlertaTese(${alert.id})">
+        <button class="btn btn-outline e175 e120 e326" data-on-click="dispensarAlertaTese" data-on-click-args='[${alert.id}]'>
           Dispensar
         </button>
       `;

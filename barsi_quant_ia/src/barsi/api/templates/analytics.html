@@ -1,11 +1,11 @@
-<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+<div class="e105 e365 e279 e347 e170 e7">
   <div>
-    <h2 style="margin: 0; font-size: 1.25rem; color: #fff;">📊 Inteligência e Performance da Carteira</h2>
-    <span style="font-size: 0.8rem; color: var(--text-muted);">Curva patrimonial, concentração setorial e comparativo relativo com o mercado</span>
+    <h2 class="e95 e191 e30">📊 Inteligência e Performance da Carteira</h2>
+    <span class="e184 e38">Curva patrimonial, concentração setorial e comparativo relativo com o mercado</span>
   </div>
-  <div style="display: flex; align-items: center; gap: 0.5rem;">
-    <label for="periodo-select" style="font-size: 0.85rem; color: var(--text-muted);">Período:</label>
-    <select id="periodo-select" class="tbl-input" style="width: auto; padding: 0.35rem 0.65rem;" onchange="carregarAnalytics()">
+  <div class="e105 e279 e7">
+    <label for="periodo-select" class="e181 e38">Período:</label>
+    <select id="periodo-select" class="tbl-input e65 e129" data-on-change="carregarAnalytics">
       <option value="6">Últimos 6 Meses</option>
       <option value="12" selected>Últimos 12 Meses</option>
       <option value="24">Últimos 24 Meses</option>
@@ -16,39 +16,39 @@
 <div class="grid-stats">
   <div class="stat-card">
     <h4>Patrimônio Total</h4>
-    <div class="val" id="an-patrimonio" style="color: var(--accent);">R$ 0,00</div>
+    <div class="val e32" id="an-patrimonio">R$ 0,00</div>
     <div class="sub">Valor de mercado atual</div>
   </div>
   <div class="stat-card">
     <h4>Proventos Projetados / Ano</h4>
-    <div class="val" id="an-proventos" style="color: var(--green);">R$ 0,00</div>
+    <div class="val e35" id="an-proventos">R$ 0,00</div>
     <div class="sub" id="an-yield-sub">Yield projetado: calculando...</div>
   </div>
   <div class="stat-card">
     <h4>Spread vs CDI (12m)</h4>
-    <div class="val" id="an-spread-cdi-val" style="color: var(--green);">—</div>
+    <div class="val e35" id="an-spread-cdi-val">—</div>
     <div class="sub" id="an-spread-cdi-sub">Carteira: — | CDI: —</div>
   </div>
   <div class="stat-card">
     <h4>Spread vs IBOV (12m)</h4>
-    <div class="val" id="an-spread-ibov-val" style="color: var(--green);">—</div>
+    <div class="val e35" id="an-spread-ibov-val">—</div>
     <div class="sub" id="an-spread-ibov-sub">Carteira: — | IBOV: —</div>
   </div>
 </div>
 
 <div class="responsive-grid-2-1">
   <!-- Gráfico 1: Curva de Evolução Patrimonial -->
-  <div class="card" style="margin:0;">
-    <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 1rem;" id="title-equity-chart">📈 Curva de Evolução Patrimonial (Últimos 12 Meses)</h3>
+  <div class="card e95">
+    <h3 class="e32 e188 e349" id="title-equity-chart">📈 Curva de Evolução Patrimonial (Últimos 12 Meses)</h3>
     <div class="chart-container">
       <canvas id="chart-equity"></canvas>
     </div>
   </div>
 
   <!-- Gráfico 3: Concentração por Setor -->
-  <div class="card" style="margin:0;">
-    <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.35rem;">🥧 Concentração por Setor</h3>
-    <div id="pie-caption" style="font-size: 0.78rem; color: var(--text-muted); margin-bottom: 0.8rem;">Visualizando carteira atual (clique em qualquer ponto da curva para filtrar)</div>
+  <div class="card e95">
+    <h3 class="e32 e188 e339">🥧 Concentração por Setor</h3>
+    <div id="pie-caption" class="e177 e38 e346">Visualizando carteira atual (clique em qualquer ponto da curva para filtrar)</div>
     <div class="chart-container">
       <canvas id="chart-setores"></canvas>
     </div>
@@ -57,53 +57,53 @@
 
 <div class="responsive-grid-1-1">
   <!-- Gráfico 2: Proventos Realizados vs Projetados -->
-  <div class="card" style="margin:0;">
-    <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 1rem;">💰 Dividendos Mensais (Realizado vs Projetado)</h3>
+  <div class="card e95">
+    <h3 class="e32 e188 e349">💰 Dividendos Mensais (Realizado vs Projetado)</h3>
     <div class="chart-container">
       <canvas id="chart-dividendos"></canvas>
     </div>
   </div>
 
   <!-- Tabela de Benchmarks -->
-  <div class="card" style="margin:0;">
-    <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 1rem;">🏆 Comparativo de Retorno vs Benchmarks Reais</h3>
+  <div class="card e95">
+    <h3 class="e32 e188 e349">🏆 Comparativo de Retorno vs Benchmarks Reais</h3>
     <table>
       <thead>
         <tr>
           <th>Índice / Referência</th>
-          <th style="text-align: right;">Retorno 12M</th>
-          <th style="text-align: right;">Spread Alfa</th>
-          <th style="text-align: center;">Status</th>
+          <th class="e277">Retorno 12M</th>
+          <th class="e277">Spread Alfa</th>
+          <th class="e276">Status</th>
         </tr>
       </thead>
       <tbody>
         <tr>
           <td><strong>💼 Carteira Barsi Quant IA</strong></td>
-          <td style="text-align: right; font-weight:700; color:var(--accent);" id="bm-carteira-ret">—</td>
-          <td style="text-align: right;">—</td>
-          <td style="text-align: center;"><span class="badge-acumular">PORTFÓLIO</span></td>
+          <td class="e277 e295 e32" id="bm-carteira-ret">—</td>
+          <td class="e277">—</td>
+          <td class="e276"><span class="badge-acumular">PORTFÓLIO</span></td>
         </tr>
         <tr>
           <td>🏛️ CDI (Taxa Livre de Risco)</td>
-          <td style="text-align: right;" id="bm-cdi-ret">—</td>
-          <td style="text-align: right; font-weight:600;" id="bm-cdi-spread">—</td>
-          <td style="text-align: center;" id="bm-cdi-status">—</td>
+          <td class="e277" id="bm-cdi-ret">—</td>
+          <td class="e277 e294" id="bm-cdi-spread">—</td>
+          <td class="e276" id="bm-cdi-status">—</td>
         </tr>
         <tr>
           <td>🇧🇷 IBOVESPA (Bolsa Geral)</td>
-          <td style="text-align: right;" id="bm-ibov-ret">—</td>
-          <td style="text-align: right; font-weight:600;" id="bm-ibov-spread">—</td>
-          <td style="text-align: center;" id="bm-ibov-status">—</td>
+          <td class="e277" id="bm-ibov-ret">—</td>
+          <td class="e277 e294" id="bm-ibov-spread">—</td>
+          <td class="e276" id="bm-ibov-status">—</td>
         </tr>
         <tr>
           <td>🏢 IFIX (Fundos Imobiliários)</td>
-          <td style="text-align: right;" id="bm-ifix-ret">—</td>
-          <td style="text-align: right; font-weight:600;" id="bm-ifix-spread">—</td>
-          <td style="text-align: center;" id="bm-ifix-status">—</td>
+          <td class="e277" id="bm-ifix-ret">—</td>
+          <td class="e277 e294" id="bm-ifix-spread">—</td>
+          <td class="e276" id="bm-ifix-status">—</td>
         </tr>
       </tbody>
     </table>
-    <div style="margin-top: 1rem; font-size: 0.8rem; color: var(--text-muted); line-height: 1.4;">
+    <div class="e267 e184 e38 e303">
       💡 <em id="bm-fonte-caption">Fontes de dados: Cotações oficiais Yahoo Finance e referência DI. Se o histórico da carteira estiver em formação, os spreads são apresentados conforme o histórico acumulado.</em>
     </div>
   </div>
@@ -112,70 +112,70 @@
 <!-- ============================================================== -->
 <!-- SEÇÃO: BACKTESTING DE BOLA DE NEVE (SIMULADOR PREVIDENCIÁRIO)   -->
 <!-- ============================================================== -->
-<div style="margin-top: 2.5rem; margin-bottom: 1.5rem;">
-  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1rem;">
+<div class="e268 e348">
+  <div class="e105 e365 e279 e170 e7 e349">
     <div>
-      <h2 style="margin: 0; font-size: 1.25rem; color: #fff;">🔮 Backtesting de Bola de Neve (Simulador Previdenciário Barsi)</h2>
-      <span style="font-size: 0.8rem; color: var(--text-muted);">Simulação matemática do poder dos juros compostos com reinvestimento de dividendos de 5 a 35 anos</span>
+      <h2 class="e95 e191 e30">🔮 Backtesting de Bola de Neve (Simulador Previdenciário Barsi)</h2>
+      <span class="e184 e38">Simulação matemática do poder dos juros compostos com reinvestimento de dividendos de 5 a 35 anos</span>
     </div>
     <div>
-      <button class="btn btn-primary" onclick="executarSimulacaoBolaDeNeve()">⚡ Recalcular Projeção</button>
+      <button class="btn btn-primary" data-on-click="executarSimulacaoBolaDeNeve">⚡ Recalcular Projeção</button>
     </div>
   </div>
 
-  <div class="card" style="margin: 0; padding: 1.25rem; border-top: 3px solid var(--accent);">
+  <div class="card e95 e151 e252">
     <!-- Controles da Simulação -->
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+    <div class="e106 e378 e13 e347">
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Aporte Mensal (R$)</label>
-        <input type="number" id="sb-aporte" class="tbl-input" value="1500" step="100" min="100" onchange="executarSimulacaoBolaDeNeve()" />
+        <label class="e184 e38 e104 e338">Aporte Mensal (R$)</label>
+        <input type="number" id="sb-aporte" class="tbl-input" value="1500" step="100" min="100" data-on-change="executarSimulacaoBolaDeNeve" />
       </div>
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Prazo da Simulação: <strong id="sb-anos-label" style="color:var(--accent);">20 anos</strong></label>
-        <input type="range" id="sb-anos" min="5" max="35" value="20" style="width: 100%; accent-color: var(--accent);" oninput="document.getElementById('sb-anos-label').innerText = this.value + ' anos'" onchange="executarSimulacaoBolaDeNeve()" />
+        <label class="e184 e38 e104 e338">Prazo da Simulação: <strong id="sb-anos-label" class="e32">20 anos</strong></label>
+        <input type="range" id="sb-anos" min="5" max="35" value="20" class="e42 e319" data-on-input="@rotulo-anos" data-on-change="executarSimulacaoBolaDeNeve" />
       </div>
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Dividend Yield Inicial (% a.a.)</label>
-        <input type="number" id="sb-yield" class="tbl-input" value="7.5" step="0.1" min="1" max="25" onchange="executarSimulacaoBolaDeNeve()" />
+        <label class="e184 e38 e104 e338">Dividend Yield Inicial (% a.a.)</label>
+        <input type="number" id="sb-yield" class="tbl-input" value="7.5" step="0.1" min="1" max="25" data-on-change="executarSimulacaoBolaDeNeve" />
       </div>
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.25rem;">Cresc. Real Proventos (% a.a.)</label>
-        <input type="number" id="sb-cresc" class="tbl-input" value="3.0" step="0.5" min="0" max="15" onchange="executarSimulacaoBolaDeNeve()" />
+        <label class="e184 e38 e104 e338">Cresc. Real Proventos (% a.a.)</label>
+        <input type="number" id="sb-cresc" class="tbl-input" value="3.0" step="0.5" min="0" max="15" data-on-change="executarSimulacaoBolaDeNeve" />
       </div>
-      <div style="display: flex; align-items: flex-end; padding-bottom: 0.4rem;">
-        <label style="font-size: 0.85rem; color: #fff; display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
-          <input type="checkbox" id="sb-reinvestir" checked onchange="executarSimulacaoBolaDeNeve()" style="transform: scale(1.2); accent-color: var(--accent);" />
+      <div class="e105 e281 e355">
+        <label class="e181 e30 e105 e279 e7 e83">
+          <input type="checkbox" id="sb-reinvestir" checked data-on-change="executarSimulacaoBolaDeNeve" class="e216 e319" />
           Reinvestir 100% dos Dividendos (DRIP)
         </label>
       </div>
     </div>
 
     <!-- Cards de Resumo e Métricas Chave -->
-    <div class="grid-stats" style="margin-bottom: 1.25rem;">
-      <div class="stat-card" style="border-left: 3px solid #38bdf8;">
+    <div class="grid-stats e347">
+      <div class="stat-card e285">
         <h4>Ponto de Inflexão (Crossing Point)</h4>
-        <div class="val" id="sb-crossing-val" style="color: #38bdf8;">—</div>
+        <div class="val e19" id="sb-crossing-val">—</div>
         <div class="sub" id="sb-crossing-sub">Quando os proventos superam seu aporte</div>
       </div>
-      <div class="stat-card" style="border-left: 3px solid var(--green);">
+      <div class="stat-card e288">
         <h4>Renda Passiva Mensal Final</h4>
-        <div class="val" id="sb-renda-val" style="color: var(--green);">R$ 0,00</div>
+        <div class="val e35" id="sb-renda-val">R$ 0,00</div>
         <div class="sub" id="sb-renda-sub">~ 0 salários mínimos / mês</div>
       </div>
-      <div class="stat-card" style="border-left: 3px solid var(--accent);">
+      <div class="stat-card e286">
         <h4>Patrimônio Futuro Acumulado</h4>
-        <div class="val" id="sb-patrimonio-val" style="color: var(--accent);">R$ 0,00</div>
+        <div class="val e32" id="sb-patrimonio-val">R$ 0,00</div>
         <div class="sub" id="sb-patrimonio-sub">Total acumulado ao final do prazo</div>
       </div>
-      <div class="stat-card" style="border-left: 3px solid var(--amber);">
+      <div class="stat-card e287">
         <h4>Efeito Bola de Neve (Multiplicador)</h4>
-        <div class="val" id="sb-mult-val" style="color: var(--amber);">+0%</div>
+        <div class="val e33" id="sb-mult-val">+0%</div>
         <div class="sub" id="sb-mult-sub">Patrimônio extra gerado pelos juros compostos</div>
       </div>
     </div>
 
     <!-- Gráfico Comparativo Chart.js -->
-    <div class="chart-container" style="height: 340px;">
+    <div class="chart-container e91">
       <canvas id="chart-snowball"></canvas>
     </div>
   </div>
@@ -184,41 +184,41 @@
 <!-- ============================================================== -->
 <!-- SEÇÃO DE ARTEFATOS & RELATÓRIOS DINÂMICOS PERSONALIZADOS       -->
 <!-- ============================================================== -->
-<div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; margin-bottom: 1.25rem; flex-wrap: wrap; gap: 0.5rem;">
+<div class="e105 e365 e279 e270 e347 e170 e7">
   <div>
-    <h2 style="margin: 0; font-size: 1.25rem; color: #fff;">🎨 Artefatos & Relatórios Dinâmicos Personalizados</h2>
-    <span style="font-size: 0.8rem; color: var(--text-muted);">Construa visões analíticas sob medida, exporte para Excel e renderize gráficos interativos</span>
+    <h2 class="e95 e191 e30">🎨 Artefatos & Relatórios Dinâmicos Personalizados</h2>
+    <span class="e184 e38">Construa visões analíticas sob medida, exporte para Excel e renderize gráficos interativos</span>
   </div>
   <div>
-    <button class="btn btn-primary" onclick="toggleArtifactBuilder()">➕ Criar Novo Artefato</button>
+    <button class="btn btn-primary" data-on-click="toggleArtifactBuilder">➕ Criar Novo Artefato</button>
   </div>
 </div>
 
 <!-- FORMULÁRIO BUILDER DO ARTEFATO (COLLAPSIBLE) -->
-<div id="artifact-builder-card" class="card" style="display: none; border-left: 4px solid var(--accent); margin-bottom: 1.5rem;">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-    <h3 style="color: var(--accent); font-size: 1.05rem; margin: 0;">🛠️ Construtor de Artefato Personalizado</h3>
-    <button class="btn btn-outline" style="padding: 0.2rem 0.5rem;" onclick="toggleArtifactBuilder()">✖ Fechar</button>
+<div id="artifact-builder-card" class="card e109 e291 e348">
+  <div class="e105 e365 e279 e349">
+    <h3 class="e32 e188 e95">🛠️ Construtor de Artefato Personalizado</h3>
+    <button class="btn btn-outline e126" data-on-click="toggleArtifactBuilder">✖ Fechar</button>
   </div>
-  <form id="artifact-form" onsubmit="salvarArtefato(event)">
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; margin-bottom: 1rem;">
+  <form id="artifact-form" data-on-submit="salvarArtefato" data-on-submit-args='["@event"]'>
+    <div class="e106 e380 e13 e349">
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.3rem;">Nome do Artefato *</label>
+        <label class="e184 e38 e104 e340">Nome do Artefato *</label>
         <input type="text" id="art-name" class="tbl-input" placeholder="ex: Margem de Segurança por Ticker" required />
       </div>
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.3rem;">Tipo de Gráfico *</label>
-        <select id="art-chart" class="tbl-input" onchange="verificarTipoGrafico()" required>
+        <label class="e184 e38 e104 e340">Tipo de Gráfico *</label>
+        <select id="art-chart" class="tbl-input" data-on-change="verificarTipoGrafico" required>
           <option value="bar">📊 Barras (Bar)</option>
           <option value="line">📈 Linhas (Line)</option>
           <option value="doughnut">🍩 Rosca (Doughnut)</option>
           <option value="pie">🥧 Pizza (Pie)</option>
         </select>
-        <div id="art-chart-circular-tip" style="display: none; font-size: 0.75rem; color: #38bdf8; margin-top: 0.4rem; line-height: 1.3;">💡 Modelos de <strong>Rosca</strong> e <strong>Pizza</strong> representam proporções e utilizam apenas a 1ª métrica numérica selecionada.</div>
+        <div id="art-chart-circular-tip" class="e109 e175 e19 e262 e301">💡 Modelos de <strong>Rosca</strong> e <strong>Pizza</strong> representam proporções e utilizam apenas a 1ª métrica numérica selecionada.</div>
       </div>
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.3rem;">Fonte de Dados *</label>
-        <select id="art-source" class="tbl-input" onchange="atualizarCamposFonte()" required>
+        <label class="e184 e38 e104 e340">Fonte de Dados *</label>
+        <select id="art-source" class="tbl-input" data-on-change="atualizarCamposFonte" required>
           <option value="positions">💼 Posições da Carteira (positions)</option>
           <option value="portfolio_snapshots">📈 Evolução Histórica (portfolio_snapshots)</option>
           <option value="dividends_received">💰 Dividendos Recebidos (dividends_received)</option>
@@ -227,51 +227,51 @@
       </div>
     </div>
 
-    <div style="margin-bottom: 1rem;">
-      <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.3rem;">Descrição (opcional)</label>
+    <div class="e349">
+      <label class="e184 e38 e104 e340">Descrição (opcional)</label>
       <input type="text" id="art-desc" class="tbl-input" placeholder="Contexto ou objetivo deste relatório dinâmico" />
     </div>
 
-    <div style="margin-bottom: 1rem;">
-      <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.4rem;">Campos Visíveis (o 1º selecionado será o Rótulo/Eixo X e os demais Métricas Numéricas) *</label>
-      <div id="art-fields-container" style="display: flex; flex-wrap: wrap; gap: 0.75rem; background: #070a12; padding: 0.75rem; border-radius: 6px; border: 1px solid var(--border);"></div>
+    <div class="e349">
+      <label class="e184 e38 e104 e341">Campos Visíveis (o 1º selecionado será o Rótulo/Eixo X e os demais Métricas Numéricas) *</label>
+      <div id="art-fields-container" class="e105 e170 e9 e217 e145 e335 e77"></div>
     </div>
 
-    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1.25rem;">
+    <div class="e106 e379 e13 e347">
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.3rem;">Filtro por Ticker (opcional)</label>
+        <label class="e184 e38 e104 e340">Filtro por Ticker (opcional)</label>
         <input type="text" id="art-filter-ticker" class="tbl-input" placeholder="ex: BBAS3" />
       </div>
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.3rem;">Filtro por Mês/Ano (opcional)</label>
+        <label class="e184 e38 e104 e340">Filtro por Mês/Ano (opcional)</label>
         <input type="text" id="art-filter-mes" class="tbl-input" placeholder="ex: 2026-11" />
       </div>
       <div>
-        <label style="font-size: 0.8rem; color: var(--text-muted); display: block; margin-bottom: 0.3rem;">Exibir em:</label>
-        <div style="display: flex; gap: 1rem; align-items: center; padding-top: 0.35rem;">
-          <label style="font-size: 0.82rem; display: flex; align-items: center; gap: 0.3rem; color: var(--text);">
+        <label class="e184 e38 e104 e340">Exibir em:</label>
+        <div class="e105 e13 e279 e313">
+          <label class="e179 e105 e279 e3 e37">
             <input type="checkbox" id="art-vis-analytics" value="analytics" checked /> Analytics
           </label>
-          <label style="font-size: 0.82rem; display: flex; align-items: center; gap: 0.3rem; color: var(--text);">
+          <label class="e179 e105 e279 e3 e37">
             <input type="checkbox" id="art-vis-home" value="home" /> Home
           </label>
-          <label style="font-size: 0.82rem; display: flex; align-items: center; gap: 0.3rem; color: var(--text);">
+          <label class="e179 e105 e279 e3 e37">
             <input type="checkbox" id="art-vis-carteira" value="carteira" /> Carteira
           </label>
         </div>
       </div>
     </div>
 
-    <div style="display: flex; gap: 0.75rem; flex-wrap: wrap;">
+    <div class="e105 e9 e170">
       <button type="submit" class="btn btn-green">💾 Salvar Artefato</button>
-      <button type="button" class="btn btn-outline" onclick="toggleArtifactBuilder()">Cancelar</button>
+      <button type="button" class="btn btn-outline" data-on-click="toggleArtifactBuilder">Cancelar</button>
     </div>
   </form>
 </div>
 
 <!-- GRID DE ARTEFATOS RENDERIZADOS DINAMICAMENTE -->
 <div id="custom-artifacts-container" class="responsive-grid-artifacts"></div>
-<div id="no-artifacts-msg" style="display: none; text-align: center; padding: 2rem; color: var(--text-muted); background: var(--card-bg); border: 1px dashed var(--border); border-radius: 8px; margin-bottom: 1.5rem;">
+<div id="no-artifacts-msg" class="e109 e276 e159 e38 e245 e66 e336 e348">
   Nenhum artefato personalizado exibido para esta página. Clique em <strong>➕ Criar Novo Artefato</strong> acima para montar seu primeiro relatório.
 </div>
 

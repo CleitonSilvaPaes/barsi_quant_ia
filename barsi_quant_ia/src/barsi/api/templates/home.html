@@ -1,12 +1,12 @@
 <div class="grid-stats">
   <div class="stat-card">
     <h4>Patrimônio em Ativos</h4>
-    <div class="val" id="card-patrimonio" style="color: var(--accent);">R$ 0,00</div>
+    <div class="val e32" id="card-patrimonio">R$ 0,00</div>
     <div class="sub" id="card-cotas">Carregando carteira...</div>
   </div>
   <div class="stat-card">
     <h4>Aporte Programado</h4>
-    <div class="val" id="card-aporte" style="color: var(--green);">R$ 0,00</div>
+    <div class="val e35" id="card-aporte">R$ 0,00</div>
     <div class="sub" id="card-qtd-aporte">Ações sugeridas pelo simulador</div>
   </div>
   <div class="stat-card">
@@ -16,81 +16,81 @@
   </div>
   <div class="stat-card">
     <h4>Proventos Anuais Proj.</h4>
-    <div class="val" id="card-proventos" style="color: #a855f7;">R$ 0,00</div>
+    <div class="val e21" id="card-proventos">R$ 0,00</div>
     <div class="sub">Fluxo de dividendos passivo</div>
   </div>
   <div class="stat-card">
     <h4>Taxa de Concordância IA</h4>
-    <div class="val" id="card-concordancia" style="color: #38bdf8;">0%</div>
+    <div class="val e19" id="card-concordancia">0%</div>
     <div class="sub">Aderência aos sinais da IA</div>
   </div>
   <div class="stat-card">
     <h4>Status do Servidor</h4>
-    <div class="val" style="font-size: 1.25rem;">ONLINE</div>
+    <div class="val e191">ONLINE</div>
     <div class="sub">TV Box Edge SBC (ARM64)</div>
   </div>
 </div>
 
 <!-- Saude da caixa: mesmo card no web e no app (mesma interface) -->
 <div class="card" id="card-saude-caixa">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-    <h3 style="color: var(--accent); font-size: 1.05rem; margin: 0;">🩺 Saúde da caixa</h3>
-    <span id="saude-estado" style="font-size: 0.8rem; color: var(--text-muted);">Carregando...</span>
+  <div class="e105 e365 e279 e344">
+    <h3 class="e32 e188 e95">🩺 Saúde da caixa</h3>
+    <span id="saude-estado" class="e184 e38">Carregando...</span>
   </div>
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.75rem; font-size: 0.85rem;">
-    <div><div style="color: var(--text-muted);">Serviço</div><strong id="saude-servico">—</strong></div>
-    <div><div style="color: var(--text-muted);">Schema</div><strong id="saude-schema">—</strong></div>
-    <div><div style="color: var(--text-muted);">Memória livre</div><strong id="saude-memoria">—</strong></div>
-    <div><div style="color: var(--text-muted);">Disco livre</div><strong id="saude-disco">—</strong></div>
-    <div><div style="color: var(--text-muted);">Última varredura (9h)</div><strong id="saude-scan">—</strong></div>
-    <div><div style="color: var(--text-muted);">Dados de preço</div><strong id="saude-dados">—</strong></div>
+  <div class="e106 e376 e9 e181">
+    <div><div class="e38">Serviço</div><strong id="saude-servico">—</strong></div>
+    <div><div class="e38">Schema</div><strong id="saude-schema">—</strong></div>
+    <div><div class="e38">Memória livre</div><strong id="saude-memoria">—</strong></div>
+    <div><div class="e38">Disco livre</div><strong id="saude-disco">—</strong></div>
+    <div><div class="e38">Última varredura (9h)</div><strong id="saude-scan">—</strong></div>
+    <div><div class="e38">Dados de preço</div><strong id="saude-dados">—</strong></div>
   </div>
-  <div id="saude-alertas" style="font-size: 0.82rem; color: var(--amber, #f59e0b); margin-top: 0.6rem;"></div>
+  <div id="saude-alertas" class="e179 e34 e264"></div>
 </div>
 
 <div class="actions-bar">
-  <button class="btn btn-primary" onclick="executarSync()">🚀 Rodar Análise Completa B3 & IA</button>
+  <button class="btn btn-primary" data-on-click="executarSync">🚀 Rodar Análise Completa B3 & IA</button>
   <a href="/carteira" class="btn">💼 Ver Carteira & Custódia</a>
   <a href="/aportes" class="btn btn-green">📊 Simulador de Aportes</a>
   <a href="/insights" class="btn btn-amber">🧠 Validar Insights (RLHF)</a>
-  <a href="/api/reports/monthly-closing" class="btn btn-outline" style="border-color: var(--accent); color: var(--accent);" download>📄 Fechamento Mensal (PDF)</a>
-  <button class="btn btn-outline" onclick="carregarHome(); carregarSaudeCaixa()">🔄 Recarregar Dados</button>
+  <a href="/api/reports/monthly-closing" class="btn btn-outline e325 e32" download>📄 Fechamento Mensal (PDF)</a>
+  <button class="btn btn-outline" data-on-click="carregarHome,carregarSaudeCaixa">🔄 Recarregar Dados</button>
 </div>
 
-<div id="log-output" style="display:none; background:#090d16; border:1px solid var(--border); border-radius:6px; padding:0.75rem 1rem; font-family:monospace; font-size:0.8rem; color:#38bdf8; margin-bottom:1.5rem;"></div>
+<div id="log-output" class="e109 e218 e77 e335 e147 e292 e184 e19 e348"></div>
 
 <!-- Gráfico de Evolução Patrimonial -->
 <div class="card">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-    <h3 style="color: var(--accent); font-size: 1.05rem;">📈 Evolução do Patrimônio (Últimos 12 Meses)</h3>
-    <a href="/analytics" style="color: var(--accent); font-size: 0.8rem; text-decoration: none;">Ver análise completa →</a>
+  <div class="e105 e365 e279 e349">
+    <h3 class="e32 e188">📈 Evolução do Patrimônio (Últimos 12 Meses)</h3>
+    <a href="/analytics" class="e32 e184 e366">Ver análise completa →</a>
   </div>
-  <div class="chart-container" style="height: 280px;">
+  <div class="chart-container e90">
     <canvas id="chart-patrimonio"></canvas>
   </div>
 </div>
 
 <!-- Mini-Feed de Últimas Análises da IA -->
 <div class="card">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-    <h3 style="color: var(--accent); font-size: 1.05rem;">🧠 Radar de Oportunidades — Sugestões Recentes da IA</h3>
-    <a href="/insights" style="color: var(--accent); font-size: 0.8rem; text-decoration: none;">Abrir central de validação →</a>
+  <div class="e105 e365 e279 e349">
+    <h3 class="e32 e188">🧠 Radar de Oportunidades — Sugestões Recentes da IA</h3>
+    <a href="/insights" class="e32 e184 e366">Abrir central de validação →</a>
   </div>
-  <div style="overflow-x: auto;">
+  <div class="e274">
     <table>
       <thead>
         <tr>
           <th>Ativo / Setor</th>
-          <th style="text-align: right;">Cotação</th>
-          <th style="text-align: right;">Preço Teto</th>
-          <th style="text-align: right;">Margem Seguranca</th>
-          <th style="text-align: center;">Decisão Sugerida</th>
+          <th class="e277">Cotação</th>
+          <th class="e277">Preço Teto</th>
+          <th class="e277">Margem Seguranca</th>
+          <th class="e276">Decisão Sugerida</th>
           <th>Raciocínio Quant & NLP</th>
-          <th style="text-align: center;">Validação</th>
+          <th class="e276">Validação</th>
         </tr>
       </thead>
       <tbody id="tbl-home-insights">
-        <tr><td colspan="7" style="text-align:center; color: var(--text-muted);">Carregando insights...</td></tr>
+        <tr><td colspan="7" class="e276 e38">Carregando insights...</td></tr>
       </tbody>
     </table>
   </div>
@@ -99,45 +99,45 @@
 
 <!-- Quant: risco, correlacao e projecao Monte Carlo -->
 <div class="card">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-    <h3 style="color: var(--accent); font-size: 1.05rem;">📐 Quant — Risco, Correlação e Projeção</h3>
-    <span style="font-size: 0.75rem; color: var(--text-muted);">vol/Sharpe/drawdown/VaR do histórico de pregões</span>
+  <div class="e105 e365 e279 e349">
+    <h3 class="e32 e188">📐 Quant — Risco, Correlação e Projeção</h3>
+    <span class="e175 e38">vol/Sharpe/drawdown/VaR do histórico de pregões</span>
   </div>
-  <div style="overflow-x: auto;">
+  <div class="e274">
     <table>
       <thead>
         <tr>
           <th>Ativo</th>
-          <th style="text-align: right;">Volatilidade (a.a.)</th>
-          <th style="text-align: right;">Sharpe vs CDI</th>
-          <th style="text-align: right;">Drawdown máx.</th>
-          <th style="text-align: right;">VaR 95% (pregão)</th>
-          <th style="text-align: right;">Amostras</th>
+          <th class="e277">Volatilidade (a.a.)</th>
+          <th class="e277">Sharpe vs CDI</th>
+          <th class="e277">Drawdown máx.</th>
+          <th class="e277">VaR 95% (pregão)</th>
+          <th class="e277">Amostras</th>
         </tr>
       </thead>
       <tbody id="tbl-quant-risco">
-        <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Carregando risco...</td></tr>
+        <tr><td colspan="6" class="e276 e38">Carregando risco...</td></tr>
       </tbody>
     </table>
   </div>
-  <div id="quant-correlacao" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.75rem;"></div>
-  <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-top: 1rem;">
-    <label style="font-size: 0.8rem; color: var(--text-muted);">Aporte mensal (R$, exemplo editável)
-      <input id="quant-aporte" type="number" min="0" step="50" value="800" style="display:block; margin-top:0.25rem;">
+  <div id="quant-correlacao" class="e181 e38 e265"></div>
+  <div class="e105 e170 e7 e280 e267">
+    <label class="e184 e38">Aporte mensal (R$, exemplo editável)
+      <input id="quant-aporte" type="number" min="0" step="50" value="800" class="e104 e258">
     </label>
-    <label style="font-size: 0.8rem; color: var(--text-muted);">Anos
-      <input id="quant-anos" type="number" min="1" max="40" step="1" value="10" style="display:block; margin-top:0.25rem;">
+    <label class="e184 e38">Anos
+      <input id="quant-anos" type="number" min="1" max="40" step="1" value="10" class="e104 e258">
     </label>
-    <button class="btn btn-outline" onclick="carregarProjecaoQuant()">Recalcular projeção</button>
+    <button class="btn btn-outline" data-on-click="carregarProjecaoQuant">Recalcular projeção</button>
   </div>
-  <div id="quant-projecao" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Projetando (Monte Carlo, 2.000 simulações)...</div>
+  <div id="quant-projecao" class="e187 e265 e38">Projetando (Monte Carlo, 2.000 simulações)...</div>
 </div>
 
 <!-- Seção de Artefatos Dinâmicos Personalizados na Home -->
-<div id="home-artifacts-section" style="display: none; margin-top: 1.5rem;">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-    <h3 style="color: var(--accent); font-size: 1.05rem; margin: 0;">🎨 Relatórios & Artefatos Personalizados</h3>
-    <a href="/analytics" style="color: var(--accent); font-size: 0.8rem; text-decoration: none;">Gerenciar no Analytics →</a>
+<div id="home-artifacts-section" class="e109 e266">
+  <div class="e105 e365 e279 e349">
+    <h3 class="e32 e188 e95">🎨 Relatórios & Artefatos Personalizados</h3>
+    <a href="/analytics" class="e32 e184 e366">Gerenciar no Analytics →</a>
   </div>
   <div id="home-artifacts-container" class="responsive-grid-artifacts"></div>
 </div>
@@ -201,18 +201,18 @@
       (summary.top_insights || []).forEach(item => {
         const badge = item.status === "ACUMULAR" ? "badge-acumular" : "badge-aguardar";
         const margemColor = item.margem >= 0 ? "var(--green)" : "var(--red)";
-        const fbStatus = item.feedback ? `<span style="color:var(--green);">✓ ${esc(item.feedback)}</span>` : `<a href="/insights" class="btn btn-outline" style="padding:0.2rem 0.5rem; font-size:0.75rem;">Validar</a>`;
+        const fbStatus = item.feedback ? `<span class="e35">✓ ${esc(item.feedback)}</span>` : `<a href="/insights" class="btn btn-outline e126 e175">Validar</a>`;
         const safeTicker = esc(item.ticker);
 
         rowsHtml += `
           <tr>
-            <td><strong>${safeTicker}</strong> <span style="font-size:0.75rem; color:var(--text-muted);">(${esc(item.setor || 'B.E.S.T.')})</span></td>
-            <td style="text-align: right;" data-live-preco="${safeTicker}">R$ ${(item.preco || 0).toFixed(2)}</td>
-            <td style="text-align: right;">R$ ${(item.teto || 0).toFixed(2)}</td>
-            <td style="text-align: right; color: ${margemColor}; font-weight:700;" data-live-margem="${safeTicker}">${(item.margem || 0).toFixed(1)}%</td>
-            <td style="text-align: center;"><span class="${badge}">${esc(item.status)}</span></td>
-            <td style="font-size:0.8rem; color:#cbd5e1; max-width:380px;">${esc(item.insight_resumo || 'Margem de segurança atrativa para acúmulo previdenciário.')}</td>
-            <td style="text-align: center;">${fbStatus}</td>
+            <td><strong>${safeTicker}</strong> <span class="e175 e38">(${esc(item.setor || 'B.E.S.T.')})</span></td>
+            <td class="e277" data-live-preco="${safeTicker}">R$ ${(item.preco || 0).toFixed(2)}</td>
+            <td class="e277">R$ ${(item.teto || 0).toFixed(2)}</td>
+            <td data-estilo="text-align: right; color: ${margemColor}; font-weight:700;" data-live-margem="${safeTicker}">${(item.margem || 0).toFixed(1)}%</td>
+            <td class="e276"><span class="${badge}">${esc(item.status)}</span></td>
+            <td class="e184 e22 e203">${esc(item.insight_resumo || 'Margem de segurança atrativa para acúmulo previdenciário.')}</td>
+            <td class="e276">${fbStatus}</td>
           </tr>
         `;
       });
@@ -310,14 +310,14 @@
         card.className = "card";
         card.style.margin = "0";
         card.innerHTML = `
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+          <div class="e105 e365 e279 e344">
             <div>
-              <h4 style="color: var(--accent); font-size: 0.95rem; margin: 0;">${esc(art.name)}</h4>
-              <span style="font-size: 0.72rem; color: var(--text-muted);">${esc(art.description || art.data_source)}</span>
+              <h4 class="e32 e186 e95">${esc(art.name)}</h4>
+              <span class="e173 e38">${esc(art.description || art.data_source)}</span>
             </div>
-            <a href="/api/artifacts/${art.id}/export" class="btn btn-outline" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">📥 Excel</a>
+            <a href="/api/artifacts/${art.id}/export" class="btn btn-outline e126 e175">📥 Excel</a>
           </div>
-          <div class="chart-container" style="height: 240px;">
+          <div class="chart-container e88">
             <canvas id="home-art-canvas-${art.id}"></canvas>
           </div>
         `;
@@ -355,7 +355,7 @@
         `cenário ruim (p10) <strong>${formatBRL(d.p10)}</strong> · ` +
         `mediano (p50) <strong>${formatBRL(d.p50)}</strong> · ` +
         `bom (p90) <strong>${formatBRL(d.p90)}</strong>. ` +
-        `<span style="font-size:0.8rem;">Simulação, não promessa de retorno.</span>`;
+        `<span class="e184">Simulação, não promessa de retorno.</span>`;
     } catch (e) {
       el.innerText = 'Projeção indisponível no momento.';
     }
@@ -375,15 +375,15 @@
         tbody.innerHTML = linhas.length ? linhas.map(([ticker, m]) => `
           <tr>
             <td><strong>${esc(ticker)}</strong>${m.amostras < 30 ? ' <span title="Amostra curta: métrica instável">⚠️</span>' : ''}</td>
-            <td style="text-align: right;">${pctQuant(m.volatilidade_anualizada)}</td>
-            <td style="text-align: right;">${Number(m.sharpe).toFixed(2)}</td>
-            <td style="text-align: right; color: var(--red);">${pctQuant(m.drawdown_maximo)}</td>
-            <td style="text-align: right;">${pctQuant(m.var95_periodo)}</td>
-            <td style="text-align: right;">${m.amostras}</td>
+            <td class="e277">${pctQuant(m.volatilidade_anualizada)}</td>
+            <td class="e277">${Number(m.sharpe).toFixed(2)}</td>
+            <td class="e277 e36">${pctQuant(m.drawdown_maximo)}</td>
+            <td class="e277">${pctQuant(m.var95_periodo)}</td>
+            <td class="e277">${m.amostras}</td>
           </tr>`).join('')
-          : '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Histórico de preços ainda insuficiente.</td></tr>';
+          : '<tr><td colspan="6" class="e276 e38">Histórico de preços ainda insuficiente.</td></tr>';
       } else {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Risco indisponível no momento.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="e276 e38">Risco indisponível no momento.</td></tr>';
       }
       if (resCorr.ok) {
         const pares = (await resCorr.json()).pares || [];
@@ -393,7 +393,7 @@
           : 'Correlação: histórico comum ainda insuficiente entre os ativos.';
       }
     } catch (e) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Risco indisponível no momento.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="e276 e38">Risco indisponível no momento.</td></tr>';
     }
     carregarProjecaoQuant();
   }

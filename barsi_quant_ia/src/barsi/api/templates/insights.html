@@ -1,108 +1,108 @@
 <div class="grid-stats">
   <div class="stat-card">
     <h4>Taxa de Concordância (RLHF)</h4>
-    <div class="val" id="stat-concordancia" style="color: var(--accent);">0%</div>
+    <div class="val e32" id="stat-concordancia">0%</div>
     <div class="sub" id="stat-concordancia-sub">Calculando validações...</div>
   </div>
   <div class="stat-card">
     <h4>Total de Insights Gerados</h4>
-    <div class="val" id="stat-total-insights" style="color: #fff;">0</div>
+    <div class="val e30" id="stat-total-insights">0</div>
     <div class="sub">Histórico em memória SQLite</div>
   </div>
   <div class="stat-card">
     <h4>Sinais de Compra (ACUMULAR)</h4>
-    <div class="val" id="stat-acumular" style="color: var(--green);">0</div>
+    <div class="val e35" id="stat-acumular">0</div>
     <div class="sub">Ativos com margem positiva</div>
   </div>
   <div class="stat-card">
     <h4>Sinais de Espera (AGUARDAR)</h4>
-    <div class="val" id="stat-aguardar" style="color: var(--amber);">0</div>
+    <div class="val e33" id="stat-aguardar">0</div>
     <div class="sub">Ativos acima do teto</div>
   </div>
 </div>
 
 <!-- Alertas de Mudança de Tese (Early Warning NLP) -->
-<div id="thesis-alerts-section" style="margin-bottom: 1.5rem; display: none;">
-  <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.35); border-radius: 8px; padding: 1.25rem;">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; gap: 0.5rem;">
-      <div style="display: flex; align-items: center; gap: 0.6rem;">
-        <span style="font-size: 1.4rem;">🚨</span>
+<div id="thesis-alerts-section" class="e348 e109">
+  <div class="e233 e71 e336 e151">
+    <div class="e105 e365 e279 e344 e170 e7">
+      <div class="e105 e279 e8">
+        <span class="e196">🚨</span>
         <div>
-          <h3 style="margin: 0; font-size: 1.05rem; color: #ef4444;">Alertas de Mudança de Tese (Early Warning)</h3>
-          <span style="font-size: 0.8rem; color: var(--text-muted);">Riscos de tese identificados via NLP em notícias dos ativos monitorados</span>
+          <h3 class="e95 e188 e24">Alertas de Mudança de Tese (Early Warning)</h3>
+          <span class="e184 e38">Riscos de tese identificados via NLP em notícias dos ativos monitorados</span>
         </div>
       </div>
-      <button class="btn btn-outline" style="border-color: #ef4444; color: #ef4444; font-size: 0.8rem;" id="btn-scan-alerts" onclick="escanearAlertasTese()">
+      <button class="btn btn-outline e322 e24 e184" id="btn-scan-alerts" data-on-click="escanearAlertasTese">
         🔍 Escanear Notícias Agora
       </button>
     </div>
-    <div id="thesis-alerts-list" style="display: flex; flex-direction: column; gap: 0.75rem;">
+    <div id="thesis-alerts-list" class="e105 e352 e9">
       <!-- Itens de alerta carregados via API -->
     </div>
   </div>
 </div>
 
 <div class="actions-bar">
-  <div style="font-size: 0.9rem; color: var(--text-muted); display:flex; align-items:center; gap:0.5rem; flex-wrap: wrap;">
+  <div class="e187 e38 e105 e279 e7 e170">
     <span>Filtrar por decisão:</span>
-    <button class="btn btn-outline btn-filter active-filter" data-decisao="TODOS" onclick="filtrarCards('TODOS', this)">Todos</button>
-    <button class="btn btn-outline btn-filter" data-decisao="ACUMULAR" onclick="filtrarCards('ACUMULAR', this)">🟢 ACUMULAR</button>
-    <button class="btn btn-outline btn-filter" data-decisao="AGUARDAR" onclick="filtrarCards('AGUARDAR', this)">🟡 AGUARDAR</button>
+    <button class="btn btn-outline btn-filter active-filter" data-decisao="TODOS" data-on-click="filtrarCards" data-on-click-args='["TODOS","@this"]'>Todos</button>
+    <button class="btn btn-outline btn-filter" data-decisao="ACUMULAR" data-on-click="filtrarCards" data-on-click-args='["ACUMULAR","@this"]'>🟢 ACUMULAR</button>
+    <button class="btn btn-outline btn-filter" data-decisao="AGUARDAR" data-on-click="filtrarCards" data-on-click-args='["AGUARDAR","@this"]'>🟡 AGUARDAR</button>
   </div>
-  <div style="margin-left: auto;">
-    <button class="btn btn-primary" onclick="executarSync()">🚀 Rodar Nova Análise B3 & IA</button>
+  <div class="e312">
+    <button class="btn btn-primary" data-on-click="executarSync">🚀 Rodar Nova Análise B3 & IA</button>
   </div>
 </div>
 
 <!-- Grid de Cards de Insights -->
-<div id="cards-container" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 1.25rem;">
-  <div style="color: var(--text-muted);">Carregando análises e diretrizes da IA...</div>
+<div id="cards-container" class="e106 e374 e11">
+  <div class="e38">Carregando análises e diretrizes da IA...</div>
 </div>
 
 <!-- Controles de Paginação (P3) -->
-<div id="pagination-controls" style="display: flex; justify-content: center; align-items: center; gap: 1rem; margin-top: 1.5rem;"></div>
+<div id="pagination-controls" class="e105 e363 e279 e13 e266"></div>
 
 <!-- Modal Detalhes de Sustentabilidade de Proventos ML-2 -->
 <div id="modal-payout-insights"
-  style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.75); z-index:250; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
+  class="e109 e167 e39 e227 e164 e279 e363 e361">
   <div
-    style="background:#1e293b; border:1px solid var(--border); border-radius:12px; width:92%; max-width:460px; padding:1.5rem; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:0.75rem;">
+    class="e220 e77 e331 e63 e205 e152 e255">
+    <div class="e105 e365 e279 e349 e329 e357">
       <div>
-        <h3 id="modal-payout-ticker" style="color:var(--accent); font-size:1.25rem; margin:0;">TICKER</h3>
-        <span id="modal-payout-empresa" style="font-size:0.8rem; color:var(--text-muted);">Empresa</span>
+        <h3 id="modal-payout-ticker" class="e32 e191 e95">TICKER</h3>
+        <span id="modal-payout-empresa" class="e184 e38">Empresa</span>
       </div>
-      <button onclick="fecharModalPayout()" class="btn btn-outline" style="padding:0.2rem 0.55rem;">✕</button>
+      <button data-on-click="fecharModalPayout" class="btn btn-outline e125">✕</button>
     </div>
 
-    <div id="modal-payout-loading" style="text-align:center; padding:1.5rem; color:var(--text-muted); font-size:0.85rem;">
+    <div id="modal-payout-loading" class="e276 e152 e38 e181">
       ⏳ Carregando decomposição matemática do modelo ML-2...
     </div>
 
-    <div id="modal-payout-body" style="display:none;">
-      <div style="display:flex; justify-content:space-between; align-items:center; background:rgba(0,0,0,0.25); border-radius:8px; padding:0.75rem 1rem; margin-bottom:1rem;">
+    <div id="modal-payout-body" class="e109">
+      <div class="e105 e365 e279 e225 e336 e147 e349">
         <div>
-          <div style="font-size:0.7rem; color:var(--text-muted); text-transform:uppercase;">Score DSS — sustentação 12m (sem sinal de corte ≠ certeza)</div>
-          <div style="display:flex; align-items:baseline; gap:0.4rem;">
-            <span id="modal-payout-score" style="font-size:1.6rem; font-weight:700; color:var(--green);">0.0%</span>
-            <span id="modal-payout-badge" style="font-size:1rem;">🟢</span>
+          <div class="e178 e38 e360">Score DSS — sustentação 12m (sem sinal de corte ≠ certeza)</div>
+          <div class="e105 e278 e5">
+            <span id="modal-payout-score" class="e198 e295 e35">0.0%</span>
+            <span id="modal-payout-badge" class="e200">🟢</span>
           </div>
         </div>
-        <div style="text-align:right;">
-          <span id="modal-payout-label" style="font-size:0.78rem; font-weight:600; padding:0.25rem 0.6rem; border-radius:4px;">SUSTENTÁVEL</span>
-          <div id="modal-payout-status-modelo" style="font-size:0.7rem; color:var(--text-muted); margin-top:0.3rem;">Modelo Treinado</div>
+        <div class="e277">
+          <span id="modal-payout-label" class="e177 e294 e122 e334">SUSTENTÁVEL</span>
+          <div id="modal-payout-status-modelo" class="e178 e38 e261">Modelo Treinado</div>
         </div>
       </div>
 
-      <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.75rem;">Leitura calibrada (walk-forward): score alto é sem sinal de corte, não certeza — 80–90% sustentou 79,4% das vezes, 90–95% sustentou 84,0%, 95%+ sustentou 96,9% (114 cortes em 3.686); abaixo de 40% (veto) só 48,0% sustentou.</div>
-      <div style="font-size:0.75rem; color:var(--text-muted); margin-bottom:0.75rem; background:rgba(15,23,42,0.6); padding:0.5rem 0.75rem; border-radius:6px;">
-        Logit: <code id="modal-payout-logit" style="color:var(--accent);">0.00</code> | Intercept Base: <code id="modal-payout-intercept" style="color:#94a3b8;">0.00</code>
+      <div class="e175 e38 e344">Leitura calibrada (walk-forward): score alto é sem sinal de corte, não certeza — 80–90% sustentou 79,4% das vezes, 90–95% sustentou 84,0%, 95%+ sustentou 96,9% (114 cortes em 3.686); abaixo de 40% (veto) só 48,0% sustentou.</div>
+      <div class="e175 e38 e344 e230 e137 e335">
+        Logit: <code id="modal-payout-logit" class="e32">0.00</code> | Intercept Base: <code id="modal-payout-intercept" class="e20">0.00</code>
       </div>
 
-      <div style="font-size:0.75rem; text-transform:uppercase; color:var(--text-muted); font-weight:700; margin-bottom:0.5rem;">
+      <div class="e175 e360 e38 e295 e342">
         Decomposição dos Fatores (Regressão Logística):
       </div>
-      <div id="modal-payout-bars" style="display:flex; flex-direction:column; gap:0.55rem; max-height:260px; overflow-y:auto;">
+      <div id="modal-payout-bars" class="e105 e352 e6 e271 e275">
         <!-- Barras de contribuição -->
       </div>
     </div>

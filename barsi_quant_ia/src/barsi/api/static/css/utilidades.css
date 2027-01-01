@@ -1,0 +1,392 @@
+/* Classes atomicas geradas a partir dos style= que as telas tinham.
+   Cada regra e uma declaracao; o nome eN e estavel para o conjunto
+   atual. Nao editar a mao: ao adicionar estilo novo numa tela, usar
+   classe semantica nos CSS existentes ou regenerar este arquivo com
+   o mesmo criterio (shorthand antes de longhand). Carregado por
+   ultimo no base.html para preservar a cascata do inline. */
+.e0{gap:0.25rem}
+.e1{gap:0.2rem}
+.e2{gap:0.35rem}
+.e3{gap:0.3rem}
+.e4{gap:0.45rem}
+.e5{gap:0.4rem}
+.e6{gap:0.55rem}
+.e7{gap:0.5rem}
+.e8{gap:0.6rem}
+.e9{gap:0.75rem}
+.e10{gap:0.9rem}
+.e11{gap:1.25rem}
+.e12{gap:1.5rem}
+.e13{gap:1rem}
+.e14{top:0}
+.e15{flex:1}
+.e16{left:0}
+.e17{color:#10b981}
+.e18{color:#2AABEE}
+.e19{color:#38bdf8}
+.e20{color:#94a3b8}
+.e21{color:#a855f7}
+.e22{color:#cbd5e1}
+.e23{color:#ea580c}
+.e24{color:#ef4444}
+.e25{color:#f59e0b}
+.e26{color:#f87171}
+.e27{color:#f8fafc}
+.e28{color:#fbbf24}
+.e29{color:#fca5a5}
+.e30{color:#fff}
+.e31{color:' + cor + '}
+.e32{color:var(--accent)}
+.e33{color:var(--amber)}
+.e34{color:var(--amber, #f59e0b)}
+.e35{color:var(--green)}
+.e36{color:var(--red)}
+.e37{color:var(--text)}
+.e38{color:var(--text-muted)}
+.e39{inset:0}
+.e40{right:0}
+.e41{width:' + Math.min(100, Number(lvl.pct_bar || 0)) + '%}
+.e42{width:100%}
+.e43{width:100px}
+.e44{width:110px}
+.e45{width:120px}
+.e46{width:130px}
+.e47{width:140px}
+.e48{width:150px}
+.e49{width:155px}
+.e50{width:160px}
+.e51{width:175px}
+.e52{width:220px}
+.e53{width:240px}
+.e54{width:400px}
+.e55{width:50px}
+.e56{width:60px}
+.e57{width:64px}
+.e58{width:72px}
+.e59{width:75px}
+.e60{width:80px}
+.e61{width:90%}
+.e62{width:90px}
+.e63{width:92%}
+.e64{width:96px}
+.e65{width:auto}
+.e66{border:1px dashed var(--border)}
+.e67{border:1px solid #334155}
+.e68{border:1px solid #ef4444}
+.e69{border:1px solid #f59e0b}
+.e70{border:1px solid rgba(239, 68, 68, 0.25)}
+.e71{border:1px solid rgba(239, 68, 68, 0.35)}
+.e72{border:1px solid rgba(239,68,68,0.3)}
+.e73{border:1px solid rgba(245, 158, 11, 0.3)}
+.e74{border:1px solid rgba(245, 158, 11, 0.4)}
+.e75{border:1px solid var(--accent)}
+.e76{border:1px solid var(--amber)}
+.e77{border:1px solid var(--border)}
+.e78{border:1px solid var(--green)}
+.e79{border:2px dashed var(--border-accent)}
+.e80{border:none}
+.e81{cursor:help}
+.e82{cursor:not-allowed}
+.e83{cursor:pointer}
+.e84{height:100%}
+.e85{height:100vh}
+.e86{height:150px}
+.e87{height:1px}
+.e88{height:240px}
+.e89{height:250px}
+.e90{height:280px}
+.e91{height:340px}
+.e92{height:4px}
+.e93{height:5px}
+.e94{height:6px}
+.e95{margin:0}
+.e96{margin:0 0 0.4rem 0}
+.e97{margin:0 0 0.5rem 0}
+.e98{margin:0 0 0.7rem 0}
+.e99{margin:0.35rem 0 0.75rem 0}
+.e100{margin:0.4rem 0}
+.e101{margin:0.5rem 1rem 0}
+.e102{margin:0.75rem 1rem 0}
+.e103{resize:vertical}
+.e104{display:block}
+.e105{display:flex}
+.e106{display:grid}
+.e107{display:inline}
+.e108{display:inline-flex}
+.e109{display:none}
+.e110{opacity:0.5}
+.e111{padding:0}
+.e112{padding:0 0.35rem 0.25rem 0.35rem}
+.e113{padding:0 0.65rem}
+.e114{padding:0.15rem 0.45rem}
+.e115{padding:0.15rem 0.4rem}
+.e116{padding:0.15rem 0.55rem}
+.e117{padding:0.15rem 0.5rem}
+.e118{padding:0.18rem 0.55rem}
+.e119{padding:0.25rem 0.55rem}
+.e120{padding:0.25rem 0.5rem}
+.e121{padding:0.25rem 0.65rem}
+.e122{padding:0.25rem 0.6rem}
+.e123{padding:0.2rem 0.45rem}
+.e124{padding:0.2rem 0.4rem}
+.e125{padding:0.2rem 0.55rem}
+.e126{padding:0.2rem 0.5rem}
+.e127{padding:0.35rem 0}
+.e128{padding:0.35rem 0.5rem}
+.e129{padding:0.35rem 0.65rem}
+.e130{padding:0.35rem 0.75rem}
+.e131{padding:0.3rem 0.5rem}
+.e132{padding:0.3rem 0.65rem}
+.e133{padding:0.3rem 0.6rem}
+.e134{padding:0.45rem 0.65rem}
+.e135{padding:0.4rem 0.8rem}
+.e136{padding:0.5rem}
+.e137{padding:0.5rem 0.75rem}
+.e138{padding:0.5rem 0.8rem}
+.e139{padding:0.65rem 0.85rem}
+.e140{padding:0.65rem 1.25rem}
+.e141{padding:0.6rem}
+.e142{padding:0.6rem 0.8rem}
+.e143{padding:0.6rem 0.9rem}
+.e144{padding:0.6rem 1.1rem}
+.e145{padding:0.75rem}
+.e146{padding:0.75rem 1.25rem}
+.e147{padding:0.75rem 1rem}
+.e148{padding:0.85rem}
+.e149{padding:0.85rem 1.25rem}
+.e150{padding:0.8rem}
+.e151{padding:1.25rem}
+.e152{padding:1.5rem}
+.e153{padding:1.75rem}
+.e154{padding:1rem}
+.e155{padding:1rem 1.25rem}
+.e156{padding:2.5rem 1.5rem}
+.e157{padding:2px 6px}
+.e158{padding:2px 8px}
+.e159{padding:2rem}
+.e160{padding:3rem}
+.e161{padding:4px 8px}
+.e162{padding:6px}
+.e163{z-index:200}
+.e164{z-index:250}
+.e165{z-index:9999}
+.e166{overflow:hidden}
+.e167{position:fixed}
+.e168{position:relative}
+.e169{position:sticky}
+.e170{flex-wrap:wrap}
+.e171{font-size:0.65rem}
+.e172{font-size:0.68rem}
+.e173{font-size:0.72rem}
+.e174{font-size:0.74rem}
+.e175{font-size:0.75rem}
+.e176{font-size:0.76rem}
+.e177{font-size:0.78rem}
+.e178{font-size:0.7rem}
+.e179{font-size:0.82rem}
+.e180{font-size:0.84rem}
+.e181{font-size:0.85rem}
+.e182{font-size:0.875rem}
+.e183{font-size:0.88rem}
+.e184{font-size:0.8rem}
+.e185{font-size:0.92rem}
+.e186{font-size:0.95rem}
+.e187{font-size:0.9rem}
+.e188{font-size:1.05rem}
+.e189{font-size:1.15rem}
+.e190{font-size:1.1rem}
+.e191{font-size:1.25rem}
+.e192{font-size:1.2rem}
+.e193{font-size:1.35rem}
+.e194{font-size:1.3rem}
+.e195{font-size:1.45rem}
+.e196{font-size:1.4rem}
+.e197{font-size:1.5rem}
+.e198{font-size:1.6rem}
+.e199{font-size:1.8rem}
+.e200{font-size:1rem}
+.e201{font-size:2.5rem}
+.e202{max-width:320px}
+.e203{max-width:380px}
+.e204{max-width:400px}
+.e205{max-width:460px}
+.e206{max-width:480px}
+.e207{max-width:520px}
+.e208{max-width:650px}
+.e209{min-width:180px}
+.e210{min-width:200px}
+.e211{min-width:250px}
+.e212{min-width:75px}
+.e213{min-width:80px}
+.e214{min-width:85px}
+.e215{min-width:90px}
+.e216{transform:scale(1.2)}
+.e217{background:#070a12}
+.e218{background:#090d16}
+.e219{background:#0f172a}
+.e220{background:#1e293b}
+.e221{background:#475569}
+.e222{background:#fff}
+.e223{background:rgba(0,0,0,0.15)}
+.e224{background:rgba(0,0,0,0.22)}
+.e225{background:rgba(0,0,0,0.25)}
+.e226{background:rgba(0,0,0,0.7)}
+.e227{background:rgba(0,0,0,0.75)}
+.e228{background:rgba(15, 23, 42, 0.4)}
+.e229{background:rgba(15, 23, 42, 0.45)}
+.e230{background:rgba(15,23,42,0.6)}
+.e231{background:rgba(16, 185, 129, 0.15)}
+.e232{background:rgba(16,185,129,0.15)}
+.e233{background:rgba(239, 68, 68, 0.08)}
+.e234{background:rgba(239, 68, 68, 0.15)}
+.e235{background:rgba(239,68,68,0.12)}
+.e236{background:rgba(245, 158, 11, 0.1)}
+.e237{background:rgba(245, 158, 11, 0.12)}
+.e238{background:rgba(245, 158, 11, 0.15)}
+.e239{background:rgba(255,255,255,0.05)}
+.e240{background:rgba(255,255,255,0.06)}
+.e241{background:rgba(255,255,255,0.1)}
+.e242{background:rgba(37, 99, 235, 0.05)}
+.e243{background:rgba(56, 189, 248, 0.15)}
+.e244{background:transparent}
+.e245{background:var(--card-bg)}
+.e246{background:var(--card-hover)}
+.e247{background:var(--green-bg)}
+.e248{border-top:1px dashed var(--border)}
+.e249{border-top:1px solid var(--border)}
+.e250{border-top:3px solid #38bdf8}
+.e251{border-top:3px solid #f59e0b}
+.e252{border-top:3px solid var(--accent)}
+.e253{border-top:3px solid var(--green)}
+.e254{box-shadow:-10px 0 25px rgba(0,0,0,0.5)}
+.e255{box-shadow:0 20px 25px -5px rgba(0,0,0,0.5)}
+.e256{font-style:italic}
+.e257{margin-top:0}
+.e258{margin-top:0.25rem}
+.e259{margin-top:0.2rem}
+.e260{margin-top:0.35rem}
+.e261{margin-top:0.3rem}
+.e262{margin-top:0.4rem}
+.e263{margin-top:0.5rem}
+.e264{margin-top:0.6rem}
+.e265{margin-top:0.75rem}
+.e266{margin-top:1.5rem}
+.e267{margin-top:1rem}
+.e268{margin-top:2.5rem}
+.e269{margin-top:2px}
+.e270{margin-top:2rem}
+.e271{max-height:260px}
+.e272{max-height:85vh}
+.e273{min-height:80px}
+.e274{overflow-x:auto}
+.e275{overflow-y:auto}
+.e276{text-align:center}
+.e277{text-align:right}
+.e278{align-items:baseline}
+.e279{align-items:center}
+.e280{align-items:end}
+.e281{align-items:flex-end}
+.e282{align-items:flex-start}
+.e283{align-items:start}
+.e284{border-left:1px solid var(--border)}
+.e285{border-left:3px solid #38bdf8}
+.e286{border-left:3px solid var(--accent)}
+.e287{border-left:3px solid var(--amber)}
+.e288{border-left:3px solid var(--green)}
+.e289{border-left:4px solid #38bdf8}
+.e290{border-left:4px solid #f59e0b}
+.e291{border-left:4px solid var(--accent)}
+.e292{font-family:monospace}
+.e293{font-weight:500}
+.e294{font-weight:600}
+.e295{font-weight:700}
+.e296{font-weight:bold}
+.e297{font-weight:normal}
+.e298{grid-column:1 / -1}
+.e299{grid-column:1/-1}
+.e300{line-height:1}
+.e301{line-height:1.3}
+.e302{line-height:1.35}
+.e303{line-height:1.4}
+.e304{line-height:1.45}
+.e305{line-height:1.5}
+.e306{line-height:1.6}
+.e307{margin-left:0.2rem}
+.e308{margin-left:0.3rem}
+.e309{margin-left:0.5rem}
+.e310{margin-left:4px}
+.e311{margin-left:5px}
+.e312{margin-left:auto}
+.e313{padding-top:0.35rem}
+.e314{padding-top:0.4rem}
+.e315{padding-top:0.5rem}
+.e316{padding-top:0.6rem}
+.e317{padding-top:0.75rem}
+.e318{white-space:nowrap}
+.e319{accent-color:var(--accent)}
+.e320{border-color:#10b981}
+.e321{border-color:#2AABEE}
+.e322{border-color:#ef4444}
+.e323{border-color:rgba(16, 185, 129, 0.4)}
+.e324{border-color:rgba(239, 68, 68, 0.3)}
+.e325{border-color:var(--accent)}
+.e326{border-color:var(--border)}
+.e327{margin-right:2px}
+.e328{border-bottom:1px solid rgba(245, 158, 11, 0.25)}
+.e329{border-bottom:1px solid var(--border)}
+.e330{border-radius:10px}
+.e331{border-radius:12px}
+.e332{border-radius:2px}
+.e333{border-radius:3px}
+.e334{border-radius:4px}
+.e335{border-radius:6px}
+.e336{border-radius:8px}
+.e337{border-radius:9999px}
+.e338{margin-bottom:0.25rem}
+.e339{margin-bottom:0.35rem}
+.e340{margin-bottom:0.3rem}
+.e341{margin-bottom:0.4rem}
+.e342{margin-bottom:0.5rem}
+.e343{margin-bottom:0.6rem}
+.e344{margin-bottom:0.75rem}
+.e345{margin-bottom:0.85rem}
+.e346{margin-bottom:0.8rem}
+.e347{margin-bottom:1.25rem}
+.e348{margin-bottom:1.5rem}
+.e349{margin-bottom:1rem}
+.e350{margin-bottom:2rem}
+.e351{padding-right:0.45rem}
+.e352{flex-direction:column}
+.e353{letter-spacing:1px}
+.e354{letter-spacing:3px}
+.e355{padding-bottom:0.4rem}
+.e356{padding-bottom:0.5rem}
+.e357{padding-bottom:0.75rem}
+.e358{padding-bottom:1rem}
+.e359{text-transform:none}
+.e360{text-transform:uppercase}
+.e361{backdrop-filter:blur(4px)}
+.e362{border-collapse:collapse}
+.e363{justify-content:center}
+.e364{justify-content:flex-end}
+.e365{justify-content:space-between}
+.e366{text-decoration:none}
+.e367{text-decoration:underline}
+.e368{grid-template-columns:1fr 1fr}
+.e369{grid-template-columns:1fr 1fr 1fr}
+.e370{grid-template-columns:44px 1fr 78px}
+.e371{grid-template-columns:auto 1fr}
+.e372{grid-template-columns:repeat(auto-fill, minmax(280px, 1fr))}
+.e373{grid-template-columns:repeat(auto-fill, minmax(340px, 1fr))}
+.e374{grid-template-columns:repeat(auto-fill, minmax(360px, 1fr))}
+.e375{grid-template-columns:repeat(auto-fit, minmax(140px, 1fr))}
+.e376{grid-template-columns:repeat(auto-fit, minmax(150px, 1fr))}
+.e377{grid-template-columns:repeat(auto-fit, minmax(160px, 1fr))}
+.e378{grid-template-columns:repeat(auto-fit, minmax(200px, 1fr))}
+.e379{grid-template-columns:repeat(auto-fit, minmax(220px, 1fr))}
+.e380{grid-template-columns:repeat(auto-fit, minmax(240px, 1fr))}
+.e381{grid-template-columns:repeat(auto-fit, minmax(260px, 1fr))}
+.e382{grid-template-columns:repeat(auto-fit, minmax(280px, 1fr))}
+.e383{grid-template-columns:repeat(auto-fit, minmax(320px, 1fr))}
+.e384{font-size:0.83rem}
+.e385{margin:0.15rem}

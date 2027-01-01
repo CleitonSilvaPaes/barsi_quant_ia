@@ -1,49 +1,49 @@
 <div class="grid-stats">
   <div class="stat-card">
     <h4>Entradas Mensais</h4>
-    <div class="val" id="stat-entradas" style="color: var(--green);">R$ 0,00</div>
+    <div class="val e35" id="stat-entradas">R$ 0,00</div>
     <div class="sub">Salário e receitas fixas</div>
   </div>
   <div class="stat-card">
     <h4>Saídas & Despesas</h4>
-    <div class="val" id="stat-saidas" style="color: var(--red);">R$ 0,00</div>
+    <div class="val e36" id="stat-saidas">R$ 0,00</div>
     <div class="sub">Moradia, faturas e fixas</div>
   </div>
   <div class="stat-card">
     <h4>Aporte Previdenciário Barsi</h4>
-    <div class="val" id="stat-aporte" style="color: var(--accent);">R$ 0,00</div>
+    <div class="val e32" id="stat-aporte">R$ 0,00</div>
     <div class="sub">Capacidade de aporte mensal</div>
   </div>
   <div class="stat-card">
     <h4>Saldo Livre / Reserva</h4>
-    <div class="val" id="stat-saldo" style="color: #cbd5e1;">R$ 0,00</div>
+    <div class="val e22" id="stat-saldo">R$ 0,00</div>
     <div class="sub">Disponível em conta corrente</div>
   </div>
 </div>
 
-<div class="card" style="padding:0; overflow:hidden;">
-  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center;">
-    <h3 style="font-size: 1rem; color: #fff;">📊 Comparativo Previsto vs Realizado (Mês Atual)</h3>
-    <div style="display:flex; gap:0.5rem; align-items:center;">
-      <button class="btn btn-outline" style="font-size:0.8rem;" onclick="carregarOrcamento()">🔄 Recarregar</button>
-      <a href="/extratos" class="btn btn-outline" style="font-size:0.8rem;">📑 Conciliar Extratos (OFX)</a>
+<div class="card e111 e166">
+  <div class="e155 e329 e105 e365 e279">
+    <h3 class="e200 e30">📊 Comparativo Previsto vs Realizado (Mês Atual)</h3>
+    <div class="e105 e7 e279">
+      <button class="btn btn-outline e184" data-on-click="carregarOrcamento">🔄 Recarregar</button>
+      <a href="/extratos" class="btn btn-outline e184">📑 Conciliar Extratos (OFX)</a>
     </div>
   </div>
-  <div style="overflow-x: auto;">
+  <div class="e274">
     <table>
       <thead>
         <tr>
           <th>Categoria de Orçamento</th>
-          <th style="text-align: right;">Previsto (Orçamento)</th>
-          <th style="text-align: right;">Realizado (OFX)</th>
-          <th style="text-align: right;">Diferença (Delta)</th>
-          <th style="text-align: center;">Status</th>
+          <th class="e277">Previsto (Orçamento)</th>
+          <th class="e277">Realizado (OFX)</th>
+          <th class="e277">Diferença (Delta)</th>
+          <th class="e276">Status</th>
         </tr>
       </thead>
       <tbody id="budget-body">
         <tr>
-          <td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">
-            Nenhum dado orçamentário registrado ainda. Importe seus extratos em <a href="/extratos" style="color: var(--accent); text-decoration: underline;">Extratos Bancários</a> para gerar a conciliação.
+          <td colspan="5" class="e276 e38 e159">
+            Nenhum dado orçamentário registrado ainda. Importe seus extratos em <a href="/extratos" class="e32 e367">Extratos Bancários</a> para gerar a conciliação.
           </td>
         </tr>
       </tbody>
@@ -65,7 +65,7 @@
       if (!tbody) return;
 
       if (!data || !data.items || data.items.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; color: var(--text-muted); padding: 2rem;">Nenhum dado orçamentário registrado ainda. Importe seus extratos em <a href="/extratos" style="color: var(--accent); text-decoration: underline;">Extratos Bancários</a> para gerar a conciliação.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" class="e276 e38 e159">Nenhum dado orçamentário registrado ainda. Importe seus extratos em <a href="/extratos" class="e32 e367">Extratos Bancários</a> para gerar a conciliação.</td></tr>`;
         return;
       }
 
@@ -83,10 +83,10 @@
         rowsHtml += `
           <tr>
             <td><strong>${esc(it.categoria)}</strong></td>
-            <td style="text-align: right;">${formatBRL(it.previsto)}</td>
-            <td style="text-align: right; font-weight:600;">${formatBRL(it.realizado)}</td>
-            <td style="text-align: right; color:${deltaColor}; font-weight:600;">${it.delta >= 0 ? '+' : ''}${formatBRL(it.delta)}</td>
-            <td style="text-align: center;"><span class="${badgeClass}">${esc(it.status)}</span></td>
+            <td class="e277">${formatBRL(it.previsto)}</td>
+            <td class="e277 e294">${formatBRL(it.realizado)}</td>
+            <td data-estilo="text-align: right; color:${deltaColor}; font-weight:600;">${it.delta >= 0 ? '+' : ''}${formatBRL(it.delta)}</td>
+            <td class="e276"><span class="${badgeClass}">${esc(it.status)}</span></td>
           </tr>
         `;
       });

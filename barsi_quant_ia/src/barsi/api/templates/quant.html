@@ -1,79 +1,79 @@
-<div style="margin-bottom: 1.5rem;">
-  <h2 style="font-size: 1.35rem; font-weight: 700; color: var(--text);">📐 Quant — Risco, Correlação e Projeção</h2>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-top: 0.2rem;">Finanças quantitativas aplicadas à carteira: volatilidade, Sharpe vs CDI, drawdown, VaR, correlação e Monte Carlo.</p>
+<div class="e348">
+  <h2 class="e193 e295 e37">📐 Quant — Risco, Correlação e Projeção</h2>
+  <p class="e38 e181 e259">Finanças quantitativas aplicadas à carteira: volatilidade, Sharpe vs CDI, drawdown, VaR, correlação e Monte Carlo.</p>
 </div>
 <!-- Quant: risco, correlacao e projecao Monte Carlo -->
 <div class="card">
-  <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
-    <h3 style="color: var(--accent); font-size: 1.05rem;">📐 Quant — Risco, Correlação e Projeção</h3>
-    <span style="font-size: 0.75rem; color: var(--text-muted);">vol/Sharpe/drawdown/VaR do histórico de pregões</span>
+  <div class="e105 e365 e279 e349">
+    <h3 class="e32 e188">📐 Quant — Risco, Correlação e Projeção</h3>
+    <span class="e175 e38">vol/Sharpe/drawdown/VaR do histórico de pregões</span>
   </div>
-  <div style="overflow-x: auto;">
+  <div class="e274">
     <table>
       <thead>
         <tr>
           <th>Ativo</th>
-          <th style="text-align: right;">Volatilidade (a.a.)</th>
-          <th style="text-align: right;">Sharpe vs CDI</th>
-          <th style="text-align: right;">Drawdown máx.</th>
-          <th style="text-align: right;">VaR 95% (pregão)</th>
-          <th style="text-align: right;">Amostras</th>
+          <th class="e277">Volatilidade (a.a.)</th>
+          <th class="e277">Sharpe vs CDI</th>
+          <th class="e277">Drawdown máx.</th>
+          <th class="e277">VaR 95% (pregão)</th>
+          <th class="e277">Amostras</th>
         </tr>
       </thead>
       <tbody id="tbl-quant-risco">
-        <tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Carregando risco...</td></tr>
+        <tr><td colspan="6" class="e276 e38">Carregando risco...</td></tr>
       </tbody>
     </table>
   </div>
-  <div id="quant-correlacao" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.75rem;"></div>
-  <div style="display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: end; margin-top: 1rem;">
-    <label style="font-size: 0.8rem; color: var(--text-muted);">Aporte mensal (R$, exemplo editável)
-      <input id="quant-aporte" type="number" min="0" step="50" value="800" style="display:block; margin-top:0.25rem;">
+  <div id="quant-correlacao" class="e181 e38 e265"></div>
+  <div class="e105 e170 e7 e280 e267">
+    <label class="e184 e38">Aporte mensal (R$, exemplo editável)
+      <input id="quant-aporte" type="number" min="0" step="50" value="800" class="e104 e258">
     </label>
-    <label style="font-size: 0.8rem; color: var(--text-muted);">Anos
-      <input id="quant-anos" type="number" min="1" max="40" step="1" value="10" style="display:block; margin-top:0.25rem;">
+    <label class="e184 e38">Anos
+      <input id="quant-anos" type="number" min="1" max="40" step="1" value="10" class="e104 e258">
     </label>
-    <button class="btn btn-outline" onclick="carregarProjecaoQuant()">Recalcular projeção</button>
+    <button class="btn btn-outline" data-on-click="carregarProjecaoQuant">Recalcular projeção</button>
   </div>
-  <div id="quant-projecao" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Projetando (Monte Carlo, 2.000 simulações)...</div>
+  <div id="quant-projecao" class="e187 e265 e38">Projetando (Monte Carlo, 2.000 simulações)...</div>
 </div>
 
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🏦 Market maker: theta x gamma</h3>
-  <div id="quant-mm" style="font-size:0.9rem; color:var(--text-muted);">Simulando venda de call com delta-hedge...</div>
+  <h3 class="e32 e188 e344">🏦 Market maker: theta x gamma</h3>
+  <div id="quant-mm" class="e187 e38">Simulando venda de call com delta-hedge...</div>
 </div>
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🧠 DSS em produção e alertas</h3>
-  <p style="font-size: 0.9rem; color: var(--text-muted);">O score de sustentabilidade (GBM validado walk-forward 2011–2025) e o veto aparecem em <a href="/insights">Insights IA</a>; a alocação sugerida do aporte fica em <a href="/aportes">Aportes &amp; Simulador</a>. Alertas de tese e preço-teto rodam todo dia às 9h, com aviso no Telegram quando surge algo novo.</p>
-  <p style="font-size: 0.85rem; color: var(--text-muted);">Leitura calibrada (walk-forward): score alto é sem sinal de corte, não certeza — 80–90% sustentou 79,4% das vezes, 90–95% sustentou 84,0%, 95%+ sustentou 96,9% (114 cortes em 3.686); abaixo de 40% (veto) só 48,0% sustentou.</p>
-  <div id="quant-dss-feedback" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando feedback do DSS...</div>
-  <div id="quant-cotahist" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando histórico oficial COTAHIST...</div>
-  <div id="quant-alertas" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando alertas ativos...</div>
+  <h3 class="e32 e188 e344">🧠 DSS em produção e alertas</h3>
+  <p class="e187 e38">O score de sustentabilidade (GBM validado walk-forward 2011–2025) e o veto aparecem em <a href="/insights">Insights IA</a>; a alocação sugerida do aporte fica em <a href="/aportes">Aportes &amp; Simulador</a>. Alertas de tese e preço-teto rodam todo dia às 9h, com aviso no Telegram quando surge algo novo.</p>
+  <p class="e181 e38">Leitura calibrada (walk-forward): score alto é sem sinal de corte, não certeza — 80–90% sustentou 79,4% das vezes, 90–95% sustentou 84,0%, 95%+ sustentou 96,9% (114 cortes em 3.686); abaixo de 40% (veto) só 48,0% sustentou.</p>
+  <div id="quant-dss-feedback" class="e187 e265 e38">Carregando feedback do DSS...</div>
+  <div id="quant-cotahist" class="e187 e265 e38">Carregando histórico oficial COTAHIST...</div>
+  <div id="quant-alertas" class="e187 e265 e38">Carregando alertas ativos...</div>
 </div>
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🛰️ Cobertura dos coletores</h3>
-  <p style="font-size: 0.9rem; color: var(--text-muted);">O que os coletores de proventos viram, extraíram e ignoraram — com o motivo de cada ignorado, por emissor. Anúncio em formato incomum não some mais em silêncio: aparece aqui para conferência.</p>
-  <div id="quant-cobertura-coletores" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando cobertura dos coletores...</div>
+  <h3 class="e32 e188 e344">🛰️ Cobertura dos coletores</h3>
+  <p class="e187 e38">O que os coletores de proventos viram, extraíram e ignoraram — com o motivo de cada ignorado, por emissor. Anúncio em formato incomum não some mais em silêncio: aparece aqui para conferência.</p>
+  <div id="quant-cobertura-coletores" class="e187 e265 e38">Carregando cobertura dos coletores...</div>
 </div>
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🧾 Histórico de posição por data-com</h3>
-  <p style="font-size: 0.9rem; color: var(--text-muted);">Cada mudança de quantidade vira evento com fonte declarada. A reconciliação de proventos usa a quantidade da data-com onde houver registro (esperado exato, tolerância de 0,5% ou 2 centavos) e declara onde não houver (quantidade atual, tolerância de 10%). A base inicial é a posição vigente registrada, sem reconstruir compra antiga sem fonte.</p>
-  <div id="quant-posicao-eventos" style="font-size: 0.9rem; margin-top: 0.75rem; color: var(--text-muted);">Carregando histórico de posição...</div>
+  <h3 class="e32 e188 e344">🧾 Histórico de posição por data-com</h3>
+  <p class="e187 e38">Cada mudança de quantidade vira evento com fonte declarada. A reconciliação de proventos usa a quantidade da data-com onde houver registro (esperado exato, tolerância de 0,5% ou 2 centavos) e declara onde não houver (quantidade atual, tolerância de 10%). A base inicial é a posição vigente registrada, sem reconstruir compra antiga sem fonte.</p>
+  <div id="quant-posicao-eventos" class="e187 e265 e38">Carregando histórico de posição...</div>
 </div>
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🔎 Trade Score (ai-trading-claude adaptado)</h3>
-  <div style="display:flex; gap:0.5rem; align-items:end; flex-wrap:wrap;">
-    <label style="font-size:0.8rem; color:var(--text-muted);">Ticker
-      <input id="trade-ticker" type="text" value="PETR4" style="display:block; margin-top:0.25rem; text-transform:uppercase;">
+  <h3 class="e32 e188 e344">🔎 Trade Score (ai-trading-claude adaptado)</h3>
+  <div class="e105 e7 e280 e170">
+    <label class="e184 e38">Ticker
+      <input id="trade-ticker" type="text" value="PETR4" class="e104 e258 e360">
     </label>
-    <button class="btn btn-outline" onclick="carregarTradeScore()">Analisar</button>
+    <button class="btn btn-outline" data-on-click="carregarTradeScore">Analisar</button>
   </div>
-  <div id="trade-resultado" style="font-size:0.9rem; margin-top:0.75rem; color:var(--text-muted);">Informe um ticker da carteira e analise.</div>
+  <div id="trade-resultado" class="e187 e265 e38">Informe um ticker da carteira e analise.</div>
 </div>
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.75rem;">🎯 Fronteira eficiente, Kelly e CAPM</h3>
-  <div id="quant-fronteira" style="font-size: 0.9rem; color: var(--text-muted);">Calculando carteiras simuladas...</div>
+  <h3 class="e32 e188 e344">🎯 Fronteira eficiente, Kelly e CAPM</h3>
+  <div id="quant-fronteira" class="e187 e38">Calculando carteiras simuladas...</div>
 </div>
 <script nonce="{{CSP_NONCE}}">
   function pctQuant(v) {
@@ -92,7 +92,7 @@
         `cenário ruim (p10) <strong>${formatBRL(d.p10)}</strong> · ` +
         `mediano (p50) <strong>${formatBRL(d.p50)}</strong> · ` +
         `bom (p90) <strong>${formatBRL(d.p90)}</strong>. ` +
-        `<span style="font-size:0.8rem;">Simulação, não promessa de retorno.</span>`;
+        `<span class="e184">Simulação, não promessa de retorno.</span>`;
     } catch (e) {
       el.innerText = 'Projeção indisponível no momento.';
     }
@@ -112,15 +112,15 @@
         tbody.innerHTML = linhas.length ? linhas.map(([ticker, m]) => `
           <tr>
             <td><strong>${ticker}</strong>${m.amostras < 30 ? ' <span title="Amostra curta: métrica instável">⚠️</span>' : ''}</td>
-            <td style="text-align: right;">${pctQuant(m.volatilidade_anualizada)}</td>
-            <td style="text-align: right;">${Number(m.sharpe).toFixed(2)}</td>
-            <td style="text-align: right; color: var(--red);">${pctQuant(m.drawdown_maximo)}</td>
-            <td style="text-align: right;">${pctQuant(m.var95_periodo)}</td>
-            <td style="text-align: right;">${m.amostras}</td>
+            <td class="e277">${pctQuant(m.volatilidade_anualizada)}</td>
+            <td class="e277">${Number(m.sharpe).toFixed(2)}</td>
+            <td class="e277 e36">${pctQuant(m.drawdown_maximo)}</td>
+            <td class="e277">${pctQuant(m.var95_periodo)}</td>
+            <td class="e277">${m.amostras}</td>
           </tr>`).join('')
-          : '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Histórico de preços ainda insuficiente.</td></tr>';
+          : '<tr><td colspan="6" class="e276 e38">Histórico de preços ainda insuficiente.</td></tr>';
       } else {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Risco indisponível no momento.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="e276 e38">Risco indisponível no momento.</td></tr>';
       }
       if (resCorr.ok) {
         const pares = (await resCorr.json()).pares || [];
@@ -130,7 +130,7 @@
           : 'Correlação: histórico comum ainda insuficiente entre os ativos.';
       }
     } catch (e) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color: var(--text-muted);">Risco indisponível no momento.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" class="e276 e38">Risco indisponível no momento.</td></tr>';
     }
     carregarProjecaoQuant();
   }
@@ -161,7 +161,7 @@
         ? `Sentimento fora da conta (${esc(s.motivo_exclusao || 'sem dado fresco')})`
         : `Sentimento ${c.sentimento} (${esc(s.rotulo || '')}, peso ${esc(s.peso_pct ?? 5)}%)`;
       const fonteTxt = s.fonte
-        ? `<br><span style="font-size:0.8rem;">Sentimento: ${esc(s.fonte)}` +
+        ? `<br><span class="e184">Sentimento: ${esc(s.fonte)}` +
           (s.manchetes ? ` · ${esc(s.manchetes)} manchetes` : '') +
           (s.idade_noticia_dias !== null && s.idade_noticia_dias !== undefined ? ` · notícia mais recente há ${esc(s.idade_noticia_dias)} dia(s)` : '') +
           (s.idade_coleta_horas !== null && s.idade_coleta_horas !== undefined ? ` · coletado há ${esc(s.idade_coleta_horas)}h` : '') +
@@ -170,7 +170,7 @@
       el.innerHTML = `<strong>${esc(d.ticker)}: ${d.score}/100 (${esc(d.grau)})</strong> — ${esc(d.sinal)}<br>` +
         `Técnica ${c.tecnica} · Fundamental ${c.fundamental} · ${sentimentoTxt} · Risco ${c.risco} · Tese ${c.tese} · RSI ${d.rsi14}` +
         fonteTxt +
-        `<br><span style="font-size:0.8rem;">${esc(d.aviso)}</span>`;
+        `<br><span class="e184">${esc(d.aviso)}</span>`;
     } catch (e) { el.innerText = 'Análise indisponível no momento.'; }
   }
   async function carregarFronteiraQuant() {
@@ -185,7 +185,7 @@
         ` — retorno ${pctQuant(c.retorno_anualizado)} a.a., vol ${pctQuant(c.volatilidade_anualizada)}, Sharpe ${Number(c.sharpe).toFixed(2)}`;
       el.innerHTML = `<strong>Maior Sharpe:</strong> ${fmt(f.maior_sharpe)}<br>` +
         `<strong>Menor volatilidade:</strong> ${fmt(f.menor_volatilidade)}<br>` +
-        `<span style="font-size:0.8rem;">Simulação sobre o histórico local (${f.amostras} pregões); amostra curta = leitura instável.</span>`;
+        `<span class="e184">Simulação sobre o histórico local (${f.amostras} pregões); amostra curta = leitura instável.</span>`;
     } catch (e) { el.innerText = 'Fronteira indisponível no momento.'; }
   }
   async function carregarFeedbackDss() {
@@ -196,11 +196,11 @@
       const dados = await res.json();
       const m = dados.metricas || {};
       const pct = v => (v === null || v === undefined) ? '—' : (Number(v) * 100).toFixed(1) + '%';
-      let html = '<strong style="color: var(--text);">Feedback do DSS</strong> — '
+      let html = '<strong class="e37">Feedback do DSS</strong> — '
         + m.total + ' previsões registradas, ' + m.conferidas + ' conferidas, '
         + m.aguardando + ' aguardando janela (12 meses).';
       if (m.conferidas > 0) {
-        html += ' Acerto fora da amostra: <strong style="color: var(--text);">DSS ' + pct(m.acerto_dss)
+        html += ' Acerto fora da amostra: <strong class="e37">DSS ' + pct(m.acerto_dss)
           + '</strong> vs baseline trivial ' + pct(m.acerto_baseline)
           + ' (' + m.sustentou + ' sustentou, ' + m.cortou + ' cortou).';
       } else {
@@ -218,13 +218,13 @@
         b3_oficial_retroativa: 'oficial B3 (retroativa)'}[f] || 'sem base');
       const recentes = (dados.previsoes || []).slice(0, 10);
       if (recentes.length) {
-        html += '<div style="overflow-x:auto; margin-top:0.5rem;"><table><thead><tr>'
-          + '<th>Data</th><th>Ativo</th><th style="text-align:right;">Score</th>'
-          + '<th>Decisão</th><th style="text-align:right;">Base 12m/ação</th>'
+        html += '<div class="e274 e263"><table><thead><tr>'
+          + '<th>Data</th><th>Ativo</th><th class="e277">Score</th>'
+          + '<th>Decisão</th><th class="e277">Base 12m/ação</th>'
           + '<th>Fonte da base</th><th>Desfecho</th></tr></thead><tbody>'
           + recentes.map(p => '<tr><td>' + p.data + '</td><td>' + p.ticker + '</td>'
-            + '<td style="text-align:right;">' + pct(p.score) + '</td><td>' + p.decisao + '</td>'
-            + '<td style="text-align:right;">' + (Number(p.base_12m_por_cota) > 0
+            + '<td class="e277">' + pct(p.score) + '</td><td>' + p.decisao + '</td>'
+            + '<td class="e277">' + (Number(p.base_12m_por_cota) > 0
                 ? 'R$ ' + Number(p.base_12m_por_cota).toFixed(4) : '—') + '</td>'
             + '<td>' + fonteBase(p.base_fonte) + '</td>'
             + '<td>' + (p.desfecho || 'aguardando janela') + '</td></tr>').join('')
@@ -249,7 +249,7 @@
             : '');
         return;
       }
-      let html = '<strong style="color: var(--text);">' + t.vistos + ' documentos/itens vistos</strong> — '
+      let html = '<strong class="e37">' + t.vistos + ' documentos/itens vistos</strong> — '
         + t.extraidos + ' extraídos (' + t.registros_extraidos + ' proventos), '
         + t.ignorados + ' ignorados, ' + t.falhas + ' falhas.'
         + (t.ultima_coleta ? ' Última coleta registrada: ' + esc(String(t.ultima_coleta).replace('T', ' ').slice(0, 16)) + ' UTC.' : '')
@@ -258,34 +258,34 @@
           : '');
       const emissores = d.por_emissor || [];
       if (emissores.length) {
-        html += '<div style="overflow-x:auto; margin-top:0.5rem;"><table><thead><tr>'
-          + '<th>Coletor</th><th>Emissor</th><th style="text-align:right;">Vistos</th>'
-          + '<th style="text-align:right;">Extraídos</th><th style="text-align:right;">Ignorados</th>'
-          + '<th style="text-align:right;">Falhas</th></tr></thead><tbody>'
+        html += '<div class="e274 e263"><table><thead><tr>'
+          + '<th>Coletor</th><th>Emissor</th><th class="e277">Vistos</th>'
+          + '<th class="e277">Extraídos</th><th class="e277">Ignorados</th>'
+          + '<th class="e277">Falhas</th></tr></thead><tbody>'
           + emissores.map(e => '<tr><td>' + esc(e.coletor_rotulo || e.coletor) + '</td>'
             + '<td><strong>' + esc(e.emissor) + '</strong></td>'
-            + '<td style="text-align:right;">' + e.vistos + '</td>'
-            + '<td style="text-align:right;">' + e.extraidos + '</td>'
-            + '<td style="text-align:right;">' + e.ignorados + '</td>'
-            + '<td style="text-align:right;">' + e.falhas + '</td></tr>').join('')
+            + '<td class="e277">' + e.vistos + '</td>'
+            + '<td class="e277">' + e.extraidos + '</td>'
+            + '<td class="e277">' + e.ignorados + '</td>'
+            + '<td class="e277">' + e.falhas + '</td></tr>').join('')
           + '</tbody></table></div>';
       }
       const motivos = d.motivos || [];
       if (motivos.length) {
-        html += '<div style="margin-top:0.5rem;"><strong style="color: var(--text);">Motivos:</strong> '
+        html += '<div class="e263"><strong class="e37">Motivos:</strong> '
           + motivos.map(m => esc(m.motivo_rotulo || m.motivo) + ' (' + m.total + ')').join(' · ')
           + '</div>';
       }
       const recentes = d.ignorados_recentes || [];
       if (recentes.length) {
-        html += '<div style="margin-top:0.5rem;"><strong style="color: var(--text);">Ignorados/falhas recentes:</strong><br>'
+        html += '<div class="e263"><strong class="e37">Ignorados/falhas recentes:</strong><br>'
           + recentes.slice(0, 10).map(r => '• ' + esc(r.emissor) + ' — '
             + esc(r.motivo_rotulo || r.motivo || r.status)
-            + (r.detalhe ? ' <span style="font-size:0.8rem;">(' + esc(r.detalhe) + ')</span>' : '')
-            + ' <span style="font-size:0.8rem;">' + esc(String(r.ultima_vez || '').slice(0, 10)) + '</span>').join('<br>')
+            + (r.detalhe ? ' <span class="e184">(' + esc(r.detalhe) + ')</span>' : '')
+            + ' <span class="e184">' + esc(String(r.ultima_vez || '').slice(0, 10)) + '</span>').join('<br>')
           + '</div>';
       }
-      html += '<div style="font-size:0.8rem; margin-top:0.5rem;">' + esc(d.nota || '') + '</div>';
+      html += '<div class="e184 e263">' + esc(d.nota || '') + '</div>';
       el.innerHTML = html;
     } catch (e) {
       el.textContent = 'Cobertura dos coletores indisponível agora (offline ou réplica).';
@@ -321,33 +321,33 @@
         el.textContent = 'Nenhum evento de posição registrado ainda: a base nasce da posição vigente e cada mudança de quantidade passa a ser registrada com a fonte.';
         return;
       }
-      let html = '<strong style="color: var(--text);">' + d.eventos + ' eventos</strong> · cobertura '
+      let html = '<strong class="e37">' + d.eventos + ' eventos</strong> · cobertura '
         + d.tickers_com_historico + ' de ' + d.tickers_carteira + ' ativos da carteira'
         + (d.desde ? ' · histórico desde ' + esc(d.desde) : '') + '.';
       const linhas = d.por_ticker || [];
       if (linhas.length) {
-        html += '<div style="overflow-x:auto; margin-top:0.5rem;"><table><thead><tr>'
-          + '<th>Ativo</th><th style="text-align:right;">Qtd atual</th>'
-          + '<th>Histórico desde</th><th style="text-align:right;">Eventos</th>'
+        html += '<div class="e274 e263"><table><thead><tr>'
+          + '<th>Ativo</th><th class="e277">Qtd atual</th>'
+          + '<th>Histórico desde</th><th class="e277">Eventos</th>'
           + '<th>Fonte do último evento</th></tr></thead><tbody>'
           + linhas.map(r => '<tr><td><strong>' + esc(r.ticker) + '</strong>'
             + (r.divergente ? ' <span title="Último evento difere da quantidade atual">⚠️</span>' : '')
-            + '</td><td style="text-align:right;">'
+            + '</td><td class="e277">'
             + (r.quantidade_atual === null ? '— (fora da carteira)' : r.quantidade_atual)
             + '</td><td>' + esc(r.desde || '—') + '</td>'
-            + '<td style="text-align:right;">' + r.eventos + '</td>'
+            + '<td class="e277">' + r.eventos + '</td>'
             + '<td>' + esc(r.ultima_fonte || '—') + '</td></tr>').join('')
           + '</tbody></table></div>';
       }
       const recentes = d.eventos_recentes || [];
       if (recentes.length) {
-        html += '<div style="margin-top:0.5rem;"><strong style="color: var(--text);">Eventos recentes:</strong><br>'
+        html += '<div class="e263"><strong class="e37">Eventos recentes:</strong><br>'
           + recentes.slice(0, 8).map(e => '• ' + esc(e.data) + ' — <strong>' + esc(e.ticker)
             + '</strong> ' + esc(e.tipo) + ' → ' + e.quantidade_apos
-            + ' <span style="font-size:0.8rem;">(fonte: ' + esc(e.fonte) + ')</span>').join('<br>')
+            + ' <span class="e184">(fonte: ' + esc(e.fonte) + ')</span>').join('<br>')
           + '</div>';
       }
-      html += '<div style="font-size:0.8rem; margin-top:0.5rem;">' + esc(d.nota || '') + '</div>';
+      html += '<div class="e184 e263">' + esc(d.nota || '') + '</div>';
       el.innerHTML = html;
     } catch (e) {
       el.textContent = 'Histórico de posição indisponível agora (offline ou réplica).';
@@ -363,15 +363,15 @@
       const linhas = d.cenarios.map((c, i) => {
         const r = d.cenarios_realistas[i];
         return `vol realizada ${(c.vol_realizada*100).toFixed(0)}%: ` +
-          `<strong style="color:${cor(c.lucro_medio)}">US$ ${c.lucro_medio.toFixed(2)}</strong>` +
-          ` → com custos e gaps <strong style="color:${cor(r.lucro_medio)}">US$ ${r.lucro_medio.toFixed(2)}</strong>` +
+          `<strong data-estilo="color:${cor(c.lucro_medio)}">US$ ${c.lucro_medio.toFixed(2)}</strong>` +
+          ` → com custos e gaps <strong data-estilo="color:${cor(r.lucro_medio)}">US$ ${r.lucro_medio.toFixed(2)}</strong>` +
           ` (pior decil US$ ${r.lucro_p10.toFixed(2)})`;
       }).join('<br>');
       const r16 = d.cenarios_realistas[1];
       el.innerHTML = 'Call vendida a US$ ' + d.cenarios[0].premio_vendido.toFixed(2) +
         ' (justo US$ ' + d.cenarios[0].preco_justo.toFixed(2) + ', vol implícita 20%). Lucro médio por call:<br>' +
         linhas +
-        '<br><span style="font-size:0.8rem;">Versão realista: custo de hedge de 5 bps por ajuste (média de US$ ' +
+        '<br><span class="e184">Versão realista: custo de hedge de 5 bps por ajuste (média de US$ ' +
         r16.custo_hedge_medio.toFixed(2) + ' por call, mais que o meio spread de US$ 0,10) e gaps de abertura de 5% ' +
         'com 1% de chance ao dia, mantendo a volatilidade total. O custo come a média; o gap engorda a cauda: ' +
         'a 16% de vol, as simulações lucrativas caem de 97% para ' + Math.round(r16.pct_lucrativas*100) + '%.</span>';

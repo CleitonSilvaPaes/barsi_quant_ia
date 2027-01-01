@@ -1,68 +1,68 @@
-<div class="card" style="border: 2px dashed var(--border-accent); background: rgba(37, 99, 235, 0.05); text-align: center; padding: 2.5rem 1.5rem; cursor: pointer;" onclick="document.getElementById('file-upload').click()">
-  <input type="file" id="file-upload" style="display:none;" accept=".ofx,.zip" onchange="uploadExtrato(this.files[0])" />
-  <div style="font-size: 2.5rem; margin-bottom: 0.5rem;">📤</div>
-  <h3 style="color: #fff; margin-bottom: 0.25rem;">Arraste extratos bancários (.OFX ou .ZIP) aqui</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem;">Suporta arquivos do Nubank, Banco do Brasil, Bradesco, Inter e Itaú com categorização automática</p>
-  <button class="btn btn-primary" style="margin-top: 1rem;" onclick="event.stopPropagation(); document.getElementById('file-upload').click()">Selecionar Arquivo no Computador</button>
+<div class="card e79 e242 e276 e156 e83" data-on-click="@clicar" data-on-click-args='["file-upload"]'>
+  <input type="file" id="file-upload" class="e109" accept=".ofx,.zip" data-on-change="uploadExtrato" data-on-change-args='["@arquivo"]' />
+  <div class="e201 e342">📤</div>
+  <h3 class="e30 e338">Arraste extratos bancários (.OFX ou .ZIP) aqui</h3>
+  <p class="e38 e181">Suporta arquivos do Nubank, Banco do Brasil, Bradesco, Inter e Itaú com categorização automática</p>
+  <button class="btn btn-primary e267" data-on-click="@clicar-parar" data-on-click-args='["file-upload"]'>Selecionar Arquivo no Computador</button>
 </div>
 
-<div class="actions-bar" style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-  <button class="btn btn-green" onclick="conciliarExtratos()">📑 Executar Conciliação com SQLite & Sheets</button>
-  <button class="btn btn-primary" onclick="abrirModalCategorias()">🏷️ Gerenciar Categorias</button>
-  <button class="btn btn-outline" onclick="arquivarExtratos()">📦 Mover para Processados</button>
-  <button class="btn btn-amber" onclick="sincronizarTVBox()">🔄 Sincronizar com TV Box</button>
-  <button class="btn btn-outline" onclick="carregarExtratos()">🔄 Recarregar</button>
-  <div style="margin-left: auto; display: flex; align-items: center; gap: 0.4rem;">
-    <label style="font-size: 0.8rem; color: var(--text-muted);">Mês Alvo:</label>
-    <input type="month" id="target-month-input" class="tbl-input" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" style="width: 155px; font-size: 0.82rem; padding: 0.3rem 0.5rem;" title="Opcional: Força a conciliação de um mês específico em atraso (YYYY-MM)" />
+<div class="actions-bar e105 e7 e279 e170">
+  <button class="btn btn-green" data-on-click="conciliarExtratos">📑 Executar Conciliação com SQLite & Sheets</button>
+  <button class="btn btn-primary" data-on-click="abrirModalCategorias">🏷️ Gerenciar Categorias</button>
+  <button class="btn btn-outline" data-on-click="arquivarExtratos">📦 Mover para Processados</button>
+  <button class="btn btn-amber" data-on-click="sincronizarTVBox">🔄 Sincronizar com TV Box</button>
+  <button class="btn btn-outline" data-on-click="carregarExtratos">🔄 Recarregar</button>
+  <div class="e312 e105 e279 e5">
+    <label class="e184 e38">Mês Alvo:</label>
+    <input type="month" id="target-month-input" class="tbl-input e49 e179 e131" pattern="\d{4}-\d{2}" placeholder="YYYY-MM" title="Opcional: Força a conciliação de um mês específico em atraso (YYYY-MM)" />
   </div>
 </div>
 
-<div id="extrato-log" style="display:none; background:#090d16; border:1px solid var(--border); border-radius:6px; padding:0.75rem 1rem; font-family:monospace; font-size:0.8rem; color:#38bdf8; margin-bottom:1.5rem;"></div>
+<div id="extrato-log" class="e109 e218 e77 e335 e147 e292 e184 e19 e348"></div>
 
 <!-- Radar de Anomalias Financeiras (ML Isolation Forest) -->
-<div class="card" id="card-anomalias" style="padding:0; overflow:hidden; margin-bottom:1.5rem; border:1px solid rgba(239, 68, 68, 0.25); background: rgba(15, 23, 42, 0.45);">
-  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-    <div style="display: flex; align-items: center; gap: 0.6rem;">
-      <span style="font-size: 1.15rem;">🚨</span>
-      <h3 style="font-size: 1rem; color: #fff; margin: 0;">Radar de Anomalias Financeiras</h3>
-      <span id="badge-total-anomalias" style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.35); font-size: 0.75rem; padding: 0.15rem 0.55rem; border-radius: 9999px; font-weight: 600;">
+<div class="card e111 e166 e348 e70 e229" id="card-anomalias">
+  <div class="e155 e329 e105 e365 e279 e170 e9">
+    <div class="e105 e279 e8">
+      <span class="e189">🚨</span>
+      <h3 class="e200 e30 e95">Radar de Anomalias Financeiras</h3>
+      <span id="badge-total-anomalias" class="e234 e26 e71 e175 e116 e337 e294">
         Carregando...
       </span>
-      <span style="font-size: 0.75rem; color: var(--text-muted);">(ML Isolation Forest)</span>
-      <span id="anomalias-timestamp" style="font-size: 0.72rem; color: var(--text-muted); margin-left: 0.2rem;"></span>
+      <span class="e175 e38">(ML Isolation Forest)</span>
+      <span id="anomalias-timestamp" class="e173 e38 e307"></span>
     </div>
     
-    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-      <select id="filtro-severidade-anomalias" class="tbl-input" style="width: 175px; font-size: 0.82rem;" onchange="filtrarAnomalias()">
+    <div class="e105 e7 e279 e170">
+      <select id="filtro-severidade-anomalias" class="tbl-input e51 e179" data-on-change="filtrarAnomalias">
         <option value="TODAS">Todas as Severidades</option>
         <option value="ALTA">🚨 Apenas Severidade ALTA</option>
         <option value="MEDIA">⚠️ Severidade MÉDIA+</option>
       </select>
-      <button class="btn btn-outline" onclick="carregarAnomalias()" style="font-size: 0.82rem; padding: 0.3rem 0.65rem;" title="Atualizar detecções do modelo">🔄 Atualizar Radar</button>
+      <button class="btn btn-outline e179 e132" data-on-click="carregarAnomalias" title="Atualizar detecções do modelo">🔄 Atualizar Radar</button>
     </div>
   </div>
 
-  <div id="anomalias-aviso-modelo" style="display:none; padding: 0.65rem 1.25rem; background: rgba(245, 158, 11, 0.12); border-bottom: 1px solid rgba(245, 158, 11, 0.25); color: #fbbf24; font-size: 0.8rem;"></div>
+  <div id="anomalias-aviso-modelo" class="e109 e140 e237 e328 e28 e184"></div>
 
-  <div id="container-anomalias" style="overflow-x: auto;">
-    <div id="anomalias-loading" style="padding: 1.75rem; text-align: center; color: var(--text-muted); font-size: 0.85rem;">
+  <div id="container-anomalias" class="e274">
+    <div id="anomalias-loading" class="e153 e276 e38 e181">
       ⏳ Executando inferência do modelo de anomalias nas transações recentes...
     </div>
-    <div id="anomalias-vazio" style="display: none; padding: 1.75rem; text-align: center; color: #10b981; font-size: 0.85rem;">
+    <div id="anomalias-vazio" class="e109 e153 e276 e17 e181">
       ✅ Nenhuma anomalia incomum detectada nas transações recentes. Todas as operações estão dentro do padrão esperado.
     </div>
-    <table id="tabela-anomalias" style="display: none; width: 100%; border-collapse: collapse;">
+    <table id="tabela-anomalias" class="e109 e42 e362">
       <thead>
         <tr>
           <th>Data</th>
           <th>Descrição</th>
           <th>Origem</th>
-          <th style="text-align: right;">Valor</th>
-          <th style="text-align: center;">Severidade</th>
-          <th style="text-align: center;">Score ML</th>
+          <th class="e277">Valor</th>
+          <th class="e276">Severidade</th>
+          <th class="e276">Score ML</th>
           <th>Diagnóstico do Modelo</th>
-          <th style="text-align: center; width: 150px;">Ação</th>
+          <th class="e276 e48">Ação</th>
         </tr>
       </thead>
       <tbody id="anomalias-body">
@@ -71,20 +71,20 @@
   </div>
 </div>
 
-<div class="card" style="padding:0; overflow:hidden;">
-  <div style="padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
-    <h3 style="font-size: 1rem; color: #fff; margin: 0;">📋 Transações Bancárias Conciliadas</h3>
+<div class="card e111 e166">
+  <div class="e155 e329 e105 e365 e279 e170 e9">
+    <h3 class="e200 e30 e95">📋 Transações Bancárias Conciliadas</h3>
     
-    <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;">
-      <input type="text" id="filtro-busca-transacoes" class="tbl-input" placeholder="🔍 Buscar por descrição ou categoria..." style="width: 240px; font-size: 0.82rem;" oninput="onSearchInput()" />
+    <div class="e105 e7 e279 e170">
+      <input type="text" id="filtro-busca-transacoes" class="tbl-input e53 e179" placeholder="🔍 Buscar por descrição ou categoria..." data-on-input="onSearchInput" />
       
-      <select id="filtro-cat-transacoes" class="tbl-input" style="width: 160px; font-size: 0.82rem;" onchange="onCategoryChange()">
+      <select id="filtro-cat-transacoes" class="tbl-input e50 e179" data-on-change="onCategoryChange">
         <option value="">Todas as Categorias</option>
       </select>
 
-      <div style="display: flex; align-items: center; gap: 0.3rem;">
-        <label style="font-size: 0.8rem; color: var(--text-muted);">Carregar de:</label>
-        <select id="select-limit-transacoes" class="tbl-input" style="width: 75px; font-size: 0.82rem;" onchange="onLimitChange(this.value)">
+      <div class="e105 e279 e3">
+        <label class="e184 e38">Carregar de:</label>
+        <select id="select-limit-transacoes" class="tbl-input e59 e179" data-on-change="onLimitChange" data-on-change-args='["@value"]'>
           <option value="10" selected>10</option>
           <option value="20">20</option>
           <option value="25">25</option>
@@ -95,7 +95,7 @@
     </div>
   </div>
 
-  <div style="overflow-x: auto;">
+  <div class="e274">
     <table>
       <thead>
         <tr>
@@ -103,14 +103,14 @@
           <th>Descrição da Transação</th>
           <th>Categoria Barsi</th>
           <th>Tipo</th>
-          <th style="text-align: right;">Valor (R$)</th>
-          <th style="text-align: center;">Status</th>
-          <th style="text-align: center; width: 100px;">Ações</th>
+          <th class="e277">Valor (R$)</th>
+          <th class="e276">Status</th>
+          <th class="e276 e43">Ações</th>
         </tr>
       </thead>
       <tbody id="transacoes-body">
         <tr>
-          <td colspan="7" style="text-align: center; color: var(--text-muted); padding: 2rem;">
+          <td colspan="7" class="e276 e38 e159">
             Nenhum extrato importado ainda. Selecione ou arraste um arquivo <strong>.OFX</strong> acima para conciliar suas contas.
           </td>
         </tr>
@@ -119,55 +119,55 @@
   </div>
 
   <!-- Scroll infinito: ao chegar perto do fim, carrega a proxima pagina -->
-  <div id="transacoes-sentinela" style="height: 1px;"></div>
-  <div style="padding: 0.75rem 1.25rem; border-top: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; background: rgba(15, 23, 42, 0.4);">
-    <div id="paginacao-info" style="font-size: 0.82rem; color: var(--text-muted);">
+  <div id="transacoes-sentinela" class="e87"></div>
+  <div class="e146 e249 e105 e365 e279 e9 e170 e228">
+    <div id="paginacao-info" class="e179 e38">
       Mostrando 0 de 0 transações
     </div>
-    <div id="transacoes-status" style="font-size: 0.82rem; color: var(--text-muted);"></div>
+    <div id="transacoes-status" class="e179 e38"></div>
   </div>
 </div>
 
 <!-- Modal Editar Transação -->
-<div id="modal-editar-transacao" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:250; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
-  <div style="background:#1e293b; border:1px solid var(--border); border-radius:12px; width:90%; max-width:480px; padding:1.5rem; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:0.75rem;">
-      <h3 style="color:var(--accent); font-size:1.1rem; margin:0;">✏️ Editar Transação</h3>
-      <button onclick="fecharModalEditarTransacao()" class="btn btn-outline" style="padding:0.2rem 0.5rem;">✕</button>
+<div id="modal-editar-transacao" class="e109 e167 e39 e226 e164 e279 e363 e361">
+  <div class="e220 e77 e331 e61 e206 e152 e255">
+    <div class="e105 e365 e279 e349 e329 e357">
+      <h3 class="e32 e190 e95">✏️ Editar Transação</h3>
+      <button data-on-click="fecharModalEditarTransacao" class="btn btn-outline e126">✕</button>
     </div>
-    <form onsubmit="salvarEdicaoTransacao(event)" style="display:flex; flex-direction:column; gap:0.9rem;">
+    <form data-on-submit="salvarEdicaoTransacao" data-on-submit-args='["@event"]' class="e105 e352 e10">
       <input type="hidden" id="edit-t-id" />
       <div>
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Descrição</label>
-        <input type="text" id="edit-t-desc" class="tbl-input" required style="width:100%; font-weight:600;" />
+        <label class="e175 e38 e360">Descrição</label>
+        <input type="text" id="edit-t-desc" class="tbl-input e42 e294" required />
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+      <div class="e106 e368 e9">
         <div>
-          <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Data (YYYY-MM-DD)</label>
-          <input type="date" id="edit-t-data" class="tbl-input" required style="width:100%;" />
+          <label class="e175 e38 e360">Data (YYYY-MM-DD)</label>
+          <input type="date" id="edit-t-data" class="tbl-input e42" required />
         </div>
         <div>
-          <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Valor (R$)</label>
-          <input type="number" step="0.01" id="edit-t-valor" class="tbl-input" required min="0" style="width:100%; font-weight:600;" />
+          <label class="e175 e38 e360">Valor (R$)</label>
+          <input type="number" step="0.01" id="edit-t-valor" class="tbl-input e42 e294" required min="0" />
         </div>
       </div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem;">
+      <div class="e106 e368 e9">
         <div>
-          <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Categoria</label>
-          <select id="edit-t-cat" class="tbl-input" style="width:100%;">
+          <label class="e175 e38 e360">Categoria</label>
+          <select id="edit-t-cat" class="tbl-input e42">
             <!-- Populado dinamicamente -->
           </select>
         </div>
         <div>
-          <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Tipo</label>
-          <select id="edit-t-tipo" class="tbl-input" style="width:100%;">
+          <label class="e175 e38 e360">Tipo</label>
+          <select id="edit-t-tipo" class="tbl-input e42">
             <option value="DEBIT">DEBIT (Despesa / Saída)</option>
             <option value="CREDIT">CREDIT (Receita / Entrada)</option>
           </select>
         </div>
       </div>
-      <div style="display:flex; justify-content:flex-end; gap:0.5rem; margin-top:0.5rem;">
-        <button type="button" onclick="fecharModalEditarTransacao()" class="btn btn-outline">Cancelar</button>
+      <div class="e105 e364 e7 e263">
+        <button type="button" data-on-click="fecharModalEditarTransacao" class="btn btn-outline">Cancelar</button>
         <button type="submit" class="btn btn-green">Salvar Alterações</button>
       </div>
     </form>
@@ -175,22 +175,22 @@
 </div>
 
 <!-- Modal Gerenciar Categorias (CRUD) -->
-<div id="modal-categorias" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:250; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
-  <div style="background:#1e293b; border:1px solid var(--border); border-radius:12px; width:92%; max-width:650px; padding:1.5rem; max-height:85vh; display:flex; flex-direction:column; box-shadow:0 20px 25px -5px rgba(0,0,0,0.5);">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid var(--border); padding-bottom:0.75rem;">
-      <h3 style="color:var(--accent); font-size:1.1rem; margin:0;">🏷️ Gerenciar Categorias de Despesas & Receitas</h3>
-      <button onclick="fecharModalCategorias()" class="btn btn-outline" style="padding:0.2rem 0.5rem;">✕</button>
+<div id="modal-categorias" class="e109 e167 e39 e226 e164 e279 e363 e361">
+  <div class="e220 e77 e331 e63 e208 e152 e272 e105 e352 e255">
+    <div class="e105 e365 e279 e349 e329 e357">
+      <h3 class="e32 e190 e95">🏷️ Gerenciar Categorias de Despesas & Receitas</h3>
+      <button data-on-click="fecharModalCategorias" class="btn btn-outline e126">✕</button>
     </div>
 
     <!-- Formulário Nova Categoria -->
-    <form onsubmit="adicionarCategoria(event)" style="background:#0f172a; padding:0.85rem; border-radius:8px; border:1px solid var(--border); display:flex; gap:0.6rem; align-items:flex-end; margin-bottom:1rem; flex-wrap:wrap;">
-      <div style="flex:1; min-width:180px;">
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Nome da Categoria</label>
-        <input type="text" id="nova-cat-nome" class="tbl-input" placeholder="Ex: Farmácia, Academia..." required style="width:100%; font-size:0.85rem;" />
+    <form data-on-submit="adicionarCategoria" data-on-submit-args='["@event"]' class="e219 e148 e336 e77 e105 e8 e281 e349 e170">
+      <div class="e15 e209">
+        <label class="e175 e38 e360">Nome da Categoria</label>
+        <input type="text" id="nova-cat-nome" class="tbl-input e42 e181" placeholder="Ex: Farmácia, Academia..." required />
       </div>
-      <div style="width:150px;">
-        <label style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase;">Tipo</label>
-        <select id="nova-cat-tipo" class="tbl-input" style="width:100%; font-size:0.85rem;">
+      <div class="e48">
+        <label class="e175 e38 e360">Tipo</label>
+        <select id="nova-cat-tipo" class="tbl-input e42 e181">
           <option value="variavel">Variável</option>
           <option value="fixa">Fixa</option>
           <option value="tributo">Tributo</option>
@@ -199,27 +199,27 @@
           <option value="entrada">Entrada</option>
         </select>
       </div>
-      <button type="submit" class="btn btn-green" style="font-size:0.85rem; padding:0.4rem 0.8rem;">➕ Adicionar</button>
+      <button type="submit" class="btn btn-green e181 e135">➕ Adicionar</button>
     </form>
 
     <!-- Lista de Categorias -->
-    <div style="overflow-y:auto; flex:1; border:1px solid var(--border); border-radius:8px;">
-      <table style="width:100%; font-size:0.85rem;">
-        <thead style="position:sticky; top:0; background:#0f172a;">
+    <div class="e275 e15 e77 e336">
+      <table class="e42 e181">
+        <thead class="e169 e14 e219">
           <tr>
-            <th style="padding:0.6rem 0.8rem;">Nome</th>
-            <th style="padding:0.6rem 0.8rem;">Tipo</th>
-            <th style="padding:0.6rem 0.8rem; text-align:center; width:90px;">Ações</th>
+            <th class="e142">Nome</th>
+            <th class="e142">Tipo</th>
+            <th class="e142 e276 e62">Ações</th>
           </tr>
         </thead>
         <tbody id="categorias-lista-body">
-          <tr><td colspan="3" style="text-align:center; color:var(--text-muted); padding:1.5rem;">Carregando categorias...</td></tr>
+          <tr><td colspan="3" class="e276 e38 e152">Carregando categorias...</td></tr>
         </tbody>
       </table>
     </div>
 
-    <div style="display:flex; justify-content:flex-end; margin-top:1rem;">
-      <button onclick="fecharModalCategorias()" class="btn btn-outline">Fechar</button>
+    <div class="e105 e364 e267">
+      <button data-on-click="fecharModalCategorias" class="btn btn-outline">Fechar</button>
     </div>
   </div>
 </div>

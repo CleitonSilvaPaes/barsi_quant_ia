@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="/static/css/theme.css">
   <link rel="stylesheet" href="/static/css/barsi.css">
   <link rel="stylesheet" href="/static/css/analytics.css">
+  <link rel="stylesheet" href="/static/css/utilidades.css?v=1">
 
   <script nonce="{{CSP_NONCE}}">
     (function() {
@@ -34,6 +35,7 @@
   <script src="/static/js/chart.umd.min.js"></script>
   <!-- Biblioteca Comum e Helpers Globais -->
   <script src="/static/js/common.js"></script>
+  <script src="/static/js/delegacao.js?v=1"></script>
   <script src="/static/js/live.js" defer></script>
   <script src="/static/js/offline.js?v=4" defer></script>
 </head>
@@ -58,14 +60,14 @@
       <a href="/budget" class="nav-item {{NAV_BUDGET}}"><span class="icon">💰</span> Orçamento Fluxo</a>
       <a href="/extratos" class="nav-item {{NAV_EXTRATOS}}"><span class="icon">📑</span> Extratos (OFX)</a>
 
-      <div class="nav-label" style="margin-top: 0.75rem;">Inteligência & Análise</div>
+      <div class="nav-label e265">Inteligência & Análise</div>
       <a href="/insights" class="nav-item {{NAV_INSIGHTS}}"><span class="icon">🧠</span> Insights IA & RLHF</a>
       <a href="/quant" class="nav-item {{NAV_QUANT}}"><span class="icon">📐</span> Quant & Risco</a>
       <a href="/analytics" class="nav-item {{NAV_ANALYTICS}}"><span class="icon">📈</span> Análise & Gráficos</a>
       <a href="/wrapped" class="nav-item {{NAV_WRAPPED}}"><span class="icon">🎁</span> Barsi Wrapped</a>
       <a href="/trader-sim" class="nav-item {{NAV_TRADER_SIM}}"><span class="icon">📉</span> Trader Sim (MT5)</a>
 
-      <div class="nav-label" style="margin-top: 0.75rem;">Sistema</div>
+      <div class="nav-label e265">Sistema</div>
       <a href="/settings" class="nav-item {{NAV_SETTINGS}}"><span class="icon">⚙️</span> Configurações</a>
       {{NAV_ADMIN_ITEM}}
       <a href="/help" class="nav-item {{NAV_HELP}}"><span class="icon">❓</span> Ajuda & Barsi</a>
@@ -73,31 +75,31 @@
 
     <div class="sidebar-footer">
       <div>Servidor: <strong>TV Box ARM64</strong></div>
-      <div style="color: var(--accent); margin-top: 2px;">● {{AI_PROVIDER}} Ativo</div>
+      <div class="e32 e269">● {{AI_PROVIDER}} Ativo</div>
     </div>
   </aside>
 
-  <div class="sidebar-overlay" onclick="toggleSidebar()"></div>
+  <div class="sidebar-overlay" data-on-click="toggleSidebar"></div>
 
   <!-- CONTEÚDO PRINCIPAL -->
   <div class="main-wrapper">
     <header class="topbar">
       <div class="topbar-left">
-        <button class="btn-hamburger" onclick="toggleSidebar()" aria-label="Abrir Menu">☰</button>
+        <button class="btn-hamburger" data-on-click="toggleSidebar" aria-label="Abrir Menu">☰</button>
         <h1 class="page-title">{{PAGE_HEADING}}</h1>
       </div>
       <div class="topbar-right">
-        <button id="pwa-install-btn" class="btn-theme-toggle" style="display: none; width: auto; padding: 0 0.65rem; font-size: 0.82rem; gap: 0.35rem; font-weight: 500;" onclick="instalarPWA()" title="Instalar aplicativo no dispositivo">
+        <button id="pwa-install-btn" class="btn-theme-toggle e109 e65 e113 e179 e2 e293" data-on-click="instalarPWA" title="Instalar aplicativo no dispositivo">
           <span>📱</span> <span>Instalar App</span>
         </button>
-        <button id="theme-toggle-btn" class="btn-theme-toggle" onclick="toggleTheme()" title="Alternar Modo Claro / Escuro" aria-label="Alternar Tema">
+        <button id="theme-toggle-btn" class="btn-theme-toggle" data-on-click="toggleTheme" title="Alternar Modo Claro / Escuro" aria-label="Alternar Tema">
           <span id="theme-icon">🌙</span>
         </button>
         <span class="badge-status" id="sync-status">● ONLINE</span>
         <div class="telemetry-pill">{{FREE_MB}} MB livre | RSS {{RSS_MB}} MB</div>
         <div class="user-pill">
           <span>👤 {{USER_NAME}}</span>
-          <form method="POST" action="/logout" style="display: inline; margin: 0;">
+          <form method="POST" action="/logout" class="e107 e95">
             <input type="hidden" name="csrf_token" value="{{CSRF_TOKEN}}">
             <button type="submit" class="btn-logout" title="Encerrar Sessão">Sair</button>
           </form>
@@ -106,11 +108,11 @@
     </header>
 
     <!-- PWA offline-first: selo de idade, resumo do snapshot e fila de lancamentos -->
-    <div id="offline-banner" style="display: none; margin: 0.75rem 1rem 0; padding: 0.6rem 0.9rem; border-radius: 8px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.4); font-size: 0.85rem;"></div>
-    <details style="margin: 0.5rem 1rem 0; font-size: 0.85rem;">
-      <summary style="cursor: pointer;">📴 Offline / lançamento rápido</summary>
-      <div id="offline-resumo" style="margin-top: 0.4rem; color: var(--text-muted);">Snapshot ainda não sincronizado neste aparelho.</div>
-      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; align-items: center;">
+    <div id="offline-banner" class="e109 e102 e143 e336 e238 e74 e181"></div>
+    <details class="e101 e181">
+      <summary class="e83">📴 Offline / lançamento rápido</summary>
+      <div id="offline-resumo" class="e262 e38">Snapshot ainda não sincronizado neste aparelho.</div>
+      <div class="e105 e170 e5 e263 e279">
         <select id="offline-tipo" class="tbl-input">
           <option value="provento_recebido">Provento recebido</option>
           <option value="aporte_registrado">Aporte</option>
@@ -120,21 +122,21 @@
         <input id="offline-data" class="tbl-input" type="date">
         <button id="offline-registrar" class="btn btn-primary" type="button">Registrar</button>
       </div>
-      <div style="margin-top: 0.35rem; color: var(--text-muted);">Sem servidor, o lançamento fica na fila do aparelho e sincroniza sozinho quando a TV Box voltar (reenviar não duplica).</div>
-      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; align-items: center;">
+      <div class="e260 e38">Sem servidor, o lançamento fica na fila do aparelho e sincroniza sozinho quando a TV Box voltar (reenviar não duplica).</div>
+      <div class="e105 e170 e5 e264 e279">
         <span>Saldo de caixa/RDB:</span>
         <input id="offline-caixa-valor" class="tbl-input" type="number" min="0" step="0.01" placeholder="Valor R$" size="10">
         <input id="offline-caixa-data" class="tbl-input" type="date">
         <button id="offline-caixa-registrar" class="btn" type="button">Registrar saldo</button>
       </div>
-      <div style="margin-top: 0.35rem; color: var(--text-muted);">O OFX só mostra aplicações/resgates do RDB; o saldo registrado é a âncora e os movimentos posteriores ajustam. Patrimônio total = bolsa + caixa.</div>
-      <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; align-items: center;">
+      <div class="e260 e38">O OFX só mostra aplicações/resgates do RDB; o saldo registrado é a âncora e os movimentos posteriores ajustam. Patrimônio total = bolsa + caixa.</div>
+      <div class="e105 e170 e5 e264 e279">
         <span>Aporte mensal:</span>
         <input id="offline-aporte-valor" class="tbl-input" type="number" min="0" step="0.01" placeholder="Valor R$" size="10">
         <input id="offline-aporte-vigencia" class="tbl-input" type="date" title="Vigência (vazio = hoje; data futura programa o reajuste)">
         <button id="offline-aporte-definir" class="btn" type="button">Definir aporte</button>
       </div>
-      <div style="margin-top: 0.35rem; color: var(--text-muted);">O aporte definido vale para a sugestão de alocação no servidor e no aparelho. Data futura programa o reajuste (ex.: novo valor a partir de janeiro).</div>
+      <div class="e260 e38">O aporte definido vale para a sugestão de alocação no servidor e no aparelho. Data futura programa o reajuste (ex.: novo valor a partir de janeiro).</div>
     </details>
 
     <main class="content">

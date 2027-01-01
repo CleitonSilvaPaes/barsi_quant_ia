@@ -13,6 +13,7 @@ from barsi.services.ofx_service import OFXParserService
 from barsi.services.monthly_closing_service import MonthlyClosingService
 from barsi.services.early_warning_service import EarlyWarningService
 from barsi.api.common import (
+    aplicar_csp_nonce,
     get_current_user,
     require_role_action,
     get_user_budget_repo,
@@ -383,7 +384,7 @@ async def preview_monthly_closing_html(request: Request, mes_ano: Optional[str] 
     repo = get_user_budget_repo(request)
     closing_service = MonthlyClosingService(repo)
     html = closing_service.generate_html_report(target_month)
-    return HTMLResponse(content=html)
+    return HTMLResponse(content=aplicar_csp_nonce(request, html))
 
 # ----------------- ROTAS DE METAS FINANCEIRAS -----------------
 

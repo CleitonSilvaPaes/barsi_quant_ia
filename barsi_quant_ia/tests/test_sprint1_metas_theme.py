@@ -229,7 +229,7 @@ def test_theme_toggle_assets_and_markup():
     assert 'theme.css' in base_html
     assert 'barsi_theme' in base_html
     assert 'btn-theme-toggle' in base_html
-    assert 'toggleTheme()' in base_html
+    assert 'data-on-click="toggleTheme"' in base_html
 
     # Arquivo CSS de tema modular
     theme_css_file = os.path.join(os.path.dirname(__file__), "..", "src", "barsi", "api", "static", "css", "theme.css")

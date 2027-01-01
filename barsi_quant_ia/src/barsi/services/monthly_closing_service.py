@@ -158,13 +158,13 @@ class MonthlyClosingService:
                     <td><strong>{item.get('ticker', '-')}</strong></td>
                     <td>{item.get('data_pagamento', '-')}</td>
                     <td>{item.get('tipo', 'DIVIDENDO')}</td>
-                    <td style="text-align: right; font-weight: 600; color: #16a34a;">{fmt_brl(float(item.get('valor_total', 0.0)))}</td>
+                    <td class="dir-verde">{fmt_brl(float(item.get('valor_total', 0.0)))}</td>
                 </tr>
                 """
         else:
             div_rows_html = f"""
             <tr>
-                <td colspan="4" style="text-align: center; color: #64748b; padding: 0.75rem;">
+                <td colspan="4" class="vazio">
                     Nenhum dividendo registrado no período. Proventos projetados: {fmt_brl(d['proj_div_mensal'])}/mês.
                 </td>
             </tr>
@@ -173,29 +173,35 @@ class MonthlyClosingService:
         # Linhas de oportunidades
         radar_rows_html = ""
         for item in d["radar_oportunidades"]:
-            status_color = "#16a34a" if item["margem"] >= 0 else "#dc2626"
+            margem_classe = "margem-pos" if item["margem"] >= 0 else "margem-neg"
             radar_rows_html += f"""
             <tr>
-                <td><strong>{item['ticker']}</strong> <span style="font-size:0.75rem; color:#64748b;">({item['empresa']})</span></td>
+                <td><strong>{item['ticker']}</strong> <span class="empresa">({item['empresa']})</span></td>
                 <td>{item['setor']}</td>
-                <td style="text-align: right;">{fmt_brl(item['preco_atual'])}</td>
-                <td style="text-align: right; font-weight: 600;">{fmt_brl(item['preco_teto'])}</td>
-                <td style="text-align: right; color: {status_color}; font-weight: 700;">{item['margem']:+.1f}%</td>
-                <td style="text-align: right; font-weight: 600;">{item['dy_proj']:.1f}%</td>
-                <td style="text-align: center;"><span style="background: rgba(34,197,94,0.15); color:#16a34a; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700;">{item['status']}</span></td>
+                <td class="dir">{fmt_brl(item['preco_atual'])}</td>
+                <td class="dir-forte">{fmt_brl(item['preco_teto'])}</td>
+                <td class="{margem_classe}">{item['margem']:+.1f}%</td>
+                <td class="dir-forte">{item['dy_proj']:.1f}%</td>
+                <td class="centro"><span class="selo-status">{item['status']}</span></td>
             </tr>
             """
 
-        # Setores
+        # Setores (largura da barra como regra CSS gerada: style=
+        # inline nao passa na CSP do preview)
         setores_html = ""
-        for s in d["setores_dist"]:
+        setores_css = ""
+        for indice, s in enumerate(d["setores_dist"]):
+            setores_css += (
+                f"    .setor-largura-{indice} "
+                f"{{{{ width: {s['pct']}%; }}}}\n"
+            )
             setores_html += f"""
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; font-size: 0.85rem;">
-                <span style="font-weight: 500;">{s['setor']}</span>
-                <span style="font-weight: 700; color: #0284c7;">{s['pct']}% ({fmt_brl(s['valor'])})</span>
+            <div class="setor-linha">
+                <span class="setor-nome">{s['setor']}</span>
+                <span class="setor-pct">{s['pct']}% ({fmt_brl(s['valor'])})</span>
             </div>
-            <div style="background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 0.6rem;">
-                <div style="background: #0284c7; width: {s['pct']}%; height: 100%;"></div>
+            <div class="setor-trilha">
+                <div class="setor-barra setor-largura-{indice}"></div>
             </div>
             """
 
@@ -204,7 +210,7 @@ class MonthlyClosingService:
 <head>
   <meta charset="UTF-8">
   <title>Fechamento Barsi - {d['mes_ano']}</title>
-  <style>
+  <style nonce="{{{{CSP_NONCE}}}}">
     @page {{
       size: A4 portrait;
       margin: 10mm 12mm;
@@ -335,6 +341,30 @@ class MonthlyClosingService:
       color: #0369a1;
       font-style: italic;
     }}
+    .dir {{ text-align: right; }}
+    .dir-forte {{ text-align: right; font-weight: 600; }}
+    .dir-verde {{ text-align: right; font-weight: 600; color: #16a34a; }}
+    .centro {{ text-align: center; }}
+    .vazio {{ text-align: center; color: #64748b; padding: 0.75rem; }}
+    .empresa {{ font-size: 0.75rem; color: #64748b; }}
+    .selo-status {{ background: rgba(34,197,94,0.15); color: #16a34a; padding: 2px 6px; border-radius: 4px; font-size: 0.75rem; font-weight: 700; }}
+    .margem-pos {{ text-align: right; color: #16a34a; font-weight: 700; }}
+    .margem-neg {{ text-align: right; color: #dc2626; font-weight: 700; }}
+    .setor-linha {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; font-size: 0.85rem; }}
+    .setor-nome {{ font-weight: 500; }}
+    .setor-pct {{ font-weight: 700; color: #0284c7; }}
+    .setor-trilha {{ background: #e2e8f0; height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 0.6rem; }}
+    .setor-barra {{ background: #0284c7; height: 100%; }}
+    .emissao {{ font-size: 7pt; font-weight: normal; opacity: 0.85; }}
+    .kpi-sub {{ font-size: 7.5pt; color: #64748b; margin-top: 2px; }}
+    .azul {{ color: #0284c7; }}
+    .verde {{ color: #16a34a; }}
+    .roxo {{ color: #9333ea; }}
+    .laranja {{ color: #ea580c; }}
+    .poupanca {{ color: #0284c7; font-size: 9.5pt; }}
+    .budget-total {{ border-top: 1px solid #cbd5e1; margin-top: 4px; }}
+    .sem-ativo {{ color: #64748b; font-size: 8.5pt; }}
+{setores_css}
     .footer {{
       margin-top: 1.25rem;
       border-top: 1px solid #e2e8f0;
@@ -354,7 +384,7 @@ class MonthlyClosingService:
     </div>
     <div class="badge-month">
       <div>{d['mes_ano']}</div>
-      <div style="font-size: 7pt; font-weight: normal; opacity: 0.85;">Emissão: {d['data_emissao']}</div>
+      <div class="emissao">Emissão: {d['data_emissao']}</div>
     </div>
   </div>
 
@@ -362,23 +392,23 @@ class MonthlyClosingService:
   <div class="grid-kpi">
     <div class="kpi-card">
       <h4>Patrimônio Total</h4>
-      <div class="val" style="color: #0284c7;">{fmt_brl(d['patrimonio_total'])}</div>
-      <div style="font-size: 7.5pt; color: #64748b; margin-top: 2px;">{d['total_cotas']:,} cotas totais</div>
+      <div class="val azul">{fmt_brl(d['patrimonio_total'])}</div>
+      <div class="kpi-sub">{d['total_cotas']:,} cotas totais</div>
     </div>
     <div class="kpi-card">
       <h4>Proventos no Mês</h4>
-      <div class="val" style="color: #16a34a;">{fmt_brl(d['total_divs_mes'])}</div>
-      <div style="font-size: 7.5pt; color: #64748b; margin-top: 2px;">Ano: {fmt_brl(d['total_divs_ano'])}</div>
+      <div class="val verde">{fmt_brl(d['total_divs_mes'])}</div>
+      <div class="kpi-sub">Ano: {fmt_brl(d['total_divs_ano'])}</div>
     </div>
     <div class="kpi-card">
       <h4>Renda Mensal Projetada</h4>
-      <div class="val" style="color: #9333ea;">{fmt_brl(d['proj_div_mensal'])}/mês</div>
-      <div style="font-size: 7.5pt; color: #64748b; margin-top: 2px;">Anual: {fmt_brl(d['proj_div_anual'])}</div>
+      <div class="val roxo">{fmt_brl(d['proj_div_mensal'])}/mês</div>
+      <div class="kpi-sub">Anual: {fmt_brl(d['proj_div_anual'])}</div>
     </div>
     <div class="kpi-card">
       <h4>Yield on Cost Médio</h4>
-      <div class="val" style="color: #ea580c;">{d['yoc_medio']:.1f}% a.a.</div>
-      <div style="font-size: 7.5pt; color: #64748b; margin-top: 2px;">Retorno sobre custo real</div>
+      <div class="val laranja">{d['yoc_medio']:.1f}% a.a.</div>
+      <div class="kpi-sub">Retorno sobre custo real</div>
     </div>
   </div>
 
@@ -387,13 +417,13 @@ class MonthlyClosingService:
     <div>
       <div class="section-title">💰 Balanço de Fluxo & Poupança ({d['mes_ano']})</div>
       <div class="box-budget">
-        <div class="budget-row"><span>(+) Receitas / Entradas:</span> <strong style="color: #16a34a;">{fmt_brl(d['total_entradas'])}</strong></div>
+        <div class="budget-row"><span>(+) Receitas / Entradas:</span> <strong class="verde">{fmt_brl(d['total_entradas'])}</strong></div>
         <div class="budget-row"><span>(-) Despesas Fixas (Moradia/Educação):</span> <span>{fmt_brl(d['desp_fixa'])}</span></div>
         <div class="budget-row"><span>(-) Despesas Variáveis (Consumo):</span> <span>{fmt_brl(d['desp_variavel'])}</span></div>
         <div class="budget-row"><span>(-) Tributos & Taxas:</span> <span>{fmt_brl(d['tributos'])}</span></div>
-        <div class="budget-row" style="border-top: 1px solid #cbd5e1; margin-top: 4px;">
+        <div class="budget-row budget-total">
           <span>(=) Poupança Efetiva para Aporte:</span>
-          <strong style="color: #0284c7; font-size: 9.5pt;">{fmt_brl(d['poupanca_gerada'])} ({d['taxa_poupanca_pct']}%)</strong>
+          <strong class="poupanca">{fmt_brl(d['poupanca_gerada'])} ({d['taxa_poupanca_pct']}%)</strong>
         </div>
       </div>
     </div>
@@ -402,7 +432,7 @@ class MonthlyClosingService:
     <div>
       <div class="section-title">🏛️ Equilíbrio Setorial B.E.S.T.</div>
       <div class="box-budget">
-        {setores_html if setores_html else "<p style='color:#64748b; font-size:8.5pt;'>Nenhum ativo alocado no momento.</p>"}
+        {setores_html if setores_html else "<p class='sem-ativo'>Nenhum ativo alocado no momento.</p>"}
       </div>
     </div>
   </div>
@@ -415,7 +445,7 @@ class MonthlyClosingService:
         <th>Ativo</th>
         <th>Data do Pagamento</th>
         <th>Tipo</th>
-        <th style="text-align: right;">Valor Recebido</th>
+        <th class="dir">Valor Recebido</th>
       </tr>
     </thead>
     <tbody>
@@ -430,15 +460,15 @@ class MonthlyClosingService:
       <tr>
         <th>Ativo / Empresa</th>
         <th>Setor</th>
-        <th style="text-align: right;">Cotação</th>
-        <th style="text-align: right;">Preço Teto</th>
-        <th style="text-align: right;">Margem Segurança</th>
-        <th style="text-align: right;">DY Projetado</th>
-        <th style="text-align: center;">Recomendação</th>
+        <th class="dir">Cotação</th>
+        <th class="dir">Preço Teto</th>
+        <th class="dir">Margem Segurança</th>
+        <th class="dir">DY Projetado</th>
+        <th class="centro">Recomendação</th>
       </tr>
     </thead>
     <tbody>
-      {radar_rows_html if radar_rows_html else "<tr><td colspan='7' style='text-align:center;'>Nenhum ativo no radar.</td></tr>"}
+      {radar_rows_html if radar_rows_html else "<tr><td colspan='7' class='centro'>Nenhum ativo no radar.</td></tr>"}
     </tbody>
   </table>
 

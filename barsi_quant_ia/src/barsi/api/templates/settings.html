@@ -1,111 +1,111 @@
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">🔌 Teste de Conectividade dos Provedores (1 Clique)</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">Verifique a integridade das integrações externas sem precisar rodar comandos no terminal.</p>
+  <h3 class="e32 e188 e342">🔌 Teste de Conectividade dos Provedores (1 Clique)</h3>
+  <p class="e38 e181 e347">Verifique a integridade das integrações externas sem precisar rodar comandos no terminal.</p>
 
-  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1rem;">
-    <div class="stat-card" style="background:#1e293b;">
+  <div class="e106 e381 e13">
+    <div class="stat-card e220">
       <h4>Mercado & Cotações (B3)</h4>
-      <div style="font-size:1.1rem; font-weight:600; color:#fff; margin-bottom:0.5rem;">YFinance API</div>
-      <button class="btn btn-primary" onclick="testarConexao('yfinance')" style="width:100%; justify-content:center; font-size:0.8rem;">Testar YFinance</button>
-      <div id="res-yfinance" class="sub" style="margin-top:0.5rem;">Status: Aguardando teste</div>
+      <div class="e190 e294 e30 e342">YFinance API</div>
+      <button class="btn btn-primary e42 e363 e184" data-on-click="testarConexao" data-on-click-args='["yfinance"]'>Testar YFinance</button>
+      <div id="res-yfinance" class="sub e263">Status: Aguardando teste</div>
     </div>
 
-    <div class="stat-card" style="background:#1e293b;">
+    <div class="stat-card e220">
       <h4>Google Sheets & Drive</h4>
-      <div style="font-size:1.1rem; font-weight:600; color:#fff; margin-bottom:0.5rem;">GSpread Service Account</div>
-      <button class="btn btn-primary" onclick="testarConexao('sheets')" style="width:100%; justify-content:center; font-size:0.8rem;">Testar Google Sheets</button>
-      <div id="res-sheets" class="sub" style="margin-top:0.5rem;">Status: Aguardando teste</div>
+      <div class="e190 e294 e30 e342">GSpread Service Account</div>
+      <button class="btn btn-primary e42 e363 e184" data-on-click="testarConexao" data-on-click-args='["sheets"]'>Testar Google Sheets</button>
+      <div id="res-sheets" class="sub e263">Status: Aguardando teste</div>
     </div>
 
-    <div class="stat-card" style="background:#1e293b;">
+    <div class="stat-card e220">
       <h4>Notificações Telegram</h4>
-      <div style="font-size:1.1rem; font-weight:600; color:#fff; margin-bottom:0.5rem;">Telegram Bot API</div>
-      <button class="btn btn-primary" onclick="testarConexao('telegram')" style="width:100%; justify-content:center; font-size:0.8rem;">Enviar Alerta Teste</button>
-      <div id="res-telegram" class="sub" style="margin-top:0.5rem;">Status: Aguardando teste</div>
+      <div class="e190 e294 e30 e342">Telegram Bot API</div>
+      <button class="btn btn-primary e42 e363 e184" data-on-click="testarConexao" data-on-click-args='["telegram"]'>Enviar Alerta Teste</button>
+      <div id="res-telegram" class="sub e263">Status: Aguardando teste</div>
     </div>
 
-    <div class="stat-card" style="background:#1e293b;">
+    <div class="stat-card e220">
       <h4>Motor de Inteligência Artificial</h4>
-      <div style="font-size:1.1rem; font-weight:600; color:#fff; margin-bottom:0.5rem;">Rule Engine / Ollama</div>
-      <button class="btn btn-primary" onclick="testarConexao('ai')" style="width:100%; justify-content:center; font-size:0.8rem;">Testar Motor IA</button>
-      <div id="res-ai" class="sub" style="margin-top:0.5rem;">Status: Aguardando teste</div>
+      <div class="e190 e294 e30 e342">Rule Engine / Ollama</div>
+      <button class="btn btn-primary e42 e363 e184" data-on-click="testarConexao" data-on-click-args='["ai"]'>Testar Motor IA</button>
+      <div id="res-ai" class="sub e263">Status: Aguardando teste</div>
     </div>
   </div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">⚖️ Auditoria & Paridade das 3 Fontes (Sheets ↔ XLSX ↔ SQLite)</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">Garante 100% de integridade e divergência zero entre a Planilha Google Sheets, o Excel local (.xlsx) e o SQLite.</p>
+  <h3 class="e32 e188 e342">⚖️ Auditoria & Paridade das 3 Fontes (Sheets ↔ XLSX ↔ SQLite)</h3>
+  <p class="e38 e181 e347">Garante 100% de integridade e divergência zero entre a Planilha Google Sheets, o Excel local (.xlsx) e o SQLite.</p>
 
-  <div style="display:flex; justify-content:space-between; align-items:center; background:#1e293b; padding:1rem; border-radius:6px; margin-bottom:1rem; flex-wrap:wrap; gap:1rem;">
+  <div class="e105 e365 e279 e220 e154 e335 e349 e170 e13">
     <div>
-      <div id="sync-health-status" style="font-weight:700; font-size:1.1rem; color:var(--green);">🟢 Verificando paridade...</div>
-      <div id="sync-health-sub" style="font-size:0.8rem; color:var(--text-muted);">Comparando posições ativas...</div>
+      <div id="sync-health-status" class="e295 e190 e35">🟢 Verificando paridade...</div>
+      <div id="sync-health-sub" class="e184 e38">Comparando posições ativas...</div>
     </div>
-    <div style="display:flex; gap:0.5rem;">
-      <button class="btn btn-outline" onclick="verificarParidade()">🔍 Auditar Agora</button>
-      <button class="btn btn-green" onclick="reconciliarFontes('sheets')">🔄 Reconciliar (Master: Sheets)</button>
-      <button class="btn btn-amber" onclick="reconciliarFontes('sqlite')">🔄 Reconciliar (Master: SQLite)</button>
+    <div class="e105 e7">
+      <button class="btn btn-outline" data-on-click="verificarParidade">🔍 Auditar Agora</button>
+      <button class="btn btn-green" data-on-click="reconciliarFontes" data-on-click-args='["sheets"]'>🔄 Reconciliar (Master: Sheets)</button>
+      <button class="btn btn-amber" data-on-click="reconciliarFontes" data-on-click-args='["sqlite"]'>🔄 Reconciliar (Master: SQLite)</button>
     </div>
   </div>
 
-  <div id="sync-divergences-box" style="display:none; background:#090d16; border:1px solid var(--amber); border-radius:6px; padding:0.75rem 1rem; font-size:0.85rem; color:#f8fafc; margin-bottom:0.5rem;"></div>
+  <div id="sync-divergences-box" class="e109 e218 e76 e335 e147 e181 e27 e342"></div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">📈 Histórico Real de Cotações Diárias (YFinance)</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Baixa o histórico diário de fechamento dos últimos 12 meses para os 10 ativos B.E.S.T. e recalcula a curva patrimonial real no SQLite.</p>
-  <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
-    <button class="btn btn-primary" onclick="sincronizarHistoricoYFinance()">⚡ Sincronizar Histórico 12 Meses</button>
-    <span id="hist-sync-status" style="font-size:0.82rem; color:var(--text-muted);">Status: Pronto</span>
+  <h3 class="e32 e188 e342">📈 Histórico Real de Cotações Diárias (YFinance)</h3>
+  <p class="e38 e181 e349">Baixa o histórico diário de fechamento dos últimos 12 meses para os 10 ativos B.E.S.T. e recalcula a curva patrimonial real no SQLite.</p>
+  <div class="e105 e13 e279 e170">
+    <button class="btn btn-primary" data-on-click="sincronizarHistoricoYFinance">⚡ Sincronizar Histórico 12 Meses</button>
+    <span id="hist-sync-status" class="e179 e38">Status: Pronto</span>
   </div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">🔐 Autenticação em Duas Etapas (2FA TOTP RFC 6238)</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Proteja o acesso administrativo adicionando uma camada extra compatível com Google Authenticator, Authy e 1Password.</p>
+  <h3 class="e32 e188 e342">🔐 Autenticação em Duas Etapas (2FA TOTP RFC 6238)</h3>
+  <p class="e38 e181 e349">Proteja o acesso administrativo adicionando uma camada extra compatível com Google Authenticator, Authy e 1Password.</p>
   
-  <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap; margin-bottom:1rem;">
-    <button class="btn btn-primary" onclick="iniciarSetup2FA()">📱 Configurar Novo 2FA</button>
-    <button class="btn btn-outline" onclick="desativar2FA()">❌ Desativar 2FA</button>
+  <div class="e105 e13 e279 e170 e349">
+    <button class="btn btn-primary" data-on-click="iniciarSetup2FA">📱 Configurar Novo 2FA</button>
+    <button class="btn btn-outline" data-on-click="desativar2FA">❌ Desativar 2FA</button>
   </div>
 
-  <div id="totp-setup-box" style="display:none; background:#090d16; border:1px solid var(--border); border-radius:6px; padding:1.25rem; margin-top:1rem;">
-    <h4 style="color:#fff; margin-bottom:0.5rem;">1. Cadastre a chave manual no seu aplicativo autenticador (o segredo nao e enviado a servico externo de QR):</h4>
-    <div style="display:flex; gap:1.5rem; align-items:center; flex-wrap:wrap; margin-bottom:1rem;">
-      <img id="totp-qr-img" src="" alt="QR Code 2FA" style="border-radius:6px; background:#fff; padding:6px; width:150px; height:150px;" />
+  <div id="totp-setup-box" class="e109 e218 e77 e335 e151 e267">
+    <h4 class="e30 e342">1. Cadastre a chave manual no seu aplicativo autenticador (o segredo nao e enviado a servico externo de QR):</h4>
+    <div class="e105 e12 e279 e170 e349">
+      <img id="totp-qr-img" src="" alt="QR Code 2FA" class="e335 e222 e162 e48 e86" />
       <div>
-        <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:0.25rem;">Chave secreta manual:</div>
-        <code id="totp-secret-key" style="font-size:1rem; color:var(--accent); letter-spacing:1px; background:#1e293b; padding:0.25rem 0.5rem; border-radius:4px;"></code>
+        <div class="e184 e38 e338">Chave secreta manual:</div>
+        <code id="totp-secret-key" class="e200 e32 e353 e220 e120 e334"></code>
       </div>
     </div>
-    <h4 style="color:#fff; margin-bottom:0.5rem;">2. Digite o código de 6 dígitos gerado no app para confirmar:</h4>
-    <div style="display:flex; gap:0.5rem; align-items:center; max-width:320px;">
-      <input type="text" id="totp-confirm-code" class="tbl-input" placeholder="000000" maxlength="6" style="text-align:center; font-size:1.1rem; letter-spacing:3px;" />
-      <button class="btn btn-green" onclick="confirmarAtivacao2FA()">Confirmar & Ativar</button>
+    <h4 class="e30 e342">2. Digite o código de 6 dígitos gerado no app para confirmar:</h4>
+    <div class="e105 e7 e279 e202">
+      <input type="text" id="totp-confirm-code" class="tbl-input e276 e190 e354" placeholder="000000" maxlength="6" />
+      <button class="btn btn-green" data-on-click="confirmarAtivacao2FA">Confirmar & Ativar</button>
     </div>
   </div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">💵 Lançamento de Dividendos Reais Recebidos (P0)</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1rem;">Registre proventos creditados na conta da corretora para alimentar o histórico real e cálculo de Yield on Cost.</p>
+  <h3 class="e32 e188 e342">💵 Lançamento de Dividendos Reais Recebidos (P0)</h3>
+  <p class="e38 e181 e349">Registre proventos creditados na conta da corretora para alimentar o histórico real e cálculo de Yield on Cost.</p>
   
-  <form onsubmit="lancarDividendo(event)" style="display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:0.75rem; align-items:end;">
+  <form data-on-submit="lancarDividendo" data-on-submit-args='["@event"]' class="e106 e375 e9 e280">
     <div>
-      <label style="font-size:0.75rem; color:var(--text-muted);">TICKER</label>
-      <input type="text" id="div-ticker" class="tbl-input" placeholder="BBAS3" required style="text-transform:uppercase;" />
+      <label class="e175 e38">TICKER</label>
+      <input type="text" id="div-ticker" class="tbl-input e360" placeholder="BBAS3" required />
     </div>
     <div>
-      <label style="font-size:0.75rem; color:var(--text-muted);">DATA PAGTO</label>
+      <label class="e175 e38">DATA PAGTO</label>
       <input type="date" id="div-data" class="tbl-input" required />
     </div>
     <div>
-      <label style="font-size:0.75rem; color:var(--text-muted);">VALOR TOTAL (R$)</label>
+      <label class="e175 e38">VALOR TOTAL (R$)</label>
       <input type="number" step="0.01" min="0.01" id="div-total" class="tbl-input" placeholder="150.00" required />
     </div>
     <div>
-      <label style="font-size:0.75rem; color:var(--text-muted);">TIPO</label>
+      <label class="e175 e38">TIPO</label>
       <select id="div-tipo" class="tbl-input">
         <option value="DIVIDENDO">Dividendo</option>
         <option value="JCP">JCP</option>
@@ -113,62 +113,62 @@
       </select>
     </div>
     <div>
-      <button type="submit" class="btn btn-green" style="width:100%; justify-content:center;">➕ Registrar Provento</button>
+      <button type="submit" class="btn btn-green e42 e363">➕ Registrar Provento</button>
     </div>
   </form>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">💾 Backup & Segurança de Dados</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">Baixe uma cópia completa do banco SQLite com todo o histórico de análises, extratos e posições.</p>
+  <h3 class="e32 e188 e342">💾 Backup & Segurança de Dados</h3>
+  <p class="e38 e181 e347">Baixe uma cópia completa do banco SQLite com todo o histórico de análises, extratos e posições.</p>
 
-  <div style="display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+  <div class="e105 e13 e279 e170">
     <a href="/api/backup/download" class="btn btn-green" download>📥 Baixar Banco SQLite (barsi_memory.db)</a>
-    <span style="font-size:0.8rem; color:var(--text-muted);">Tamanho estimado: ~250 KB • Zero dependência de nuvem proprietária</span>
+    <span class="e184 e38">Tamanho estimado: ~250 KB • Zero dependência de nuvem proprietária</span>
   </div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">⏰ Scheduler de Execução Automática (Abordagem C - Híbrida)</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">
+  <h3 class="e32 e188 e342">⏰ Scheduler de Execução Automática (Abordagem C - Híbrida)</h3>
+  <p class="e38 e181 e347">
     Controla quando o <code>barsi-sync.timer</code> executa o pipeline. O systemd dispara o heartbeat a cada 5 min na TV Box, mas o app só executa se o slot atual estiver habilitado abaixo.
   </p>
 
-  <div style="display:grid; grid-template-columns: auto 1fr; gap:0.75rem; align-items:center;">
-    <label style="font-weight:600; font-size:0.85rem;">Ativo:</label>
-    <input type="checkbox" id="sched-enabled" onchange="salvarScheduler()" />
+  <div class="e106 e371 e9 e279">
+    <label class="e294 e181">Ativo:</label>
+    <input type="checkbox" id="sched-enabled" data-on-change="salvarScheduler" />
 
-    <label style="font-weight:600; font-size:0.85rem;">Dias (ISO 1=Seg..7=Dom):</label>
-    <div id="sched-days" style="display:flex; gap:0.5rem; flex-wrap:wrap;"></div>
+    <label class="e294 e181">Dias (ISO 1=Seg..7=Dom):</label>
+    <div id="sched-days" class="e105 e7 e170"></div>
 
-    <label style="font-weight:600; font-size:0.85rem;">Horas (0-23):</label>
-    <div id="sched-hours" style="display:flex; gap:0.4rem; flex-wrap:wrap;"></div>
+    <label class="e294 e181">Horas (0-23):</label>
+    <div id="sched-hours" class="e105 e5 e170"></div>
 
-    <label style="font-weight:600; font-size:0.85rem;">Minuto (0-59):</label>
-    <input type="number" id="sched-minute" min="0" max="59" class="tbl-input" style="width:80px;" onchange="salvarScheduler()" />
+    <label class="e294 e181">Minuto (0-59):</label>
+    <input type="number" id="sched-minute" min="0" max="59" class="tbl-input e60" data-on-change="salvarScheduler" />
 
-    <label style="font-weight:600; font-size:0.85rem;">Próximo slot:</label>
-    <div id="sched-next" style="font-family:monospace; color:var(--green); font-weight:700;">—</div>
+    <label class="e294 e181">Próximo slot:</label>
+    <div id="sched-next" class="e292 e35 e295">—</div>
   </div>
 </div>
 
 <div class="card">
-  <h3 style="color: var(--accent); font-size: 1.05rem; margin-bottom: 0.5rem;">🔔 Notificações Proativas</h3>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">
+  <h3 class="e32 e188 e342">🔔 Notificações Proativas</h3>
+  <p class="e38 e181 e347">
     Ative ou desative tipos de alerta sem mexer no <code>.env</code>. As mudanças passam a valer instantaneamente em tempo real.
   </p>
-  <div id="notif-prefs-list" style="display:flex; flex-direction:column; gap:0.5rem; max-width:480px;"></div>
+  <div id="notif-prefs-list" class="e105 e352 e7 e206"></div>
 </div>
 
 <div class="card">
-  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem; flex-wrap:wrap; gap:0.5rem;">
-    <h3 style="color: var(--accent); font-size: 1.05rem; margin:0;">🎨 Artefatos & Relatórios Dinâmicos Personalizados</h3>
-    <a href="/analytics" class="btn btn-primary" style="font-size:0.8rem; padding:0.35rem 0.75rem;">➕ Construir Novo no Analytics</a>
+  <div class="e105 e365 e279 e342 e170 e7">
+    <h3 class="e32 e188 e95">🎨 Artefatos & Relatórios Dinâmicos Personalizados</h3>
+    <a href="/analytics" class="btn btn-primary e184 e130">➕ Construir Novo no Analytics</a>
   </div>
-  <p style="color: var(--text-muted); font-size: 0.85rem; margin-bottom: 1.25rem;">
+  <p class="e38 e181 e347">
     Gerencie todos os relatórios personalizados cadastrados no SQLite, com exportação para planilha Excel e controle de visibilidade em páginas.
   </p>
-  <div id="settings-artifacts-table-container" style="overflow-x: auto;">
+  <div id="settings-artifacts-table-container" class="e274">
     <table id="tbl-settings-artifacts">
       <thead>
         <tr>
@@ -177,11 +177,11 @@
           <th>Fonte</th>
           <th>Campos</th>
           <th>Exibição</th>
-          <th style="text-align:center;">Ações</th>
+          <th class="e276">Ações</th>
         </tr>
       </thead>
       <tbody id="tbody-settings-artifacts">
-        <tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Carregando artefatos...</td></tr>
+        <tr><td colspan="6" class="e276 e38">Carregando artefatos...</td></tr>
       </tbody>
     </table>
   </div>

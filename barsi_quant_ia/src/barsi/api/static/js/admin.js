@@ -14,19 +14,19 @@ async function carregarUsuarios() {
     users.forEach(u => {
       let badge2fa = "";
       if (u.totp_enabled) {
-        badge2fa = `<span style="color:var(--green); font-weight:600; font-size:0.8rem;">🔒 Ativo</span>`;
+        badge2fa = `<span class="e35 e294 e184">🔒 Ativo</span>`;
       } else if (u.role === "admin") {
         temAdminSem2FA = true;
-        badge2fa = `<span style="color:#ef4444; font-weight:600; font-size:0.8rem; background:rgba(239,68,68,0.12); padding:2px 8px; border-radius:4px; border:1px solid rgba(239,68,68,0.3);">⚠️ Sem 2FA (<a href="/settings" style="color:#fca5a5; text-decoration:underline;">ativar</a>)</span>`;
+        badge2fa = `<span class="e24 e294 e184 e235 e158 e334 e72">⚠️ Sem 2FA (<a href="/settings" class="e29 e367">ativar</a>)</span>`;
       } else {
-        badge2fa = `<span style="color:var(--text-muted); font-size:0.8rem;">Opcional</span>`;
+        badge2fa = `<span class="e38 e184">Opcional</span>`;
       }
 
       let emailGoogle = "—";
       if (u.email || u.google_id) {
         const emailTxt = u.email ? esc(u.email) : "Google Conectado";
-        const gBadge = u.google_id ? '<span title="Conta Google vinculada" style="margin-left:4px; cursor:help;">🌐</span>' : '';
-        emailGoogle = `<span style="font-size:0.8rem; color:#cbd5e1;">${emailTxt}</span>${gBadge}`;
+        const gBadge = u.google_id ? '<span title="Conta Google vinculada" class="e310 e81">🌐</span>' : '';
+        emailGoogle = `<span class="e184 e22">${emailTxt}</span>${gBadge}`;
       }
 
       rowsHtml += `
@@ -34,12 +34,12 @@ async function carregarUsuarios() {
           <td>#${Number(u.id) || 0}</td>
           <td><strong>${esc(u.username)}</strong></td>
           <td>${emailGoogle}</td>
-          <td><span class="badge-acumular" style="text-transform:uppercase;">${esc(u.role)}</span></td>
+          <td><span class="badge-acumular e360">${esc(u.role)}</span></td>
           <td>${badge2fa}</td>
-          <td style="color:var(--text-muted); font-size:0.8rem;">${esc(u.created_at || '—')}</td>
-          <td style="text-align:center; white-space:nowrap;">
-            <button type="button" class="btn btn-secondary" data-username="${esc(u.username)}" onclick="abrirModalTrocarSenha(${Number(u.id) || 0}, this.dataset.username)" style="padding:0.25rem 0.5rem; font-size:0.75rem;" title="Redefinir Senha">🔑 Senha</button>
-            <button type="button" class="btn btn-secondary" data-email="${esc(u.email || '')}" onclick="vincularEmail(${Number(u.id) || 0}, this.dataset.email)" style="padding:0.25rem 0.5rem; font-size:0.75rem; margin-left:4px;" title="Vincular Google">📧 Email</button>
+          <td class="e38 e184">${esc(u.created_at || '—')}</td>
+          <td class="e276 e318">
+            <button type="button" class="btn btn-secondary e120 e175" data-username="${esc(u.username)}" data-on-click="abrirModalTrocarSenha" data-on-click-args='[${Number(u.id) || 0},"@dataset.username"]' title="Redefinir Senha">🔑 Senha</button>
+            <button type="button" class="btn btn-secondary e120 e175 e310" data-email="${esc(u.email || '')}" data-on-click="vincularEmail" data-on-click-args='[${Number(u.id) || 0},"@dataset.email"]' title="Vincular Google">📧 Email</button>
           </td>
         </tr>
       `;
@@ -51,7 +51,7 @@ async function carregarUsuarios() {
       warnEl.style.display = temAdminSem2FA ? "block" : "none";
     }
   } catch (err) {
-    document.getElementById("tbl-users").innerHTML = `<tr><td colspan="7" style="color:var(--red);">Erro ao carregar usuários: ${esc(err)}</td></tr>`;
+    document.getElementById("tbl-users").innerHTML = `<tr><td colspan="7" class="e36">Erro ao carregar usuários: ${esc(err)}</td></tr>`;
   }
 }
 

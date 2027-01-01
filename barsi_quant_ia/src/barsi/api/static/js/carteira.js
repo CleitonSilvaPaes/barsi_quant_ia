@@ -16,7 +16,7 @@ async function carregarCarteira() {
     }
     aplicarFiltros();
   } catch (err) {
-    document.getElementById("tbl-body").innerHTML = `<tr><td colspan="13" style="color:var(--red); text-align:center;">Erro ao carregar carteira: ${err}</td></tr>`;
+    document.getElementById("tbl-body").innerHTML = `<tr><td colspan="13" class="e36 e276">Erro ao carregar carteira: ${err}</td></tr>`;
   }
 }
 
@@ -85,40 +85,40 @@ function renderizarTabela(data) {
       <tr data-ticker="${esc(p.ticker)}" data-row="${p.row_index}" data-preco="${preco}">
         <td>
           <strong>${esc(p.ticker)}</strong>
-          <div style="font-size:0.75rem; color:var(--text-muted);">${esc(p.setor || 'B.E.S.T.')} • ${esc(p.empresa || '')}</div>
+          <div class="e175 e38">${esc(p.setor || 'B.E.S.T.')} • ${esc(p.empresa || '')}</div>
         </td>
-        <td style="text-align: right;">
-          <input type="number" class="tbl-input input-qtd" value="${qtdAtual}" min="0" ${readOnlyAttr} oninput="recalcularTotais()" style="width:75px; text-align:right;" />
+        <td class="e277">
+          <input type="number" class="tbl-input input-qtd e59 e277" value="${qtdAtual}" min="0" ${readOnlyAttr} data-on-input="recalcularTotais" />
         </td>
-        <td style="text-align: right;">
-          <input type="number" class="tbl-input input-aporte" value="${qtdAporte}" min="0" ${readOnlyAttr} oninput="recalcularTotais()" style="width:75px; text-align:right;" />
+        <td class="e277">
+          <input type="number" class="tbl-input input-aporte e59 e277" value="${qtdAporte}" min="0" ${readOnlyAttr} data-on-input="recalcularTotais" />
         </td>
-        <td style="text-align: right; font-weight:600; color:#94a3b8;" class="cell-qtd-total">${qtdTotal}</td>
-        <td style="text-align: right;">R$ ${preco.toFixed(2)}</td>
-        <td style="text-align: right;">
-          <input type="number" step="0.01" class="tbl-input input-teto" value="${p.teto.toFixed(2)}" ${readOnlyAttr} oninput="recalcularPorTeto(this)" style="width:75px; text-align:right;" title="Editar Preço Teto" />
+        <td class="cell-qtd-total e277 e294 e20" >${qtdTotal}</td>
+        <td class="e277">R$ ${preco.toFixed(2)}</td>
+        <td class="e277">
+          <input type="number" step="0.01" class="tbl-input input-teto e59 e277" value="${p.teto.toFixed(2)}" ${readOnlyAttr} data-on-input="recalcularPorTeto" data-on-input-args='["@this"]' title="Editar Preço Teto" />
         </td>
-        <td style="text-align: right;">
-          <input type="number" step="0.1" class="tbl-input input-margem" value="${p.margem.toFixed(1)}" ${readOnlyAttr} oninput="recalcularPorMargem(this)" style="width:65px; text-align:right; color:${margemColor}; font-weight:700;" title="Editar Margem (%)" />
+        <td class="e277">
+          <input type="number" step="0.1" class="tbl-input input-margem" value="${p.margem.toFixed(1)}" ${readOnlyAttr} data-on-input="recalcularPorMargem" data-on-input-args='["@this"]' data-estilo="width:65px; text-align:right; color:${margemColor}; font-weight:700;" title="Editar Margem (%)" />
         </td>
-        <td style="text-align: right;">
-          <input type="number" step="0.01" class="tbl-input input-cmedio" value="${(p.custo_medio || 0).toFixed(2)}" ${readOnlyAttr} style="width:75px; text-align:right;" title="Preço Médio de Aquisição" />
+        <td class="e277">
+          <input type="number" step="0.01" class="tbl-input input-cmedio e59 e277" value="${(p.custo_medio || 0).toFixed(2)}" ${readOnlyAttr} title="Preço Médio de Aquisição" />
         </td>
-        <td style="text-align: right; color: var(--green); font-weight: 600;" title="Yield on Cost: Proventos / Custo Médio">
+        <td class="e277 e35 e294" title="Yield on Cost: Proventos / Custo Médio">
           ${p.yield_on_cost > 0 ? p.yield_on_cost.toFixed(2) + '%' : '-'}
         </td>
-        <td style="text-align: right;">
-          <input type="number" step="0.01" class="tbl-input input-dpa" value="${p.div_proj.toFixed(2)}" ${readOnlyAttr} style="width:75px; text-align:right;" />
+        <td class="e277">
+          <input type="number" step="0.01" class="tbl-input input-dpa e59 e277" value="${p.div_proj.toFixed(2)}" ${readOnlyAttr} />
         </td>
-        <td style="text-align: right;">
-          <input type="number" step="0.01" class="tbl-input input-patrimonio" value="${valAtual.toFixed(2)}" ${readOnlyAttr} oninput="recalcularPorPatrimonio(this)" style="width:90px; text-align:right; font-weight:600;" title="Editar Patrimônio Atual" />
+        <td class="e277">
+          <input type="number" step="0.01" class="tbl-input input-patrimonio e62 e277 e294" value="${valAtual.toFixed(2)}" ${readOnlyAttr} data-on-input="recalcularPorPatrimonio" data-on-input-args='["@this"]' title="Editar Patrimônio Atual" />
         </td>
-        <td style="text-align: right; color: var(--green); font-weight: 600;" class="cell-total-aporte">R$ ${valAporte.toFixed(2)}</td>
-        <td style="text-align: center;"><span class="${esc(badgeClass)}">${esc(p.status)}</span></td>
+        <td class="cell-total-aporte e277 e35 e294" >R$ ${valAporte.toFixed(2)}</td>
+        <td class="e276"><span class="${esc(badgeClass)}">${esc(p.status)}</span></td>
         <td><input type="text" class="tbl-input input-fb" value="${esc(p.feedback || '')}" placeholder="Ex: Priorizar compras em margem > 15%" ${readOnlyAttr} /></td>
-        <td style="text-align: center; white-space:nowrap;">
-          <button data-ticker="${esc(p.ticker)}" onclick="abrirDrawer(this.dataset.ticker)" class="btn btn-outline" style="padding:0.2rem 0.45rem; font-size:0.8rem;" title="Ver detalhes">👁️</button>
-          <button data-ticker="${esc(p.ticker)}" onclick="excluirPosicao(this.dataset.ticker)" class="btn btn-outline" style="padding:0.2rem 0.45rem; font-size:0.8rem; color:var(--red);" title="Excluir ativo">🗑️</button>
+        <td class="e276 e318">
+          <button data-ticker="${esc(p.ticker)}" data-on-click="abrirDrawer" data-on-click-args='["@dataset.ticker"]' class="btn btn-outline e123 e184" title="Ver detalhes">👁️</button>
+          <button data-ticker="${esc(p.ticker)}" data-on-click="excluirPosicao" data-on-click-args='["@dataset.ticker"]' class="btn btn-outline e123 e184 e36" title="Excluir ativo">🗑️</button>
         </td>
       </tr>
     `;
@@ -451,7 +451,7 @@ async function carregarPayoutScoreDrawer(ticker) {
     renderizarBarrasPayout(data.contributions || {});
   } catch (err) {
     loading.style.display = "block";
-    loading.innerHTML = `<span style="color:var(--text-muted); font-size:0.75rem;">Dados de sustentabilidade de dividendos indisponíveis para este ativo.</span>`;
+    loading.innerHTML = `<span class="e38 e175">Dados de sustentabilidade de dividendos indisponíveis para este ativo.</span>`;
   }
 }
 
@@ -462,7 +462,7 @@ function renderizarBarrasPayout(contribs) {
 
   const entries = Object.entries(contribs);
   if (entries.length === 0) {
-    container.innerHTML = `<div style="font-size:0.75rem; color:var(--text-muted);">Sem fatores decompostos.</div>`;
+    container.innerHTML = `<div class="e175 e38">Sem fatores decompostos.</div>`;
     return;
   }
 
@@ -485,12 +485,12 @@ function renderizarBarrasPayout(contribs) {
     row.style.fontSize = "0.72rem";
 
     row.innerHTML = `
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <span style="color:#cbd5e1;">${esc(meta.icon)} ${esc(meta.label)}</span>
-        <strong style="color:${color}; font-family:monospace;">${sign}${val.toFixed(2)}</strong>
+      <div class="e105 e365 e279">
+        <span class="e22">${esc(meta.icon)} ${esc(meta.label)}</span>
+        <strong data-estilo="color:${color}; font-family:monospace;">${sign}${val.toFixed(2)}</strong>
       </div>
-      <div style="width:100%; height:4px; background:rgba(255,255,255,0.06); border-radius:2px; overflow:hidden;">
-        <div style="height:100%; width:${widthPct}%; background:${color}; border-radius:2px;"></div>
+      <div class="e42 e92 e240 e332 e166">
+        <div data-estilo="height:100%; width:${widthPct}%; background:${color}; border-radius:2px;"></div>
       </div>
     `;
 
@@ -559,14 +559,14 @@ async function carregarArtefatosCarteira() {
       card.className = "card";
       card.style.margin = "0";
       card.innerHTML = `
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+        <div class="e105 e365 e279 e344">
           <div>
-            <h4 style="color: var(--accent); font-size: 0.95rem; margin: 0;">${esc(art.name)}</h4>
-            <span style="font-size: 0.72rem; color: var(--text-muted);">${esc(art.description || art.data_source)}</span>
+            <h4 class="e32 e186 e95">${esc(art.name)}</h4>
+            <span class="e173 e38">${esc(art.description || art.data_source)}</span>
           </div>
-          <a href="/api/artifacts/${art.id}/export" class="btn btn-outline" style="padding: 0.2rem 0.5rem; font-size: 0.75rem;">📥 Excel</a>
+          <a href="/api/artifacts/${art.id}/export" class="btn btn-outline e126 e175">📥 Excel</a>
         </div>
-        <div class="chart-container" style="height: 240px;">
+        <div class="chart-container e88">
           <canvas id="carteira-art-canvas-${art.id}"></canvas>
         </div>
       `;
