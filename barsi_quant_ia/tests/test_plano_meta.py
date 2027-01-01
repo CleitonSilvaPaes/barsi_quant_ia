@@ -181,8 +181,9 @@ def test_acompanhamento_realizado_contra_plano(tmp_path):
                 ("a4", "2027-01-08", -100.0)):
             conn.execute(
                 "INSERT INTO transacoes (fitid, data, mes_ano, tipo,"
-                " valor, descricao, categoria_id, user_id) VALUES"
-                " (?, ?, ?, 'DEBIT', ?, 'aporte', ?, 1)",
+                " valor, descricao, categoria, categoria_id, user_id)"
+                " VALUES (?, ?, ?, 'DEBIT', ?, 'aporte',"
+                " 'Aporte Ações/FIIs', ?, 1)",
                 (fitid, data, data[:7], valor, cat_id))
         conn.commit()
 
@@ -217,7 +218,7 @@ def test_acompanhamento_sem_base_declara_pendencia():
     ac = d["acompanhamento"]
     assert ac["dy"]["dy_carteira_pct"] == 9.6
     assert ac["desvio"] is None
-    assert any("snapshot mensal anterior" in p
+    assert any("snapshot mensal anterior com ancora" in p
                for p in ac["pendencias"])
     tela = (SRC / "api" / "templates" / "aportes.html").read_text(
         encoding="utf-8")

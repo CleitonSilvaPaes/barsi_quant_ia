@@ -230,8 +230,7 @@ def acompanhamento(repo, posicoes, bolsa: float,
                 conn,
                 "SELECT COUNT(*), COALESCE(SUM(-t.valor), 0)"
                 " FROM transacoes t"
-                " JOIN expense_categories c ON t.categoria_id = c.id"
-                " WHERE c.kind = 'investimento' AND t.tipo = 'DEBIT'"
+                " WHERE t.categoria = 'Aporte Ações/FIIs'"
                 " AND t.mes_ano = ?"
                 " AND (t.user_id = ? OR (t.user_id IS NULL AND ? = 1))",
                 (mes, user_id, user_id))
@@ -257,8 +256,7 @@ def acompanhamento(repo, posicoes, bolsa: float,
             conn,
             "SELECT COUNT(*), COALESCE(SUM(-t.valor), 0)"
             " FROM transacoes t"
-            " JOIN expense_categories c ON t.categoria_id = c.id"
-            " WHERE c.kind = 'investimento' AND t.tipo = 'DEBIT'"
+            " WHERE t.categoria = 'Aporte Ações/FIIs'"
             " AND t.mes_ano = ?"
             " AND (t.user_id = ? OR (t.user_id IS NULL AND ? = 1))",
             (f"{hoje.year:04d}-{hoje.month:02d}", user_id, user_id))
@@ -276,8 +274,9 @@ def acompanhamento(repo, posicoes, bolsa: float,
                 "nota": ("mes em andamento; o dinheiro do aporte "
                          "existe depois do salario, dia 5 ou 8"),
             },
-            "fonte": ("transacoes OFX classificadas como "
-                      "investimento; planejado e o aporte "
+            "fonte": ("transacoes OFX da categoria Aporte "
+                      "Acoes/FIIs, liquido de compras menos "
+                      "creditos; planejado e o aporte "
                       "configurado vigente em cada mes"),
         }
         if not planejado_completo:
@@ -301,13 +300,17 @@ def acompanhamento(repo, posicoes, bolsa: float,
                 " FROM portfolio_snapshots WHERE user_id = ?"
                 " AND substr(data_snapshot, 1, 7) >= ?"
                 " AND substr(data_snapshot, 1, 7) < ?"
+                " AND EXISTS (SELECT 1 FROM saldo_caixa_registros s"
+                " WHERE s.user_id = portfolio_snapshots.user_id"
+                " AND s.data <= portfolio_snapshots.data_snapshot)"
                 " ORDER BY data_snapshot ASC LIMIT 1",
                 (user_id, f"{limite[0]:04d}-{limite[1]:02d}",
                  f"{hoje.year:04d}-{hoje.month:02d}"))
             if not base:
                 pendencias.append(
                     "desvio de patrimonio: nenhum snapshot mensal "
-                    "anterior nos ultimos 12 meses")
+                    "anterior com ancora de caixa nos ultimos "
+                    "12 meses")
             else:
                 data_base = date.fromisoformat(str(base[0])[:10])
                 ancora = _consulta(
