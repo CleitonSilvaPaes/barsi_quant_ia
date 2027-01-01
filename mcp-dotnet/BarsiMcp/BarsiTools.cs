@@ -345,6 +345,20 @@ public sealed class BarsiTools(string dbPath, int userId = 1)
     {
         private const int MaxAtivos = 4;
 
+        // JsonValue.GetValue<long>() nao converte um no criado como int
+        // (lanca InvalidOperationException), e o contrario tambem vale.
+        // Le o inteiro em qualquer largura em que ele tenha sido gravado.
+        private static long LerInteiro(JsonNode? no) => no switch
+        {
+            null => 0L,
+            JsonValue v when v.TryGetValue<long>(out var l) => l,
+            JsonValue v when v.TryGetValue<int>(out var i) => i,
+            JsonValue v when v.TryGetValue<JsonElement>(out var e) => e.GetInt64(),
+            JsonValue v when v.TryGetValue<double>(out var d) => (long)d,
+            _ => throw new InvalidOperationException(
+                $"valor JSON nao inteiro: {no?.ToJsonString()}"),
+        };
+
         private static double Score(Candidato c, double pesoAtual, double pesoAlvo)
         {
             var margem = Math.Clamp(c.Margem, 0, 100) / 100.0;
@@ -490,7 +504,7 @@ public sealed class BarsiTools(string dbPath, int userId = 1)
                     gastoSetor[setor] = gastoSetor.GetValueOrDefault(setor) + valor;
                     if (ja is not null)
                     {
-                        ja["cotas"] = ja["cotas"]!.GetValue<long>() + cotas;
+                        ja["cotas"] = LerInteiro(ja["cotas"]) + cotas;
                         ja["valor"] = Math.Round(ja["valor"]!.GetValue<double>() + valor, 2);
                     }
                     else

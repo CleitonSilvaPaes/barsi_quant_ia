@@ -104,6 +104,16 @@ try
             && limitada["excluidos"]![0]!["motivos"]![0]!.GetValue<string>()
                 .Contains("fora do limite de 4 ativos"),
             "sugestao_alocacao declara quem ficou fora pelo limite");
+        // Regressao: a segunda passada acumula cotas sobre o no criado
+        // como int na primeira; ler como long lancava excecao no CI.
+        var somaCotas = limitada["sugestoes"]!.AsArray()
+            .Sum(s => long.Parse(s!["cotas"]!.ToJsonString()));
+        var somaValor = limitada["sugestoes"]!.AsArray()
+            .Sum(s => s!["valor"]!.GetValue<double>());
+        Checar(somaCotas > 0
+            && Math.Abs(somaValor - limitada["total_alocado"]!.GetValue<double>()) < 0.01
+            && limitada["total_alocado"]!.GetValue<double>() <= 1000.0,
+            "sugestao_alocacao acumula cotas entre passadas sem excecao");
     }
     finally
     {
