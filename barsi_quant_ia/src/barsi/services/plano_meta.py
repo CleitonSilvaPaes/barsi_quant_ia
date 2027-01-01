@@ -339,9 +339,14 @@ def acompanhamento(repo, posicoes, bolsa: float,
                         + (float(mov[0]) if mov else 0.0), 2)
                     patrimonio_base = round(
                         float(base[1]) + caixa_base, 2)
+                    # So meses inteiros decorridos: no comeco do
+                    # mes o aporte ainda nao caiu (salario dia 5
+                    # ou 8) e nao vira desvio falso.
                     meses_decorridos = (
                         (hoje.year - data_base.year) * 12
-                        + (hoje.month - data_base.month))
+                        + (hoje.month - data_base.month)
+                        - (1 if hoje.day < data_base.day else 0))
+                    meses_decorridos = max(0, meses_decorridos)
                     esperado = _trajetoria(
                         patrimonio_base, 0.0, data_base, agenda, meta,
                         rentabilidade_anual_pct, crescimento_aporte_pct,

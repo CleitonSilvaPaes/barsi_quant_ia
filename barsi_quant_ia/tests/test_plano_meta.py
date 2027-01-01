@@ -202,12 +202,14 @@ def test_acompanhamento_realizado_contra_plano(tmp_path):
     assert ar["diferenca"] == 0.0
     assert ar["mes_corrente"]["realizado"] == 100.0
     dv = ac["desvio"]
-    # base 31/10: bolsa 800 + caixa 9.200 = 10.000; esperado em
-    # 3 meses sem rendimento: 10.000 + 3 x 790,35 = 12.371,05
+    # base 31/10: bolsa 800 + caixa 9.200 = 10.000; em 10/01 sao
+    # 2 meses inteiros decorridos, esperado sem rendimento:
+    # 10.000 + 2 x 790,35 = 11.580,70
     assert dv["patrimonio_base"] == 10000.0
-    assert dv["esperado_hoje_simulado"] == 12371.05
+    assert dv["meses_decorridos"] == 2
+    assert dv["esperado_hoje_simulado"] == 11580.70
     assert dv["patrimonio_hoje"] == 10000.0
-    assert dv["desvio_valor"] == -2371.05
+    assert dv["desvio_valor"] == -1580.70
     assert dv["desvio_meses"] == 3
     assert ac["pendencias"] == []
 
