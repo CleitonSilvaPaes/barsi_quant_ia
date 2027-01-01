@@ -27,6 +27,7 @@ def _casos():
             "max_por_ativo": float(cab[4]),
             "max_por_setor": float(cab[5]),
             "dy_minimo": float(cab[6]),
+            "max_ativos": int(cab[7]) or None,
         }
         candidatos, esperado, sugestoes, excluidos = [], None, [], []
         i += 1

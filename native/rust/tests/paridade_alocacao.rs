@@ -29,6 +29,7 @@ fn paridade_com_o_python() {
             max_por_ativo: pf(campos[4]),
             max_por_setor: pf(campos[5]),
             dy_minimo: pf(campos[6]),
+            max_ativos: campos[7].parse().expect("max_ativos do vetor"),
         };
 
         let mut candidatos = Vec::new();

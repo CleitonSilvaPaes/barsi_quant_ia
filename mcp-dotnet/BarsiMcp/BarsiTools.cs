@@ -334,12 +334,17 @@ public sealed class BarsiTools(string dbPath, int userId = 1)
 
     /// <summary>
     /// Porta fiel das regras de domain/allocation.py: piso de DY, margem
-    /// nao negativa, veto DSS, teto 40% por ativo e 50% por setor, alvo
-    /// proporcional ao score em duas passadas, cotas inteiras, sobra em
-    /// caixa e motivo por sugestao. Nenhuma ordem e executada.
+    /// nao negativa, veto DSS, no maximo 4 ativos por sugestao (foco sem
+    /// pulverizar; quem fica fora sai com motivo, e vaga de quem nao
+    /// cabe em nenhuma cota passa ao proximo do ranking), teto 40% por
+    /// ativo e 50% por setor, alvo proporcional ao score em duas
+    /// passadas, cotas inteiras, sobra em caixa e motivo por sugestao.
+    /// Nenhuma ordem e executada.
     /// </summary>
     private static class Alocacao
     {
+        private const int MaxAtivos = 4;
+
         private static double Score(Candidato c, double pesoAtual, double pesoAlvo)
         {
             var margem = Math.Clamp(c.Margem, 0, 100) / 100.0;
@@ -357,6 +362,7 @@ public sealed class BarsiTools(string dbPath, int userId = 1)
                 {
                     ["sugestoes"] = new JsonArray(),
                     ["caixa_restante"] = Math.Round(orcamento, 2),
+                    ["max_ativos"] = MaxAtivos,
                     ["motivo"] = "orcamento zerado",
                 };
 
@@ -381,26 +387,92 @@ public sealed class BarsiTools(string dbPath, int userId = 1)
                     ["excluidos"] = excluidos,
                     ["caixa_restante"] = Math.Round(orcamento, 2),
                     ["dy_minimo"] = dyMinimo,
+                    ["max_ativos"] = MaxAtivos,
                     ["motivo"] = "nenhum candidato passa nas regras Barsi/DSS",
                 };
 
             var patrimonio = candidatos.Sum(c => c.ValorAtual);
             var pesoPadrao = 1.0 / elegiveis.Count;
+            // OrderByDescending e estavel: empate mantem a ordem de entrada.
             var ranqueados = elegiveis
                 .Select(c => (C: c,
                     Score: Score(c, patrimonio > 0 ? c.ValorAtual / patrimonio : 0, pesoPadrao),
-                    PesoAtual: patrimonio > 0 ? c.ValorAtual / patrimonio : 0.0))
+                    PesoAtual: patrimonio > 0 ? c.ValorAtual / patrimonio : 0.0,
+                    Ordem: 0))
                 .OrderByDescending(x => x.Score)
+                .Select((x, i) => (x.C, x.Score, x.PesoAtual, Ordem: i))
                 .ToList();
-            var somaScores = ranqueados.Sum(x => x.Score);
-            if (somaScores == 0) somaScores = 1.0;
 
+            var selecionados = ranqueados.Take(MaxAtivos).ToList();
+            var fila = ranqueados.Skip(MaxAtivos).ToList();
+            var semCota = new List<(Candidato C, double Score, double PesoAtual, int Ordem)>();
+            List<JsonObject> sugestoes;
+            double restante;
+            while (true)
+            {
+                (sugestoes, restante) = Alocar(orcamento, selecionados);
+                var comCota = sugestoes
+                    .Select(x => x["ticker"]!.GetValue<string>()).ToHashSet();
+                var zeros = selecionados
+                    .Where(x => !comCota.Contains(x.C.Ticker)).ToList();
+                if (zeros.Count == 0 || fila.Count == 0)
+                {
+                    semCota.AddRange(zeros);
+                    break;
+                }
+                // Vaga de quem nao coube passa ao proximo do ranking.
+                semCota.Add(zeros[0]);
+                selecionados.Remove(zeros[0]);
+                selecionados.Add(fila[0]);
+                fila.RemoveAt(0);
+                selecionados.Sort((a, b) => a.Ordem.CompareTo(b.Ordem));
+            }
+            foreach (var (x, motivo) in semCota
+                         .Select(x => (x, "sem cota dentro do orcamento e tetos"))
+                         .Concat(fila.Select(x =>
+                             (x, $"fora do limite de {MaxAtivos} ativos por aporte")))
+                         .OrderBy(t => t.x.Ordem))
+                excluidos.Add(new JsonObject
+                {
+                    ["ticker"] = x.C.Ticker,
+                    ["motivos"] = new JsonArray { motivo },
+                });
+
+            sugestoes.Sort((a, b) =>
+                b["valor"]!.GetValue<double>().CompareTo(a["valor"]!.GetValue<double>()));
+            var totalAlocado = Math.Round(orcamento - restante, 2);
+            var dyMedio = totalAlocado > 0
+                ? Math.Round(sugestoes.Sum(s =>
+                    s["valor"]!.GetValue<double>() * s["dy"]!.GetValue<double>()) / totalAlocado, 2)
+                : 0.0;
+            var arr = new JsonArray();
+            foreach (var s in sugestoes) arr.Add(s);
+            return new JsonObject
+            {
+                ["sugestoes"] = arr,
+                ["excluidos"] = excluidos,
+                ["total_alocado"] = totalAlocado,
+                ["caixa_restante"] = Math.Round(restante, 2),
+                ["dy_minimo"] = dyMinimo,
+                ["max_ativos"] = MaxAtivos,
+                ["dy_medio_ponderado_aporte"] = dyMedio,
+                ["renda_anual_estimada_aporte"] = Math.Round(totalAlocado * dyMedio / 100.0, 2),
+                ["aviso"] = "Sugestao explicavel, nao e ordem: confira antes de aportar.",
+            };
+        }
+
+        private static (List<JsonObject>, double) Alocar(
+            double orcamento,
+            List<(Candidato C, double Score, double PesoAtual, int Ordem)> selecionados)
+        {
+            var somaScores = selecionados.Sum(x => x.Score);
+            if (somaScores == 0) somaScores = 1.0;
             var restante = orcamento;
             var gastoSetor = new Dictionary<string, double>();
             var sugestoes = new List<JsonObject>();
             for (var passada = 0; passada < 2; passada++)
             {
-                foreach (var (c, score, pesoAtual) in ranqueados)
+                foreach (var (c, score, pesoAtual, _) in selecionados)
                 {
                     if (restante <= 0) break;
                     var setor = string.IsNullOrEmpty(c.Setor) ? "sem_setor" : c.Setor;
@@ -438,27 +510,7 @@ public sealed class BarsiTools(string dbPath, int userId = 1)
                     }
                 }
             }
-
-            sugestoes.Sort((a, b) =>
-                b["valor"]!.GetValue<double>().CompareTo(a["valor"]!.GetValue<double>()));
-            var totalAlocado = Math.Round(orcamento - restante, 2);
-            var dyMedio = totalAlocado > 0
-                ? Math.Round(sugestoes.Sum(s =>
-                    s["valor"]!.GetValue<double>() * s["dy"]!.GetValue<double>()) / totalAlocado, 2)
-                : 0.0;
-            var arr = new JsonArray();
-            foreach (var s in sugestoes) arr.Add(s);
-            return new JsonObject
-            {
-                ["sugestoes"] = arr,
-                ["excluidos"] = excluidos,
-                ["total_alocado"] = totalAlocado,
-                ["caixa_restante"] = Math.Round(restante, 2),
-                ["dy_minimo"] = dyMinimo,
-                ["dy_medio_ponderado_aporte"] = dyMedio,
-                ["renda_anual_estimada_aporte"] = Math.Round(totalAlocado * dyMedio / 100.0, 2),
-                ["aviso"] = "Sugestao explicavel, nao e ordem: confira antes de aportar.",
-            };
+            return (sugestoes, restante);
         }
     }
 }

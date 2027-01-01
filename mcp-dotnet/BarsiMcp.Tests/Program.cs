@@ -76,6 +76,41 @@ try
     Checar(alocacao["excluidos"]!.AsArray().Count == 1,
         "sugestao_alocacao declara o excluido com motivo");
 
+    // Limite de 4 ativos por aporte: banco proprio com 6 elegiveis.
+    var dbLimite = Path.Combine(Path.GetTempPath(), $"barsi-mcp-limite-{Guid.NewGuid():N}.db");
+    try
+    {
+        using (var conn = new SqliteConnection($"Data Source={dbLimite}"))
+        {
+            conn.Open();
+            using var cmd = conn.CreateCommand();
+            cmd.CommandText = """
+                CREATE TABLE positions (ticker TEXT PRIMARY KEY, setor TEXT, qtd_antes INTEGER,
+                    qtd_aporte INTEGER, preco_atual REAL, div_proj REAL, margem_seguranca REAL);
+                INSERT INTO positions VALUES ('FOCO03','s0',0,0,10.0,1.0,50.0);
+                INSERT INTO positions VALUES ('FOCO13','s1',0,0,10.0,1.1,45.0);
+                INSERT INTO positions VALUES ('FOCO23','s2',0,0,10.0,1.2,40.0);
+                INSERT INTO positions VALUES ('FOCO33','s3',0,0,10.0,1.3,35.0);
+                INSERT INTO positions VALUES ('FOCO43','s4',0,0,10.0,1.4,30.0);
+                INSERT INTO positions VALUES ('FOCO53','s5',0,0,10.0,1.5,25.0);
+                """;
+            cmd.ExecuteNonQuery();
+        }
+        var limitada = new BarsiTools(dbLimite).SugestaoAlocacao(1000.0);
+        Checar(limitada["sugestoes"]!.AsArray().Count == 4
+            && limitada["max_ativos"]!.GetValue<int>() == 4,
+            "sugestao_alocacao limita a 4 ativos por aporte");
+        Checar(limitada["excluidos"]!.AsArray().Count == 2
+            && limitada["excluidos"]![0]!["motivos"]![0]!.GetValue<string>()
+                .Contains("fora do limite de 4 ativos"),
+            "sugestao_alocacao declara quem ficou fora pelo limite");
+    }
+    finally
+    {
+        SqliteConnection.ClearAllPools();
+        if (File.Exists(dbLimite)) File.Delete(dbLimite);
+    }
+
     var zerada = tools.SugestaoAlocacao(0);
     Checar(zerada["sugestoes"]!.AsArray().Count == 0, "orcamento zerado nao sugere nada");
 

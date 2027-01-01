@@ -137,7 +137,7 @@ def test_snapshot_carrega_plano_e_tela_mostra_card():
     assert "Precisa de reforço" in tela
     sw = (SRC / "api" / "static" / "service-worker.js").read_text(
         encoding="utf-8")
-    assert "barsi-pwa-v1.25" in sw
+    assert "barsi-pwa-v1.26" in sw
 
 
 def test_acompanhamento_realizado_contra_plano(tmp_path):

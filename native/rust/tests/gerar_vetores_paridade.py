@@ -96,6 +96,59 @@ def casos_fixos():
         {"ticker": "ORFA3", "preco": 10.0, "dy": 10.0,
          "margem_seguranca": 30.0, "dss_score": 0.9},
     ], {})
+    # Limite de 4 ativos: seis elegiveis, os dois de menor score ficam
+    # fora com motivo declarado.
+    yield ("limite-4-ativos", 1000.0, [
+        {"ticker": f"FOCO{i}3", "setor": f"Setor{i}", "preco": 10.0,
+         "dy": 10.0 + i, "margem_seguranca": 50.0 - 5 * i,
+         "dss_score": 0.9}
+        for i in range(6)
+    ], {})
+    # Empate de score no corte: ordem de entrada decide quem entra.
+    yield ("limite-4-empate", 1000.0, [
+        {"ticker": f"EMP{i}3", "setor": f"Setor{i}", "preco": 10.0,
+         "dy": 10.0, "margem_seguranca": 30.0, "dss_score": 0.9}
+        for i in range(6)
+    ], {})
+    # Menos de 4 elegiveis: limite nao exclui ninguem.
+    yield ("limite-menos-de-4", 1000.0, [
+        {"ticker": f"POUC{i}3", "setor": f"Setor{i}", "preco": 10.0,
+         "dy": 10.0, "margem_seguranca": 30.0 - i, "dss_score": 0.9}
+        for i in range(3)
+    ], {})
+    # Escolhido caro demais para uma cota: a vaga passa ao proximo.
+    yield ("limite-vaga-preenchida", 1000.0, [
+        {"ticker": "CARO3", "setor": "Setor0", "preco": 900.0, "dy": 14.0,
+         "margem_seguranca": 90.0, "dss_score": 1.0},
+    ] + [
+        {"ticker": f"BAR{i}3", "setor": f"Setor{i + 1}", "preco": 10.0,
+         "dy": 10.0, "margem_seguranca": 30.0 - i, "dss_score": 0.9}
+        for i in range(5)
+    ], {})
+    # Teto de setor interagindo com o limite: topo e todo de FIIs, o
+    # setor trava em 50%, vagas sem cota passam adiante ate o banco.
+    yield ("limite-teto-setor", 1000.0, [
+        {"ticker": f"FII{i}11", "setor": "FIIs", "preco": 10.0,
+         "dy": 12.0 - 0.5 * i, "margem_seguranca": 60.0 - 5 * i,
+         "dss_score": 0.95}
+        for i in range(5)
+    ] + [
+        {"ticker": "BANC3", "setor": "Bancos", "preco": 10.0, "dy": 9.5,
+         "margem_seguranca": 10.0, "dss_score": 0.8},
+    ], {})
+    # Limite configuravel menor e limite desligado.
+    yield ("limite-2-ativos", 1000.0, [
+        {"ticker": f"DUO{i}3", "setor": f"Setor{i}", "preco": 10.0,
+         "dy": 10.0 + i, "margem_seguranca": 50.0 - 5 * i,
+         "dss_score": 0.9}
+        for i in range(5)
+    ], {"max_ativos": 2})
+    yield ("limite-desligado", 1000.0, [
+        {"ticker": f"LIV{i}3", "setor": f"Setor{i}", "preco": 10.0,
+         "dy": 10.0 + i, "margem_seguranca": 50.0 - 5 * i,
+         "dss_score": 0.9}
+        for i in range(6)
+    ], {"max_ativos": None})
 
 
 def casos_gerados(n=200, semente=20261225):
@@ -126,6 +179,8 @@ def casos_gerados(n=200, semente=20261225):
         if rng.random() < 0.2:
             params["max_por_ativo"] = rng.choice([0.25, 0.4, 0.6])
             params["max_por_setor"] = rng.choice([0.4, 0.5, 0.8])
+        if rng.random() < 0.4:
+            params["max_ativos"] = rng.choice([1, 2, 3, 4, 6, None])
         orcamento = round(rng.uniform(10.0, 6000.0), 2)
         yield (f"gerado-{i:03d}", orcamento, candidatos, params)
 
@@ -145,6 +200,7 @@ def serializar(casos):
             f(params.get("max_por_ativo", 0.40)),
             f(params.get("max_por_setor", 0.50)),
             f(params.get("dy_minimo", 9.0)),
+            str(params.get("max_ativos", 4) or 0),
         ]))
         for c in candidatos:
             linhas.append("|".join([

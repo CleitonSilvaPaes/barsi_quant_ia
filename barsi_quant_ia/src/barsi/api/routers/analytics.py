@@ -151,7 +151,7 @@ async def get_simulador(request: Request):
         return JSONResponse(content=[])
 
 @router.get("/api/alocacao")
-async def get_alocacao(request: Request, orcamento: float = None, dy_minimo: float = 9.0):
+async def get_alocacao(request: Request, orcamento: float = None, dy_minimo: float = 9.0, max_ativos: int = 4):
     """Sugestao de alocacao do aporte (regras Barsi + restricoes explicaveis)."""
     user = get_current_user(request)
     if not user:
@@ -168,7 +168,7 @@ async def get_alocacao(request: Request, orcamento: float = None, dy_minimo: flo
         "margem_seguranca": p.margem_seguranca,
         "valor_atual": (p.qtd_antes or 0) * (p.preco_atual or 0.0),
     } for p in posicoes]
-    resultado = sugerir_alocacao(float(orcamento), candidatos, patrimonio, dy_minimo=float(dy_minimo))
+    resultado = sugerir_alocacao(float(orcamento), candidatos, patrimonio, dy_minimo=float(dy_minimo), max_ativos=max_ativos if max_ativos > 0 else None)
     resultado["patrimonio"] = round(patrimonio, 2)
     resultado["orcamento"] = float(orcamento)
     return JSONResponse(content=resultado)

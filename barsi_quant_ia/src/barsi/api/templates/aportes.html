@@ -113,6 +113,9 @@
            <span><strong>${esc(s.ticker)}</strong> <span class="e38 e184">${esc(s.motivo)}</span></span>
            <span>${s.cotas} cotas = <strong>${formatBRL(s.valor)}</strong></span>
          </div>`).join("") +
+        ((d.excluidos || []).filter(e => (e.motivos || []).some(m => m.includes("limite de"))).length
+          ? `<div class="e315 e38 e184">Fora pelo limite de ${d.max_ativos || 4} ativos por aporte: ${(d.excluidos || []).filter(e => (e.motivos || []).some(m => m.includes("limite de"))).map(e => esc(e.ticker)).join(", ")}</div>`
+          : "") +
         `<div class="e315 e38 e184">DY médio do aporte: <strong>${(d.dy_medio_ponderado_aporte || 0).toFixed(1)}%</strong> (piso ${d.dy_minimo || 9}%, meta da carteira ≥10%) · renda estimada ${formatBRL(d.renda_anual_estimada_aporte || 0)}/ano · Caixa restante: ${formatBRL(d.caixa_restante)} · ${d.aviso}</div>`;
     } catch (e) { el.innerText = "Erro ao calcular alocação: " + e; }
   }
