@@ -48,6 +48,16 @@
   <div id="saude-alertas" class="e179 e34 e264"></div>
 </div>
 
+<!-- Fechamento mensal: conferencia de leitura, mesmo card web/app -->
+<div class="card" id="card-fechamento-mensal">
+  <div class="e105 e365 e279 e344">
+    <h3 class="e32 e188 e95">🗓️ Fechamento do mês anterior</h3>
+    <span id="fechamento-estado" class="e184 e38">Carregando...</span>
+  </div>
+  <div id="fechamento-itens" class="e179 e34 e264"></div>
+  <div class="e38">Rotina: último pregão grava o snapshot · primeiro pregão coleta o rendimento · OFX do mês atualiza o caixa · aporte depois do salário (dia 5 ou 8)</div>
+</div>
+
 <div class="actions-bar">
   <button class="btn btn-primary" data-on-click="executarSync">🚀 Rodar Análise Completa B3 & IA</button>
   <a href="/carteira" class="btn">💼 Ver Carteira & Custódia</a>
@@ -444,9 +454,34 @@
     }
   }
 
+  async function carregarFechamentoMensal() {
+    const estado = document.getElementById('fechamento-estado');
+    const caixa = document.getElementById('fechamento-itens');
+    try {
+      const res = await fetch('/api/fechamento-mensal');
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const d = await res.json();
+      estado.textContent = d.fechado
+        ? '✅ ' + d.mes + ' fechado'
+        : '⚠️ ' + d.mes + ': ' + d.pendencias.length + ' pendência(s)';
+      caixa.textContent = '';
+      (d.itens || []).forEach(function (i) {
+        const linha = document.createElement('div');
+        const marca = i.estado === 'ok' ? '✅'
+          : (i.estado === 'pendente' ? '⚠️' : 'ℹ️');
+        linha.textContent = marca + ' ' + i.titulo + ': ' + i.detalhe;
+        caixa.appendChild(linha);
+      });
+    } catch (e) {
+      // Replica/offline: declara indisponivel, nao inventa numero.
+      estado.textContent = 'Indisponível agora (offline ou réplica)';
+    }
+  }
+
   window.addEventListener("DOMContentLoaded", () => {
     carregarHome();
     carregarSaudeCaixa();
+    carregarFechamentoMensal();
     carregarQuant();
     carregarArtefatosHome();
   });

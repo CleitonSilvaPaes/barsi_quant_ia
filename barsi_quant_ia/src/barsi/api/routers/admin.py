@@ -380,3 +380,26 @@ async def saude_caixa(request: Request):
     from barsi.services.saude_caixa import coletar_saude_caixa
     return coletar_saude_caixa(settings.sqlite_db_path, START_TIME)
 
+@router.get("/api/fechamento-mensal")
+async def fechamento_mensal(request: Request, mes: str = ""):
+    """Conferencia de leitura do fechamento mensal (autenticado).
+
+    Sem ``mes`` confere o mes anterior. Somente leitura: declara
+    snapshot, ancora do caixa, OFX, varredura, proventos e aporte
+    vigente, com pendencia declarada em vez de numero inventado.
+    """
+    user = get_current_user(request)
+    if not user:
+        raise HTTPException(status_code=401, detail="Não autenticado")
+    from barsi.services.fechamento_mensal import (
+        conferir_fechamento_mensal,
+    )
+    try:
+        return conferir_fechamento_mensal(
+            settings.sqlite_db_path,
+            user_id=int(user.get("uid", user.get("id", 1))),
+            mes=mes or None)
+    except ValueError:
+        raise HTTPException(status_code=422,
+                            detail="mes deve ser YYYY-MM")
+
