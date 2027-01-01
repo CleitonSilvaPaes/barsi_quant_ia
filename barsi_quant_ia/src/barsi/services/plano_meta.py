@@ -20,6 +20,8 @@ Regras declaradas da simulacao (sem ordem e sem promessa):
   calculada sobre a bolsa fingindo ser o total; a ausencia e
   declarada. Conta conjunta fora do plano nao entra em nada aqui.
 """
+import os
+import sqlite3
 from datetime import date
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -30,6 +32,7 @@ REFORCO_DEZEMBRO_PADRAO = 6_167.0     # 13o + ferias, padrao do plano
 PRAZO_PADRAO_MESES = 48
 HORIZONTE_MESES = 600
 DY_MINIMO = 9.0  # mesmo piso da sugestao; nao muda aqui
+DY_META_CARTEIRA_PCT = 10.0  # meta de DY da carteira do investidor
 
 
 def _somar_meses(ano: int, mes: int, delta: int) -> Tuple[int, int]:
@@ -152,6 +155,240 @@ def simular(patrimonio: float, aporte_mes: float, hoje: date,
     }
 
 
+def _consulta(conn, sql, params=()):
+    try:
+        return conn.execute(sql, params).fetchone()
+    except sqlite3.Error:
+        return None
+
+
+def _meses_fechados(hoje: date, quantidade: int = 3) -> List[str]:
+    meses = []
+    ano, mes = hoje.year, hoje.month
+    for _ in range(quantidade):
+        ano, mes = _somar_meses(ano, mes, -1)
+        meses.append(f"{ano:04d}-{mes:02d}")
+    return list(reversed(meses))
+
+
+def acompanhamento(repo, posicoes, bolsa: float,
+                   patrimonio: Optional[float], hoje: date,
+                   agenda: List[Tuple[date, float]], meta: float,
+                   rentabilidade_anual_pct: float,
+                   crescimento_aporte_pct: float,
+                   reforco_dezembro: float) -> Dict[str, Any]:
+    """Realizado contra o plano: aporte feito, DY e desvio.
+
+    Somente leitura. Realizado vem de fonte declarada (transacoes
+    OFX de investimento, posicoes atuais, snapshots mensais); o
+    esperado e simulacao com as premissas editaveis. Ausencia vira
+    pendencia declarada, nunca numero inventado.
+    """
+    pendencias: List[str] = []
+
+    # DY atual da carteira contra a meta de 10%: provento projetado
+    # por cota das posicoes sobre o valor de bolsa de hoje.
+    renda_anual = round(sum((p.div_proj or 0.0) * (p.qtd_antes or 0)
+                            for p in posicoes), 2)
+    if bolsa > 0:
+        dy_carteira = round(renda_anual / bolsa * 100, 2)
+        dy = {
+            "dy_carteira_pct": dy_carteira,
+            "dy_meta_pct": DY_META_CARTEIRA_PCT,
+            "diferenca_pp": round(dy_carteira - DY_META_CARTEIRA_PCT, 2),
+            "renda_anual_estimada": renda_anual,
+            "fonte": ("provento projetado por cota das posicoes "
+                      "atuais sobre o valor de bolsa de hoje; "
+                      "estimativa, nao provento recebido"),
+        }
+    else:
+        dy = None
+        pendencias.append("DY da carteira: sem posicao em bolsa hoje")
+
+    aporte_realizado = None
+    desvio = None
+    db_path = getattr(repo, "db_path", None)
+    user_id = getattr(repo, "user_id", 1)
+    if not db_path or not os.path.exists(db_path):
+        pendencias.append(
+            "aporte realizado e desvio: banco nao encontrado")
+        return {"dy": dy, "aporte_realizado": None, "desvio": None,
+                "pendencias": pendencias}
+
+    with sqlite3.connect(f"file:{db_path}?mode=ro", uri=True) as conn:
+        # Aporte realizado: transacoes OFX de investimento (DEBIT)
+        # nos ultimos 3 meses fechados, contra o configurado vigente
+        # em cada mes. Mes corrente a parte, pois o salario so cai
+        # dia 5 ou 8.
+        meses = _meses_fechados(hoje)
+        por_mes = []
+        total_realizado = 0.0
+        total_planejado = 0.0
+        planejado_completo = True
+        for mes in meses:
+            linha = _consulta(
+                conn,
+                "SELECT COUNT(*), COALESCE(SUM(-t.valor), 0)"
+                " FROM transacoes t"
+                " JOIN expense_categories c ON t.categoria_id = c.id"
+                " WHERE c.kind = 'investimento' AND t.tipo = 'DEBIT'"
+                " AND t.mes_ano = ?"
+                " AND (t.user_id = ? OR (t.user_id IS NULL AND ? = 1))",
+                (mes, user_id, user_id))
+            realizado = round(float(linha[1]), 2) if linha else 0.0
+            config = _consulta(
+                conn,
+                "SELECT valor FROM aporte_mensal_config"
+                " WHERE user_id = ? AND substr(vigencia_inicio, 1, 7)"
+                " <= ? ORDER BY vigencia_inicio DESC, id DESC LIMIT 1",
+                (user_id, mes))
+            planejado = round(float(config[0]), 2) if config else None
+            if planejado is None:
+                planejado_completo = False
+            else:
+                total_planejado += planejado
+            total_realizado += realizado
+            por_mes.append({
+                "mes": mes, "realizado": realizado,
+                "transacoes": int(linha[0]) if linha else 0,
+                "planejado": planejado,
+            })
+        linha = _consulta(
+            conn,
+            "SELECT COUNT(*), COALESCE(SUM(-t.valor), 0)"
+            " FROM transacoes t"
+            " JOIN expense_categories c ON t.categoria_id = c.id"
+            " WHERE c.kind = 'investimento' AND t.tipo = 'DEBIT'"
+            " AND t.mes_ano = ?"
+            " AND (t.user_id = ? OR (t.user_id IS NULL AND ? = 1))",
+            (f"{hoje.year:04d}-{hoje.month:02d}", user_id, user_id))
+        aporte_realizado = {
+            "meses_fechados": por_mes,
+            "total_realizado": round(total_realizado, 2),
+            "total_planejado": (round(total_planejado, 2)
+                                if planejado_completo else None),
+            "diferenca": (round(total_realizado - total_planejado, 2)
+                          if planejado_completo else None),
+            "mes_corrente": {
+                "mes": f"{hoje.year:04d}-{hoje.month:02d}",
+                "realizado": round(float(linha[1]), 2) if linha else 0.0,
+                "transacoes": int(linha[0]) if linha else 0,
+                "nota": ("mes em andamento; o dinheiro do aporte "
+                         "existe depois do salario, dia 5 ou 8"),
+            },
+            "fonte": ("transacoes OFX classificadas como "
+                      "investimento; planejado e o aporte "
+                      "configurado vigente em cada mes"),
+        }
+        if not planejado_completo:
+            pendencias.append(
+                "aporte planejado: sem configuracao vigente em "
+                "algum mes do periodo")
+
+        # Desvio de patrimonio: snapshot mensal mais antigo dos
+        # ultimos 12 meses (com pelo menos 1 mes) e a base; o
+        # esperado hoje e a trajetoria simulada a partir dela com
+        # as premissas editaveis. Caixa da base = ancora ate a data
+        # do snapshot + movimentos RDB do OFX entre ancora e base.
+        if patrimonio is None:
+            pendencias.append(
+                "desvio de patrimonio: sem caixa confirmado hoje")
+        else:
+            limite = _somar_meses(hoje.year, hoje.month, -12)
+            base = _consulta(
+                conn,
+                "SELECT data_snapshot, patrimonio_total"
+                " FROM portfolio_snapshots WHERE user_id = ?"
+                " AND substr(data_snapshot, 1, 7) >= ?"
+                " AND substr(data_snapshot, 1, 7) < ?"
+                " ORDER BY data_snapshot ASC LIMIT 1",
+                (user_id, f"{limite[0]:04d}-{limite[1]:02d}",
+                 f"{hoje.year:04d}-{hoje.month:02d}"))
+            if not base:
+                pendencias.append(
+                    "desvio de patrimonio: nenhum snapshot mensal "
+                    "anterior nos ultimos 12 meses")
+            else:
+                data_base = date.fromisoformat(str(base[0])[:10])
+                ancora = _consulta(
+                    conn,
+                    "SELECT data, valor FROM saldo_caixa_registros"
+                    " WHERE user_id = ? AND data <= ?"
+                    " ORDER BY data DESC, id DESC LIMIT 1",
+                    (user_id, data_base.isoformat()))
+                if not ancora:
+                    pendencias.append(
+                        "desvio de patrimonio: sem ancora de caixa "
+                        f"ate {data_base.isoformat()}")
+                else:
+                    mov = _consulta(
+                        conn,
+                        "SELECT COALESCE(SUM(-valor), 0)"
+                        " FROM transacoes"
+                        " WHERE (user_id = ?"
+                        " OR (user_id IS NULL AND ? = 1))"
+                        " AND categoria = 'Reserva / RDB'"
+                        " AND data > ? AND data <= ?",
+                        (user_id, user_id, ancora[0],
+                         data_base.isoformat()))
+                    caixa_base = round(
+                        float(ancora[1])
+                        + (float(mov[0]) if mov else 0.0), 2)
+                    patrimonio_base = round(
+                        float(base[1]) + caixa_base, 2)
+                    meses_decorridos = (
+                        (hoje.year - data_base.year) * 12
+                        + (hoje.month - data_base.month))
+                    esperado = _trajetoria(
+                        patrimonio_base, 0.0, data_base, agenda, meta,
+                        rentabilidade_anual_pct, crescimento_aporte_pct,
+                        reforco_dezembro, meses_decorridos,
+                        horizonte=meses_decorridos)
+                    esperado_hoje = esperado["saldo_prazo"]
+                    chegada_esperada = _trajetoria(
+                        patrimonio_base, 0.0, data_base, agenda, meta,
+                        rentabilidade_anual_pct, crescimento_aporte_pct,
+                        reforco_dezembro, 0)["chegada"]
+                    chegada_atual = _trajetoria(
+                        patrimonio, 0.0, hoje, agenda, meta,
+                        rentabilidade_anual_pct, crescimento_aporte_pct,
+                        reforco_dezembro, 0)["chegada"]
+                    desvio_meses = None
+                    if chegada_esperada and chegada_atual:
+                        # Meses absolutos de chegada: positivo = a
+                        # chegada escorregou para depois do esperado
+                        # a partir da base.
+                        def _abs(chegada, ref):
+                            ano, mes = _somar_meses(
+                                ref.year, ref.month, chegada["meses"])
+                            return ano * 12 + mes
+                        desvio_meses = (_abs(chegada_atual, hoje)
+                                        - _abs(chegada_esperada,
+                                               data_base))
+                    desvio = {
+                        "data_base": data_base.isoformat(),
+                        "bolsa_base": round(float(base[1]), 2),
+                        "caixa_base": caixa_base,
+                        "patrimonio_base": patrimonio_base,
+                        "meses_decorridos": meses_decorridos,
+                        "esperado_hoje_simulado": esperado_hoje,
+                        "patrimonio_hoje": patrimonio,
+                        "desvio_valor": round(
+                            patrimonio - esperado_hoje, 2),
+                        "chegada_esperada_da_base": chegada_esperada,
+                        "chegada_atual": chegada_atual,
+                        "desvio_meses": desvio_meses,
+                        "fonte": (
+                            "base e snapshot mensal de bolsa mais "
+                            "caixa canonico na data; esperado e "
+                            "simulacao com as premissas editaveis, "
+                            "nao promessa"),
+                    }
+
+    return {"dy": dy, "aporte_realizado": aporte_realizado,
+            "desvio": desvio, "pendencias": pendencias}
+
+
 def montar_plano(repo, meta: float = META_PADRAO,
                  rentabilidade_anual_pct: float = RENTABILIDADE_PADRAO_PCT,
                  crescimento_aporte_pct: float = CRESCIMENTO_APORTE_PADRAO_PCT,
@@ -219,6 +456,20 @@ def montar_plano(repo, meta: float = META_PADRAO,
         "aviso": ("Simulacao declarada, sem ordem e sem promessa: "
                   "confira antes de aportar."),
     }
+    agenda: List[Tuple[date, float]] = []
+    vigencia = aporte["vigencia_inicio"]
+    agenda.append((date.fromisoformat(vigencia) if vigencia else hoje,
+                   aporte_mes))
+    if aporte["programado"]:
+        agenda.append((date.fromisoformat(
+            aporte["programado"]["vigencia_inicio"]),
+            float(aporte["programado"]["valor"])))
+    patrimonio = (round(bolsa + float(caixa["caixa"]), 2)
+                  if caixa["caixa"] is not None else None)
+    plano["acompanhamento"] = acompanhamento(
+        repo, posicoes, bolsa, patrimonio, hoje, agenda, meta,
+        rentabilidade_anual_pct, crescimento_aporte_pct,
+        reforco_dezembro)
     if caixa["caixa"] is None:
         plano.update({
             "disponivel": False,
@@ -232,15 +483,6 @@ def montar_plano(repo, meta: float = META_PADRAO,
         })
         return plano
 
-    patrimonio = round(bolsa + float(caixa["caixa"]), 2)
-    agenda: List[Tuple[date, float]] = []
-    vigencia = aporte["vigencia_inicio"]
-    agenda.append((date.fromisoformat(vigencia) if vigencia else hoje,
-                   aporte_mes))
-    if aporte["programado"]:
-        agenda.append((date.fromisoformat(
-            aporte["programado"]["vigencia_inicio"]),
-            float(aporte["programado"]["valor"])))
     plano.update({
         "disponivel": True,
         "motivo": None,

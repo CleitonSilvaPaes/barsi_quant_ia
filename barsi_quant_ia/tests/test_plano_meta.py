@@ -137,4 +137,90 @@ def test_snapshot_carrega_plano_e_tela_mostra_card():
     assert "Precisa de reforço" in tela
     sw = (SRC / "api" / "static" / "service-worker.js").read_text(
         encoding="utf-8")
-    assert "barsi-pwa-v1.23" in sw
+    assert "barsi-pwa-v1.24" in sw
+
+
+def test_acompanhamento_realizado_contra_plano(tmp_path):
+    import sqlite3
+
+    from barsi.services.plano_meta import montar_plano
+
+    db = str(tmp_path / "plano.db")
+    repo = BudgetRepository(db, user_id=1)
+    repo.save_positions([
+        Position(ticker="MXRF11", row_index=1, empresa="Maxi Renda",
+                 setor="FIIs", qtd_antes=100, preco_atual=10.0,
+                 div_proj=0.96, preco_teto=11.0, margem_seguranca=10.0,
+                 custo_medio=9.0),
+    ])  # bolsa 1.000, DY 9,6% contra meta de 10%
+    repo.definir_aporte_mensal(750.0, "2026-10-01")
+    repo.definir_aporte_mensal(790.35, "2027-01-01")
+    repo.registrar_saldo_caixa("2027-01-01", 9000.0)
+    with sqlite3.connect(db) as conn:
+        conn.execute(
+            "INSERT INTO saldo_caixa_registros (user_id, data, valor)"
+            " VALUES (1, '2026-10-01', 9200.0)")
+        conn.execute(
+            "INSERT INTO portfolio_snapshots"
+            " (data_snapshot, patrimonio_total, cotas_totais, user_id)"
+            " VALUES ('2026-10-31', 800.0, 80, 1)")
+        cat = conn.execute(
+            "SELECT id FROM expense_categories"
+            " WHERE kind = 'investimento' LIMIT 1").fetchone()
+        if cat is None:
+            cur = conn.execute(
+                "INSERT INTO expense_categories (nome, kind)"
+                " VALUES ('Investimentos', 'investimento')")
+            cat_id = cur.lastrowid
+        else:
+            cat_id = cat[0]
+        for fitid, data, valor in (
+                ("a1", "2026-10-08", -700.0),
+                ("a2", "2026-11-08", -800.0),
+                ("a3", "2026-12-08", -750.0),
+                ("a4", "2027-01-08", -100.0)):
+            conn.execute(
+                "INSERT INTO transacoes (fitid, data, mes_ano, tipo,"
+                " valor, descricao, categoria_id, user_id) VALUES"
+                " (?, ?, ?, 'DEBIT', ?, 'aporte', ?, 1)",
+                (fitid, data, data[:7], valor, cat_id))
+        conn.commit()
+
+    d = montar_plano(repo, meta=20000.0, rentabilidade_anual_pct=0.0,
+                     crescimento_aporte_pct=0.0, reforco_dezembro=0.0,
+                     prazo_meses=48, hoje=date(2027, 1, 10))
+    ac = d["acompanhamento"]
+    assert ac["dy"]["dy_carteira_pct"] == 9.6
+    assert ac["dy"]["diferenca_pp"] == -0.4
+    assert ac["dy"]["renda_anual_estimada"] == 96.0
+    ar = ac["aporte_realizado"]
+    assert [m["realizado"] for m in ar["meses_fechados"]] == [
+        700.0, 800.0, 750.0]
+    assert ar["total_realizado"] == 2250.0
+    assert ar["total_planejado"] == 2250.0
+    assert ar["diferenca"] == 0.0
+    assert ar["mes_corrente"]["realizado"] == 100.0
+    dv = ac["desvio"]
+    # base 31/10: bolsa 800 + caixa 9.200 = 10.000; esperado em
+    # 3 meses sem rendimento: 10.000 + 3 x 790,35 = 12.371,05
+    assert dv["patrimonio_base"] == 10000.0
+    assert dv["esperado_hoje_simulado"] == 12371.05
+    assert dv["patrimonio_hoje"] == 10000.0
+    assert dv["desvio_valor"] == -2371.05
+    assert dv["desvio_meses"] == 3
+    assert ac["pendencias"] == []
+
+
+def test_acompanhamento_sem_base_declara_pendencia():
+    _seed()
+    d = _client().get("/api/plano-meta").json()
+    ac = d["acompanhamento"]
+    assert ac["dy"]["dy_carteira_pct"] == 9.6
+    assert ac["desvio"] is None
+    assert any("snapshot mensal anterior" in p
+               for p in ac["pendencias"])
+    tela = (SRC / "api" / "templates" / "aportes.html").read_text(
+        encoding="utf-8")
+    assert "DY da carteira (realizado, estimado)" in tela
+    assert "Aporte realizado (OFX, 3 meses fechados)" in tela
+    assert "Desvio contra a trajetória" in tela

@@ -165,6 +165,27 @@
       html += `<div class="e314 e38 e184">Marcos (com / sem o aporte do mês): ` +
         t.serie.map(s => `${s.meses}m ${formatBRL(s.com_aporte)} / ${formatBRL(s.sem_aporte)}`).join(" · ") + `</div>`;
     }
+    const ac = d.acompanhamento || {};
+    if (ac.dy) {
+      html += _pmLinha("DY da carteira (realizado, estimado)",
+        `<strong>${ac.dy.dy_carteira_pct.toFixed(2)}%</strong> contra meta ${ac.dy.dy_meta_pct}% (${ac.dy.diferenca_pp >= 0 ? "+" : ""}${ac.dy.diferenca_pp.toFixed(2)} p.p.) · renda estimada ${formatBRL(ac.dy.renda_anual_estimada)}/ano`);
+    }
+    if (ac.aporte_realizado) {
+      const ar = ac.aporte_realizado;
+      const meses = ar.meses_fechados.map(m => `${esc(m.mes)} ${formatBRL(m.realizado)}`).join(" · ");
+      html += _pmLinha("Aporte realizado (OFX, 3 meses fechados)",
+        `<strong>${formatBRL(ar.total_realizado)}</strong>${ar.total_planejado !== null && ar.total_planejado !== undefined ? ` de ${formatBRL(ar.total_planejado)} planejados (${ar.diferenca >= 0 ? "+" : ""}${formatBRL(ar.diferenca)})` : " · planejado sem configuração no período"}`);
+      html += `<div class="e314 e38 e184">${meses} · mês corrente ${formatBRL(ar.mes_corrente.realizado)} (${esc(ar.mes_corrente.nota)}). Fonte: ${esc(ar.fonte)}.</div>`;
+    }
+    if (ac.desvio) {
+      const dv = ac.desvio;
+      html += _pmLinha(`Desvio contra a trajetória (base ${esc(dv.data_base)})`,
+        `esperado simulado <strong>${formatBRL(dv.esperado_hoje_simulado)}</strong> · hoje <strong>${formatBRL(dv.patrimonio_hoje)}</strong> · desvio <strong>${dv.desvio_valor >= 0 ? "+" : ""}${formatBRL(dv.desvio_valor)}</strong>${dv.desvio_meses !== null && dv.desvio_meses !== undefined ? ` · chegada ${dv.desvio_meses > 0 ? dv.desvio_meses + " meses depois" : dv.desvio_meses < 0 ? Math.abs(dv.desvio_meses) + " meses antes" : "no mesmo mês"} do esperado da base` : ""}`);
+      html += `<div class="e314 e38 e184">Base: bolsa ${formatBRL(dv.bolsa_base)} + caixa ${formatBRL(dv.caixa_base)} = ${formatBRL(dv.patrimonio_base)}, há ${dv.meses_decorridos} meses. ${esc(dv.fonte)}.</div>`;
+    }
+    (ac.pendencias || []).forEach(p => {
+      html += `<div class="e316 e33">Pendente: ${esc(p)}</div>`;
+    });
     html += `<div class="e315 e38 e184">Premissas: meta ${formatBRL(d.premissas.meta)} · rentabilidade ${d.premissas.rentabilidade_anual_pct}% a.a. (premissa, não promessa) · aporte cresce ${d.premissas.crescimento_aporte_anual_pct}% a.a. · reforço de dezembro ${formatBRL(d.premissas.reforco_dezembro)} · prazo ${d.premissas.prazo_meses} meses. ${esc(d.premissas.declaracao)} ${esc(d.aviso)}</div>`;
     el.innerHTML = html;
   }
