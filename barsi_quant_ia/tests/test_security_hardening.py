@@ -241,10 +241,12 @@ def test_telegram_webhook_blocks_external_ip_without_secret(monkeypatch):
     monkeypatch.setattr(settings, "telegram_webhook_secret", "")
     monkeypatch.setattr(settings, "telegram_chat_id", "123456")
 
-    client = TestClient(app)
+    # Peer externo de verdade; header de proxy nao decide o bloqueio
+    # (forjar loopback no header nao dispensa o segredo).
+    client = TestClient(app, client=("203.0.113.45", 12345))
     res_ext = client.post(
         "/api/telegram/webhook",
-        headers={"CF-Connecting-IP": "203.0.113.45"},
+        headers={"CF-Connecting-IP": "127.0.0.1"},
         json={"message": {"chat": {"id": 123456}, "text": "/status"}},
     )
     assert res_ext.status_code == 403

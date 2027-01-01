@@ -32,7 +32,7 @@ async function carregarInsights() {
 
     renderizarCards();
   } catch (err) {
-    document.getElementById("cards-container").innerHTML = `<div class="e36">Erro ao carregar insights: ${err}</div>`;
+    document.getElementById("cards-container").innerHTML = `<div class="e36">Erro ao carregar insights: ${esc(err)}</div>`;
   }
 }
 

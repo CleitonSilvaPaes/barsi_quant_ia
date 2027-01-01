@@ -328,8 +328,9 @@ async def add_security_headers(request: Request, call_next):
         response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
     if request.url.path.startswith("/static"):
         response.headers["Cache-Control"] = "public, max-age=86400, stale-while-revalidate=604800"
-    elif request.url.path.startswith("/api/") or request.url.path in (
-            "/login", "/login/2fa", "/logout", "/health"):
+    elif request.url.path not in ("/manifest.json", "/service-worker.js"):
+        # API, login e paginas HTML autenticadas (com token CSRF
+        # embutido) nao ficam em cache HTTP compartilhado.
         # Dado financeiro/sessao nao fica em cache HTTP compartilhado.
         response.headers["Cache-Control"] = "no-store"
     return response

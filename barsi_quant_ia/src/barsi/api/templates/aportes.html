@@ -228,7 +228,7 @@
       ordensOriginais = await res.json();
       recalcularDistribuicao(parseFloat(document.getElementById("slider-orcamento").value) || 1000);
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="12" class="e36 e276">Erro ao carregar simulador: ${err}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="12" class="e36 e276">Erro ao carregar simulador: ${esc(err)}</td></tr>`;
     }
   }
 

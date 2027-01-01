@@ -74,7 +74,10 @@ async def telegram_webhook(request: Request, background_tasks: BackgroundTasks):
         if not received_secret or not hmac.compare_digest(received_secret, expected_secret):
             logger.warning("telegram_invalid_webhook_secret", ip=client_ip)
             raise HTTPException(status_code=403, detail="invalid_webhook_secret")
-    elif client_ip not in ("127.0.0.1", "::1", "localhost", "testclient"):
+    elif (request.client.host if request.client else "") not in (
+            "127.0.0.1", "::1", "localhost", "testclient"):
+        # Peer real, nao _get_client_ip: header de proxy forjado nao
+        # pode fingir loopback e dispensar o segredo do webhook.
         logger.warning("telegram_webhook_secret_required_external", ip=client_ip)
         raise HTTPException(status_code=403, detail="webhook_secret_not_configured")
 

@@ -16,7 +16,7 @@ async function carregarCarteira() {
     }
     aplicarFiltros();
   } catch (err) {
-    document.getElementById("tbl-body").innerHTML = `<tr><td colspan="13" class="e36 e276">Erro ao carregar carteira: ${err}</td></tr>`;
+    document.getElementById("tbl-body").innerHTML = `<tr><td colspan="13" class="e36 e276">Erro ao carregar carteira: ${esc(err)}</td></tr>`;
   }
 }
 

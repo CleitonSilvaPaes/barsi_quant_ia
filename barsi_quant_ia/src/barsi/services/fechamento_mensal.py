@@ -161,8 +161,9 @@ def conferir_fechamento_mensal(
         linha = _consulta(
             conn,
             "SELECT COUNT(*), COALESCE(SUM(valor_total), 0)"
-            " FROM dividends_received WHERE mes_ano = ?",
-            (mes,))
+            " FROM dividends_received WHERE mes_ano = ?"
+            " AND (user_id = ? OR (user_id IS NULL AND ? = 1))",
+            (mes, user_id, user_id))
         qtd = int(linha[0]) if linha else 0
         soma = round(float(linha[1]), 2) if linha else 0.0
         item("proventos", "Proventos do mes", "informativo",
