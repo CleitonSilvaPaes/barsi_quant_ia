@@ -133,6 +133,21 @@ def _load():
             ctypes.c_int, ctypes.c_int, ctypes.c_double,
         ]
 
+    if hasattr(lib, "barsi_pares_correlacao"):
+        i32p = ctypes.POINTER(ctypes.c_int32)
+        lib.barsi_pares_correlacao.restype = ctypes.c_int
+        lib.barsi_pares_correlacao.argtypes = [
+            dptr, ctypes.c_int, ctypes.c_int, ctypes.c_int, dptr, i32p,
+        ]
+        lib.barsi_metricas.restype = ctypes.c_int
+        lib.barsi_metricas.argtypes = [
+            dptr, ctypes.c_int, ctypes.c_int, ctypes.c_double, dptr,
+        ]
+        lib.barsi_clusterizar.restype = ctypes.c_int
+        lib.barsi_clusterizar.argtypes = [
+            dptr, i32p, ctypes.c_int, ctypes.c_int, ctypes.c_int, i32p, i32p,
+        ]
+
     _lib = lib
     return lib
 
@@ -275,3 +290,82 @@ def market_maker_sim_native(
         "custo_hedge_bps": custo_hedge_bps,
         "prob_gap_diaria": prob_gap_diaria, "gap_vol": gap_vol,
     }
+
+
+def pares_correlacao_native(tickers, series, minimo):
+    """Pares (a, b, correlacao, amostras) via Rust; None sem a lib nova.
+
+    Monta a matriz uniao das datas com NaN nos buracos; o alinhamento
+    por data e a conta de Pearson rodam no nucleo, mesma ordem de soma
+    e arredondamento do Python.
+    """
+    lib = _load()
+    if lib is None or not hasattr(lib, "barsi_pares_correlacao") or len(tickers) < 2:
+        return None
+    datas = sorted(set().union(*(series[t] for t in tickers)))
+    if not datas:
+        return None
+    nan = float("nan")
+    flat = [series[t].get(d, nan) for t in tickers for d in datas]
+    n_pares = len(tickers) * (len(tickers) - 1) // 2
+    corr = (ctypes.c_double * n_pares)()
+    amostras = (ctypes.c_int32 * n_pares)()
+    rc = lib.barsi_pares_correlacao(
+        (ctypes.c_double * len(flat))(*flat), len(tickers), len(datas),
+        int(minimo), corr, amostras,
+    )
+    if rc != 0:
+        return None
+    pares = []
+    par = 0
+    for i, a in enumerate(tickers):
+        for b in tickers[i + 1:]:
+            if amostras[par] >= 0:
+                pares.append({"a": a, "b": b, "correlacao": corr[par],
+                              "amostras": amostras[par]})
+            par += 1
+    return pares
+
+
+def metricas_native(precos, periodos_ano, taxa_livre_ano):
+    """Metricas de risco via Rust; None sem a lib nova."""
+    lib = _load()
+    if lib is None or not hasattr(lib, "barsi_metricas"):
+        return None
+    out = (ctypes.c_double * 6)()
+    rc = lib.barsi_metricas(
+        (ctypes.c_double * len(precos))(*precos), len(precos),
+        int(periodos_ano), float(taxa_livre_ano), out,
+    )
+    if rc != 0:
+        return None
+    if out[0] < 2:
+        return {"amostras": int(out[0])}
+    return {
+        "amostras": int(out[0]),
+        "retorno_anualizado": out[1],
+        "volatilidade_anualizada": out[2],
+        "sharpe": out[3],
+        "drawdown_maximo": out[4],
+        "var95_periodo": out[5],
+    }
+
+
+def clusterizar_native(tickers, series, k, max_iter, centroides_idx):
+    """Atribuicao de cluster por ticker via Rust; None sem a lib nova
+    ou com historico curto (o Python declara o ramo vazio)."""
+    lib = _load()
+    if lib is None or not hasattr(lib, "barsi_clusterizar") or len(tickers) < 2:
+        return None
+    flat = [p for t in tickers for p in series[t]]
+    tamanhos = [len(series[t]) for t in tickers]
+    out = (ctypes.c_int32 * len(tickers))()
+    rc = lib.barsi_clusterizar(
+        (ctypes.c_double * len(flat))(*flat),
+        (ctypes.c_int32 * len(tamanhos))(*tamanhos), len(tickers),
+        int(k), int(max_iter),
+        (ctypes.c_int32 * len(centroides_idx))(*centroides_idx), out,
+    )
+    if rc != 0:
+        return None
+    return list(out)

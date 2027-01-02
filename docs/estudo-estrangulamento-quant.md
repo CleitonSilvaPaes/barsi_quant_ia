@@ -77,3 +77,49 @@ conferir na caixa no proximo deploy em vez de adivinhar.
   e tempo da fronteira) fica para o proximo deploy autorizado.
 - Series sinteticas com volatilidade tipica; serie real muda os
   milissegundos, nao a ordem de grandeza.
+
+## Medicao na caixa e porte seguinte — 2027-01-01
+
+A prova que faltava: medicao na TV Box (ARM64, servico no ar), carga
+real da carteira (10 ativos, 508 pregoes do `price_history`), mediana
+de reps. O host subestimava o Python por ~16x; na caixa o resto em
+Python da tela /quant nao era 24 ms, era ~340 ms por abertura.
+
+| Nucleo | Python na caixa | Rust na caixa |
+|---|---|---|
+| Fronteira 3.000 | 24.390 ms | 22 ms |
+| Monte Carlo 2.000 x 120 | 1.162 ms | 48 ms |
+| Monte Carlo 2.000 x 600 | 5.935 ms | 238 ms |
+| Market maker padrao | 726 ms | 29 ms |
+| Pares de correlacao (45 pares) | 239 ms | porte nesta etapa |
+| Clusters k=3 | 85 ms | porte nesta etapa |
+| Metricas de risco (10 ativos) | 20 ms | porte nesta etapa |
+| Trade Score (10 ativos) | 22 ms | usa metricas |
+| DSS predict (10 tickers, varredura) | 28 ms | Python, nao paga |
+| Sugerir alocacao (10 candidatos) | 0,5 ms | Python decide |
+| Ler price_history (5.080 linhas) | 70 ms | banco, nao calculo |
+
+Motor conferido na caixa: `quant_nativo: true` — a correcao do loader
+de 2026-12-28 esta valendo em producao, fronteira em 22 ms e nao nos
+24 s do fallback silencioso.
+
+Decisao: portar pares de correlacao, clusters e metricas para o Rust
+(`barsi_pares_correlacao`, `barsi_clusterizar`, `barsi_metricas`),
+com a mesma ordem de soma e o mesmo arredondamento do Python.
+Paridade exata provada em 518 casos gerados (metricas, pares com
+buracos de data e clusters, incluindo bordas), zero divergencia sem
+tolerancia; teste permanente em
+`barsi_quant_ia/tests/test_paridade_quant_rust.py` (pula sem a lib
+compilada) e testes unitarios na crate. Os centroides iniciais do
+K-Means continuam saindo do `random.sample` do Python e entram
+prontos no nucleo, para a paridade nao depender de replicar o PRNG.
+
+Nao portado, com numero: DSS predict (28 ms uma vez ao dia na
+varredura), alocacao (0,5 ms; Python segue decidindo), leitura do
+banco (70 ms e espera de disco/SQLite, nao calculo — cache ou indice
+se um dia pesar, nao Rust). Estresse declarado de 60 ativos na
+caixa: pares 8,9 s em Python, clusters 0,58 s, metricas 0,12 s; o
+porte cobre esse crescimento tambem.
+
+Gatilho para revisitar: qualquer nucleo em Python acima de ~100 ms
+na carga real da caixa, medido nela, nao no host.

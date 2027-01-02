@@ -27,7 +27,21 @@ def _desvio(xs: Sequence[float]) -> float:
 
 def metricas(precos: Sequence[float], periodos_ano: int = 252,
              taxa_livre_ano: float = 0.1075) -> Dict[str, float]:
-    """CDI ~10,75% a.a. como taxa livre de risco padrao (ajustavel)."""
+    """CDI ~10,75% a.a. como taxa livre de risco padrao (ajustavel).
+
+    Nucleo Rust quando a lib nova esta presente (medido na caixa em
+    2027-01-01: 20 ms para os 10 ativos em Python); paridade exata nos
+    valores arredondados, fallback Python sem a lib.
+    """
+    from barsi.domain.native_core import metricas_native
+    nativo = metricas_native(list(precos), periodos_ano, taxa_livre_ano)
+    if nativo is not None:
+        return nativo
+    return _metricas_python(precos, periodos_ano, taxa_livre_ano)
+
+
+def _metricas_python(precos: Sequence[float], periodos_ano: int = 252,
+                     taxa_livre_ano: float = 0.1075) -> Dict[str, float]:
     r = retornos(precos)
     if len(r) < 2:
         return {"amostras": len(r)}
@@ -113,7 +127,16 @@ def pares_correlacao(series: Mapping[str, Mapping[str, float]],
 
     Alinhar por data (e nao pela posicao na lista) evita comparar pregoes
     diferentes quando um ativo tem buracos no historico.
+
+    Nucleo Rust quando a lib nova esta presente (medido na caixa em
+    2027-01-01: 239 ms em Python para 10 ativos x 508 pregoes, o maior
+    resto em Python da tela /quant); paridade exata, fallback Python.
     """
+    from barsi.domain.native_core import pares_correlacao_native
+    nativo = pares_correlacao_native(sorted(series), series, minimo)
+    if nativo is not None:
+        nativo.sort(key=lambda par: abs(par["correlacao"]), reverse=True)
+        return nativo[:top]
     pares = []
     for a, b in combinations(sorted(series), 2):
         datas = sorted(set(series[a]) & set(series[b]))
@@ -214,6 +237,18 @@ def clusterizar_ativos(series: Dict[str, List[float]], k: int = 3,
     if n < 5:
         return {"clusters": [], "sugestao": "Historico curto para clusterizacao."}
 
+    # Nucleo Rust quando a lib nova esta presente (medido na caixa em
+    # 2027-01-01: 85 ms em Python para 10 ativos); os centroides
+    # iniciais saem do mesmo random.sample, paridade exata.
+    rng = random.Random(seed)
+    iniciais = rng.sample(tickers, k)
+    from barsi.domain.native_core import clusterizar_native
+    nativo = clusterizar_native(
+        tickers, series, k, max_iter, [tickers.index(t) for t in iniciais])
+    if nativo is not None:
+        atrib = {t: nativo[i] for i, t in enumerate(tickers)}
+        return _clusters_resultado(tickers, atrib, k, n)
+
     # Normaliza cada serie de retornos em z-score (distancia euclidiana ~ 1 - correlacao)
     vetores: Dict[str, List[float]] = {}
     for t in tickers:
@@ -225,8 +260,7 @@ def clusterizar_ativos(series: Dict[str, List[float]], k: int = 3,
     def _dist2(a: Sequence[float], b: Sequence[float]) -> float:
         return sum((x - y) ** 2 for x, y in zip(a, b))
 
-    rng = random.Random(seed)
-    centroides = [list(vetores[t]) for t in rng.sample(tickers, k)]
+    centroides = [list(vetores[t]) for t in iniciais]
     atrib: Dict[str, int] = {t: 0 for t in tickers}
 
     for _ in range(max_iter):
@@ -246,6 +280,10 @@ def clusterizar_ativos(series: Dict[str, List[float]], k: int = 3,
                     for idx in range(n)
                 ]
 
+    return _clusters_resultado(tickers, atrib, k, n)
+
+
+def _clusters_resultado(tickers, atrib, k, n) -> Dict[str, Any]:
     clusters = []
     for c in range(k):
         ativos_c = [t for t in tickers if atrib[t] == c]

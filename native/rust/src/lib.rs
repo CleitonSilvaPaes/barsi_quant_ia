@@ -551,6 +551,272 @@ pub extern "C" fn barsi_iforest_score(
     }
 }
 
+/// Retornos simples como `quant_risco.retornos`: pula preco anterior <= 0.
+fn retornos(precos: &[f64]) -> Vec<f64> {
+    let mut out = Vec::with_capacity(precos.len().saturating_sub(1));
+    for i in 1..precos.len() {
+        if precos[i - 1] > 0.0 {
+            out.push(precos[i] / precos[i - 1] - 1.0);
+        }
+    }
+    out
+}
+
+fn media(xs: &[f64]) -> f64 {
+    if xs.is_empty() {
+        0.0
+    } else {
+        xs.iter().sum::<f64>() / xs.len() as f64
+    }
+}
+
+fn desvio(xs: &[f64]) -> f64 {
+    if xs.len() < 2 {
+        return 0.0;
+    }
+    let m = media(xs);
+    (xs.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / (xs.len() - 1) as f64).sqrt()
+}
+
+/// Correlacao de Pearson dos retornos, mesma conta e ordem de soma do
+/// Python (`quant_risco.correlacao`), arredondada como o `round()` dele.
+fn correlacao_retornos(ra: &[f64], rb: &[f64]) -> f64 {
+    let n = ra.len().min(rb.len());
+    if n < 2 {
+        return 0.0;
+    }
+    let ra = &ra[ra.len() - n..];
+    let rb = &rb[rb.len() - n..];
+    let (ma, mb) = (media(ra), media(rb));
+    let num: f64 = ra.iter().zip(rb).map(|(a, b)| (a - ma) * (b - mb)).sum();
+    let den = (ra.iter().map(|a| (a - ma) * (a - ma)).sum::<f64>()
+        * rb.iter().map(|b| (b - mb) * (b - mb)).sum::<f64>())
+    .sqrt();
+    if den != 0.0 {
+        crate::alocacao::round_py(num / den, 3)
+    } else {
+        0.0
+    }
+}
+
+/// Pares de correlacao alinhados por data (medido na caixa em
+/// 2027-01-01: 239 ms em Python para 10 ativos x 508 pregoes, o maior
+/// resto em Python da tela /quant).
+/// precos_flat: row-major [n_ativos][n_datas], NaN onde o ativo nao tem
+/// pregao na data (uniao das datas, ordenada, montada no Python).
+/// out_corr/out_amostras: um por par (i<j, ordem de combinations);
+/// amostras = datas comuns - 1, ou -1 se abaixo de `minimo`.
+#[no_mangle]
+pub extern "C" fn barsi_pares_correlacao(
+    precos_flat: *const f64,
+    n_ativos: i32,
+    n_datas: i32,
+    minimo: i32,
+    out_corr: *mut f64,
+    out_amostras: *mut i32,
+) -> i32 {
+    if precos_flat.is_null()
+        || out_corr.is_null()
+        || out_amostras.is_null()
+        || n_ativos < 2
+        || n_datas < 1
+        || minimo < 0
+    {
+        return -1;
+    }
+    let na = n_ativos as usize;
+    let nd = n_datas as usize;
+    let Some(total) = na.checked_mul(nd) else {
+        return -1;
+    };
+    let precos = unsafe { std::slice::from_raw_parts(precos_flat, total) };
+    let n_pares = na * (na - 1) / 2;
+    let corr = unsafe { std::slice::from_raw_parts_mut(out_corr, n_pares) };
+    let amostras = unsafe { std::slice::from_raw_parts_mut(out_amostras, n_pares) };
+    let mut par = 0;
+    let mut pa: Vec<f64> = Vec::with_capacity(nd);
+    let mut pb: Vec<f64> = Vec::with_capacity(nd);
+    for i in 0..na {
+        for j in (i + 1)..na {
+            pa.clear();
+            pb.clear();
+            let (ra, rb) = (&precos[i * nd..(i + 1) * nd], &precos[j * nd..(j + 1) * nd]);
+            for d in 0..nd {
+                if !ra[d].is_nan() && !rb[d].is_nan() {
+                    pa.push(ra[d]);
+                    pb.push(rb[d]);
+                }
+            }
+            if (pa.len() as i32) < minimo {
+                corr[par] = 0.0;
+                amostras[par] = -1;
+            } else {
+                amostras[par] = pa.len() as i32 - 1;
+                corr[par] = correlacao_retornos(&retornos(&pa), &retornos(&pb));
+            }
+            par += 1;
+        }
+    }
+    0
+}
+
+/// Metricas de risco de uma serie (medido na caixa: 20 ms para os 10
+/// ativos em Python; o Trade Score chama a mesma conta por ativo).
+/// out: [amostras, retorno_anualizado, volatilidade_anualizada, sharpe,
+/// drawdown_maximo, var95_periodo], arredondados como no Python.
+/// amostras < 2: so out[0] vale, como o dict curto do Python.
+#[no_mangle]
+pub extern "C" fn barsi_metricas(
+    precos: *const f64,
+    n_precos: i32,
+    periodos_ano: i32,
+    taxa_livre_ano: f64,
+    out: *mut f64,
+) -> i32 {
+    if precos.is_null() || out.is_null() || n_precos < 0 || periodos_ano <= 0 {
+        return -1;
+    }
+    let precos = unsafe { std::slice::from_raw_parts(precos, n_precos as usize) };
+    let r = retornos(precos);
+    let out = unsafe { std::slice::from_raw_parts_mut(out, 6) };
+    out[0] = r.len() as f64;
+    if r.len() < 2 {
+        return 0;
+    }
+    let pa = periodos_ano as f64;
+    let vol = desvio(&r) * pa.sqrt();
+    let retorno_ano = (1.0 + media(&r)).powf(pa) - 1.0;
+    let sharpe = if vol > 0.0 {
+        (retorno_ano - taxa_livre_ano) / vol
+    } else {
+        0.0
+    };
+    let (mut pico, mut dd_max) = (precos[0], 0.0_f64);
+    for &p in precos {
+        pico = pico.max(p);
+        dd_max = dd_max.min(p / pico - 1.0);
+    }
+    let mut ordenados = r.clone();
+    ordenados.sort_by(|a, b| a.total_cmp(b));
+    let var95 = ordenados[((0.05 * ordenados.len() as f64) as usize).saturating_sub(1)];
+    out[1] = crate::alocacao::round_py(retorno_ano, 4);
+    out[2] = crate::alocacao::round_py(vol, 4);
+    out[3] = crate::alocacao::round_py(sharpe, 3);
+    out[4] = crate::alocacao::round_py(dd_max, 4);
+    out[5] = crate::alocacao::round_py(var95, 4);
+    0
+}
+
+/// K-Means por correlacao de retornos (medido na caixa: 85 ms em
+/// Python para 10 ativos). Mesma conta do Python: z-score dos ultimos
+/// n retornos comuns, distancia euclidiana, centroide = media dos
+/// membros, desempate pelo menor indice. Os centroides iniciais sao os
+/// indices que o `random.Random(seed).sample` do Python escolheu,
+/// passados prontos para a paridade nao depender de replicar o PRNG.
+/// precos_flat: series concatenadas; tamanhos: precos por ativo.
+/// out_atrib: cluster (0..k-1) por ativo. Retorna -2 se historico
+/// curto (n < 5), como o ramo de retorno vazio do Python.
+#[no_mangle]
+pub extern "C" fn barsi_clusterizar(
+    precos_flat: *const f64,
+    tamanhos: *const i32,
+    n_ativos: i32,
+    k: i32,
+    max_iter: i32,
+    centroides_idx: *const i32,
+    out_atrib: *mut i32,
+) -> i32 {
+    if precos_flat.is_null()
+        || tamanhos.is_null()
+        || centroides_idx.is_null()
+        || out_atrib.is_null()
+        || n_ativos < 2
+        || k < 1
+        || k > n_ativos
+        || max_iter < 0
+    {
+        return -1;
+    }
+    let na = n_ativos as usize;
+    let k = k as usize;
+    let tamanhos = unsafe { std::slice::from_raw_parts(tamanhos, na) };
+    if tamanhos.iter().any(|&t| t < 0) {
+        return -1;
+    }
+    let total: usize = tamanhos.iter().map(|&t| t as usize).sum();
+    let precos = unsafe { std::slice::from_raw_parts(precos_flat, total) };
+    let idx = unsafe { std::slice::from_raw_parts(centroides_idx, k) };
+    if idx.iter().any(|&i| i < 0 || i as usize >= na) {
+        return -1;
+    }
+    let mut rets: Vec<Vec<f64>> = Vec::with_capacity(na);
+    let mut inicio = 0;
+    for &t in tamanhos {
+        let t = t as usize;
+        rets.push(retornos(&precos[inicio..inicio + t]));
+        inicio += t;
+    }
+    let n = rets.iter().map(|r| r.len()).min().unwrap_or(0);
+    if n < 5 {
+        return -2;
+    }
+    let vetores: Vec<Vec<f64>> = rets
+        .iter()
+        .map(|r| {
+            let r = &r[r.len() - n..];
+            let m = media(r);
+            let sd = {
+                let d = desvio(r);
+                if d == 0.0 { 1.0 } else { d }
+            };
+            r.iter().map(|x| (x - m) / sd).collect()
+        })
+        .collect();
+    let dist2 = |a: &[f64], b: &[f64]| -> f64 {
+        a.iter().zip(b).map(|(x, y)| (x - y) * (x - y)).sum()
+    };
+    let mut centroides: Vec<Vec<f64>> =
+        idx.iter().map(|&i| vetores[i as usize].clone()).collect();
+    let mut atrib = vec![0_usize; na];
+    for _ in 0..max_iter {
+        let mut mudou = false;
+        for t in 0..na {
+            let mut melhor = 0;
+            let mut melhor_d = dist2(&vetores[t], &centroides[0]);
+            for c in 1..k {
+                let d = dist2(&vetores[t], &centroides[c]);
+                if d < melhor_d {
+                    melhor_d = d;
+                    melhor = c;
+                }
+            }
+            if atrib[t] != melhor {
+                atrib[t] = melhor;
+                mudou = true;
+            }
+        }
+        if !mudou {
+            break;
+        }
+        for c in 0..k {
+            let membros: Vec<&Vec<f64>> = (0..na)
+                .filter(|&t| atrib[t] == c)
+                .map(|t| &vetores[t])
+                .collect();
+            if !membros.is_empty() {
+                centroides[c] = (0..n)
+                    .map(|i| membros.iter().map(|m| m[i]).sum::<f64>() / membros.len() as f64)
+                    .collect();
+            }
+        }
+    }
+    let out = unsafe { std::slice::from_raw_parts_mut(out_atrib, na) };
+    for (o, &a) in out.iter_mut().zip(&atrib) {
+        *o = a as i32;
+    }
+    0
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -653,5 +919,61 @@ mod tests {
             c_factor(100.0),
         );
         assert!(score > 0.0 && score < 1.0);
+    }
+    #[test]
+    fn pares_correlacao_alinha_por_nan() {
+        // A sobe, B igual com buracos (NaN), C desce: A x B = 1.0.
+        let mut flat = Vec::new();
+        for i in 0..15 { flat.push(100.0 + i as f64); }
+        for i in 0..15 { flat.push(if i % 3 == 0 { f64::NAN } else { 100.0 + i as f64 }); }
+        for i in 0..15 { flat.push(200.0 - i as f64); }
+        let (mut corr, mut amostras) = ([0.0; 3], [0; 3]);
+        let rc = barsi_pares_correlacao(flat.as_ptr(), 3, 15, 10,
+            corr.as_mut_ptr(), amostras.as_mut_ptr());
+        assert_eq!(rc, 0);
+        assert_eq!(corr[0], 1.0);
+        assert_eq!(amostras[0], 9);
+        assert_eq!(corr[1], 0.999);
+        assert_eq!(corr[2], -0.987);
+        // Amostra minima: par abaixo do minimo sai com amostras -1.
+        let rc = barsi_pares_correlacao(flat.as_ptr(), 3, 15, 11,
+            corr.as_mut_ptr(), amostras.as_mut_ptr());
+        assert_eq!(rc, 0);
+        assert_eq!(amostras[0], -1);
+    }
+
+    #[test]
+    fn metricas_serie_crescente() {
+        let precos: Vec<f64> = (0..253).map(|i| 100.0 * 1.01_f64.powi(i)).collect();
+        let mut out = [0.0; 6];
+        assert_eq!(barsi_metricas(precos.as_ptr(), 253, 252, 0.1075, out.as_mut_ptr()), 0);
+        assert_eq!(out[0], 252.0);
+        assert!(out[2] < 0.01 && out[4] == 0.0 && out[1] > 0.10);
+    }
+
+    #[test]
+    fn clusterizar_separa_grupos() {
+        // Dois grupos de 3 series com movimentos opostos.
+        let mut flat = Vec::new();
+        let mut tamanhos = Vec::new();
+        for g in 0..2 {
+            for _ in 0..3 {
+                let mut p = 100.0;
+                for i in 0..60 {
+                    let sinal = if g == 0 { 1.0 } else { -1.0 };
+                    p *= 1.0 + sinal * 0.01 * ((i % 5) as f64 - 2.0);
+                    flat.push(p);
+                }
+                tamanhos.push(60);
+            }
+        }
+        let idx = [0, 3];
+        let mut atrib = [0; 6];
+        let rc = barsi_clusterizar(flat.as_ptr(), tamanhos.as_ptr(), 6, 2, 25,
+            idx.as_ptr(), atrib.as_mut_ptr());
+        assert_eq!(rc, 0);
+        assert!(atrib[0] == atrib[1] && atrib[1] == atrib[2]);
+        assert!(atrib[3] == atrib[4] && atrib[4] == atrib[5]);
+        assert_ne!(atrib[0], atrib[3]);
     }
 }

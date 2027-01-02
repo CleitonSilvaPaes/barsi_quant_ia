@@ -108,7 +108,7 @@ pub struct Resultado {
 /// para o par errado); formatar com precisao e reler usa o
 /// arredondamento correto do valor binario, igual ao Python.
 /// E o detalhe que mantem a paridade centavo a centavo.
-fn round_py(x: f64, casas: u32) -> f64 {
+pub(crate) fn round_py(x: f64, casas: u32) -> f64 {
     format!("{:.*}", casas as usize, x)
         .parse()
         .expect("numero formatado sempre relê")
