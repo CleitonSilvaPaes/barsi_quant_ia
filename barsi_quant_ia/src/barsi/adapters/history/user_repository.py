@@ -7,6 +7,7 @@ import socket
 from datetime import datetime
 from typing import Optional, Dict, List, Any, Tuple
 from contextlib import contextmanager
+from barsi.adapters.history.conexao import conexao as _conexao_reutilizada
 from barsi.infra.security import (
     hash_password,
     verify_password,
@@ -27,15 +28,10 @@ class UserRepository:
 
     @contextmanager
     def _connection(self):
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON;")
-        conn.execute("PRAGMA journal_mode = WAL;")
-        conn.execute("PRAGMA synchronous = NORMAL;")
-        try:
+        # Conexao reutilizada por thread (ver conexao.py); commit
+        # continua explicito nos metodos, como antes.
+        with _conexao_reutilizada(self.db_path, commit=False) as conn:
             yield conn
-        finally:
-            conn.close()
 
     def _init_db(self):
         with self._connection() as conn:

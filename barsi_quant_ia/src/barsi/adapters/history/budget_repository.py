@@ -11,12 +11,14 @@ import os
 import sqlite3
 import json
 import calendar
+import threading
 from datetime import datetime, timedelta
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Dict, Iterable, List, Optional, Tuple
 
 from barsi.domain.models import Position
+from barsi.adapters.history.conexao import conexao as _conexao_reutilizada
 from barsi.infra.logging import logger
 from barsi.adapters.history.schema import (
     SCHEMA_VERSION,
@@ -105,18 +107,10 @@ class BudgetRepository:
 
     @contextmanager
     def _conn(self):
-        conn = sqlite3.connect(self.db_path)
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON;")
-        conn.execute("PRAGMA journal_mode = WAL;")
-        conn.execute("PRAGMA synchronous = NORMAL;")
-        conn.execute("PRAGMA cache_size = -8000;")
-        conn.execute("PRAGMA temp_store = MEMORY;")
-        try:
+        # Conexao reutilizada por thread: abrir conexao nova custava
+        # ~9 ms por bloco na TV Box (medido em 2027-01-01).
+        with _conexao_reutilizada(self.db_path) as conn:
             yield conn
-            conn.commit()
-        finally:
-            conn.close()
 
     def get_schema_version(self) -> int:
         """Retorna a versão atual do schema SQLite (PRAGMA user_version)."""
@@ -321,7 +315,28 @@ class BudgetRepository:
                 "registrada, sem reconstruir compra antiga sem fonte."),
         }
 
+    _init_feito: set = set()
+    _init_lock = threading.Lock()
+
     def _init_tables(self) -> None:
+        # Schema + seeds custavam ~89 ms por instancia na TV Box e o
+        # repositorio e criado a cada requisicao. Uma vez por arquivo
+        # (caminho+inode) por processo basta: troca de replica muda o
+        # inode e reinicializa; versao divergente tambem.
+        try:
+            chave = (self.db_path, os.stat(self.db_path).st_ino)
+        except OSError:
+            chave = (self.db_path, 0)
+        with BudgetRepository._init_lock:
+            if chave in BudgetRepository._init_feito:
+                with self._conn() as conn:
+                    ver = conn.execute("PRAGMA user_version").fetchone()
+                if ver and int(ver[0]) == SCHEMA_VERSION:
+                    return
+            self._init_tables_completo()
+            BudgetRepository._init_feito.add(chave)
+
+    def _init_tables_completo(self) -> None:
         with self._conn() as conn:
             prev_ver_row = conn.execute("PRAGMA user_version").fetchone()
             prev_ver = int(prev_ver_row[0]) if prev_ver_row else 0

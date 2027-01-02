@@ -53,50 +53,74 @@ SEM_SUFIXO_SA = {"KO", "PEP", "PG", "JNJ", "MMM", "T", "VZ", "XOM", "CVX",
                  "ABT", "CL", "KMB", "O", "MAIN", "ARCC", "SCHD"}
 
 
-def coletar(tickers: List[str]) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
-    """Dividendos por cota + snapshots mensais de preco (point-in-time)."""
+def _coletar_ticker(ticker: str) -> Tuple[List[Dict[str, Any]],
+                                           List[Dict[str, Any]]]:
+    """Dividendos e snapshots de um ticker; falha isolada por ticker."""
+    import calendar
+
     import yfinance as yf
 
     dividendos: List[Dict[str, Any]] = []
     fundamentos: List[Dict[str, Any]] = []
-    for ticker in tickers:
-        ativo = yf.Ticker(ticker if ticker in SEM_SUFIXO_SA else f"{ticker}.SA")
-        try:
-            divs = ativo.dividends
-        except Exception:
-            divs = None
-        if divs is not None:
-            for data, valor in divs.items():
-                if float(valor) > 0:
-                    dividendos.append({
-                        "ticker": ticker,
-                        "data": data.date().isoformat(),
-                        "valor_por_cota": float(valor),
-                    })
-        try:
-            hist = ativo.history(period="max", interval="1mo", auto_adjust=False)
-        except Exception:
-            hist = None
-        if hist is not None and not hist.empty:
-            for data, linha in hist.iterrows():
-                preco = float(linha.get("Close") or 0.0)
-                if preco > 0:
-                    # A barra mensal vem datada no dia 1, mas o Close e
-                    # o fechamento do FIM do mes: datar no dia 1 vazava
-                    # ate 30 dias de futuro para a feature. A data
-                    # point-in-time honesta e o ultimo dia do mes.
-                    import calendar
-                    d = data.date()
-                    fim = date(d.year, d.month,
+    ativo = yf.Ticker(ticker if ticker in SEM_SUFIXO_SA else f"{ticker}.SA")
+    try:
+        divs = ativo.dividends
+    except Exception:
+        divs = None
+    if divs is not None:
+        for data, valor in divs.items():
+            if float(valor) > 0:
+                dividendos.append({
+                    "ticker": ticker,
+                    "data": data.date().isoformat(),
+                    "valor_por_cota": float(valor),
+                })
+    try:
+        hist = ativo.history(period="max", interval="1mo",
+                             auto_adjust=False)
+    except Exception:
+        hist = None
+    if hist is not None and not hist.empty:
+        for data, linha in hist.iterrows():
+            preco = float(linha.get("Close") or 0.0)
+            if preco > 0:
+                # A barra mensal vem datada no dia 1, mas o Close e
+                # o fechamento do FIM do mes: datar no dia 1 vazava
+                # ate 30 dias de futuro para a feature. A data
+                # point-in-time honesta e o ultimo dia do mes.
+                d = data.date()
+                fim_mes = date(d.year, d.month,
                                calendar.monthrange(d.year, d.month)[1])
-                    fundamentos.append({
-                        "ticker": ticker,
-                        "data": fim.isoformat(),
-                        "preco": preco,
-                        "perenidade": UNIVERSO.get(ticker, 0.85),
-                    })
+                fundamentos.append({
+                    "ticker": ticker,
+                    "data": fim_mes.isoformat(),
+                    "preco": preco,
+                    "perenidade": UNIVERSO.get(ticker, 0.85),
+                })
     return dividendos, fundamentos
 
+
+def coletar(tickers: List[str],
+            max_workers: int = 8) -> Tuple[List[Dict[str, Any]],
+                                           List[Dict[str, Any]]]:
+    """Dividendos por cota + snapshots mensais de preco (point-in-time).
+
+    Coleta em paralelo (rede e o gargalo: 84 tickers em sequencia),
+    achatando na ordem de entrada: mesma saida, so mais rapido.
+    """
+    from concurrent.futures import ThreadPoolExecutor
+
+    if max_workers <= 1 or len(tickers) <= 1:
+        partes = [_coletar_ticker(t) for t in tickers]
+    else:
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            partes = list(pool.map(_coletar_ticker, tickers))
+    dividendos: List[Dict[str, Any]] = []
+    fundamentos: List[Dict[str, Any]] = []
+    for divs, funds in partes:
+        dividendos.extend(divs)
+        fundamentos.extend(funds)
+    return dividendos, fundamentos
 
 def datas_corte_mensais(inicio: date, fim: date) -> List[date]:
     datas = []

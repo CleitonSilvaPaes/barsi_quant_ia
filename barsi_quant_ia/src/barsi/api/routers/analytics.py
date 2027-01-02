@@ -296,16 +296,11 @@ async def quant_risco(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
     from barsi.domain.quant_risco import metricas
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    resultado = {}
-    for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
-        precos = [r[0] for r in conn.execute(
-            "SELECT preco_fechamento FROM price_history WHERE ticker=?"
-            " ORDER BY data_pregao", (ticker,))]
-        resultado[ticker] = metricas(precos)
-    conn.close()
+    from barsi.services.series_precos import series_precos
+    listas, _ = series_precos(settings.sqlite_db_path)
+    resultado = {ticker: metricas(precos)
+                 for ticker, precos in listas.items()}
     return JSONResponse(content=resultado)
 
 @router.get("/api/quant/correlacao")
@@ -314,15 +309,9 @@ async def quant_correlacao(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
     from barsi.domain.quant_risco import pares_correlacao
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    series = {}
-    for ticker, data, preco in conn.execute(
-            "SELECT ticker, data_pregao, preco_fechamento FROM price_history"
-            " ORDER BY ticker, data_pregao"):
-        series.setdefault(ticker, {})[data] = preco
-    conn.close()
+    from barsi.services.series_precos import series_precos
+    _, series = series_precos(settings.sqlite_db_path)
     return JSONResponse(content={"pares": pares_correlacao(series)})
 
 @router.get("/api/quant/clusters")
@@ -333,15 +322,9 @@ async def quant_clusters(request: Request, k: int = 3):
         raise HTTPException(status_code=401, detail="Não autorizado")
     if not (2 <= k <= 10):
         raise HTTPException(status_code=422, detail="k deve estar entre 2 e 10.")
-    import sqlite3
     from barsi.domain.quant_risco import clusterizar_ativos
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    series = {}
-    for ticker, preco in conn.execute(
-            "SELECT ticker, preco_fechamento FROM price_history"
-            " ORDER BY ticker, data_pregao"):
-        series.setdefault(ticker, []).append(preco)
-    conn.close()
+    from barsi.services.series_precos import series_precos
+    series, _ = series_precos(settings.sqlite_db_path)
     return JSONResponse(content=clusterizar_ativos(series, k=k))
 
 @router.get("/api/quant/projecao")
@@ -441,16 +424,10 @@ async def quant_fronteira(request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
     from barsi.domain.quant_risco import (arrasto_volatilidade, capm,
                                           fronteira_eficiente, kelly, metricas)
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    series = {}
-    for (ticker,) in conn.execute("SELECT DISTINCT ticker FROM price_history"):
-        series[ticker] = [r[0] for r in conn.execute(
-            "SELECT preco_fechamento FROM price_history WHERE ticker=?"
-            " ORDER BY data_pregao", (ticker,))]
-    conn.close()
+    from barsi.services.series_precos import series_precos
+    series, _ = series_precos(settings.sqlite_db_path)
     por_ativo = {}
     for ticker, precos in series.items():
         m = metricas(precos)
@@ -470,14 +447,11 @@ async def trade_analyze(ticker: str, request: Request):
     user = get_current_user(request)
     if not user:
         raise HTTPException(status_code=401, detail="Não autorizado")
-    import sqlite3
     from barsi.domain.trade_score import trade_score
+    from barsi.services.series_precos import series_precos
     ticker = ticker.strip().upper()
-    conn = sqlite3.connect(settings.sqlite_db_path)
-    precos = [r[0] for r in conn.execute(
-        "SELECT preco_fechamento FROM price_history WHERE ticker=?"
-        " ORDER BY data_pregao", (ticker,))]
-    conn.close()
+    listas, _ = series_precos(settings.sqlite_db_path)
+    precos = listas.get(ticker, [])
     repo = BudgetRepository(settings.sqlite_db_path, user_id=user.get("uid", user.get("id", 1)))
     pos = next((p for p in repo.load_positions() if p.ticker == ticker), None)
     dy = (pos.div_proj / pos.preco_atual) if pos and pos.preco_atual else 0.0

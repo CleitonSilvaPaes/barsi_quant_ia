@@ -487,6 +487,26 @@ def aplicar_csp_nonce(request: Request, html: str) -> str:
     request.state.csp_nonce = nonce
     return html.replace("{{CSP_NONCE}}", nonce)
 
+_template_cache: Dict[str, Any] = {}
+
+
+def _ler_template(nome: str) -> Optional[str]:
+    """Template em cache invalidado por mtime/tamanho do arquivo."""
+    caminho = os.path.join(TEMPLATES_DIR, nome)
+    try:
+        st = os.stat(caminho)
+    except OSError:
+        return None
+    chave = (st.st_mtime_ns, st.st_size)
+    guardado = _template_cache.get(caminho)
+    if guardado and guardado[0] == chave:
+        return guardado[1]
+    with open(caminho, "r", encoding="utf-8") as f:
+        conteudo = f.read()
+    _template_cache[caminho] = (chave, conteudo)
+    return conteudo
+
+
 def render_page(template_name: str, request: Request, page_title: str, active_nav: str) -> Response:
     """Renderiza páginas compartilhando o layout mestre base.html com sidebar e telemetria."""
     user = get_current_user(request)
@@ -499,15 +519,9 @@ def render_page(template_name: str, request: Request, page_title: str, active_na
     total_mb = telem["total_mb"]
     rss_mb = telem["rss_mb"]
 
-    base_path = os.path.join(TEMPLATES_DIR, "base.html")
-    with open(base_path, "r", encoding="utf-8") as f:
-        base_html = f.read()
-
-    page_path = os.path.join(TEMPLATES_DIR, f"{template_name}.html")
-    if os.path.exists(page_path):
-        with open(page_path, "r", encoding="utf-8") as f:
-            content_html = f.read()
-    else:
+    base_html = _ler_template("base.html")
+    content_html = _ler_template(f"{template_name}.html")
+    if content_html is None:
         content_html = f"<div class='card'>Página {template_name} em desenvolvimento.</div>"
 
     role_badge = f"{user['role'].upper()}"

@@ -16,6 +16,7 @@ Os registros de entrada sao dicts simples, vindos do SQLite/OFX/B3:
                  "deb_ebitda": float|None, "lucro_por_acao": float|None,
                  "preco": float|None, "perenidade": float}]
 """
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -74,6 +75,13 @@ def build_samples(
 
     Amostras sem historico anterior de proventos ou sem janela futura
     completa nos registros sao descartadas -- nunca rotuladas no chute.
+
+    Otimizacao (2027-01-01): datas parseadas uma vez, somas de janela
+    por bisect na fatia e fundamento mesclado incrementalmente,
+    em vez de reescanear e reparsear tudo a cada corte (11,8 s para
+    14 mil amostras no host; na caixa era multiplo disso). Mesmas
+    formulas, ordem de soma e arredondamento: amostras identicas
+    as da versao sequencial.
     """
     por_ticker_div: Dict[str, List[Dict[str, Any]]] = {}
     for d in dividendos:
@@ -82,22 +90,62 @@ def build_samples(
     for f in fundamentos:
         por_ticker_fund.setdefault(str(f["ticker"]).upper(), []).append(f)
 
+    cortes = sorted(datas_corte)
     amostras: List[Sample] = []
     for ticker, divs in sorted(por_ticker_div.items()):
         if not divs:
             continue
-        ultima_data = max(_parse(d["data"]) for d in divs)
-        for as_of in sorted(datas_corte):
+        # Proventos ordenados uma vez: datas, valores e prefixo.
+        pares = sorted((_parse(d["data"]),
+                        float(d.get("valor_por_cota") or 0.0))
+                       for d in divs)
+        datas_div = [d for d, _ in pares]
+        valores_div = [v for _, v in pares]
+        ultima_data = datas_div[-1]
+        # Primeiro provento de cada ano (feature anos_pagando).
+        anos_inicio: List[date] = []
+        anos_vistos = set()
+        for d in datas_div:
+            if d.year not in anos_vistos:
+                anos_vistos.add(d.year)
+                anos_inicio.append(d)
+
+        def soma(inicio: date, fim: date) -> float:
+            """Soma em (inicio, fim], mesma janela e ordem de
+            _soma_proventos: fatia somada na ordem cronologica,
+            resultado identico bit a bit ao sequencial."""
+            return sum(valores_div[bisect_right(datas_div, inicio):
+                                   bisect_right(datas_div, fim)])
+
+        # Fundamentos ordenados uma vez; mescla campo a campo avanca
+        # com o corte (cortes crescentes), sem futuro.
+        funds = sorted(por_ticker_fund.get(ticker, []),
+                       key=lambda f: _parse(f["data"]))
+        datas_fund = [_parse(f["data"]) for f in funds]
+        precos = sorted(
+            (_parse(f["data"]),
+             float(f.get("preco_ajustado") or f["preco"]))
+            for f in funds if f.get("preco"))
+        datas_preco = [d for d, _ in precos]
+        fund_mesclado: Dict[str, Any] = {}
+        idx_fund = 0
+
+        for as_of in cortes:
             # Janela futura precisa estar coberta pelos registros.
             if as_of + timedelta(days=horizonte_dias) > ultima_data + timedelta(days=31):
                 continue
-            passado = _soma_proventos(divs, as_of - timedelta(days=horizonte_dias), as_of)
+            passado = soma(as_of - timedelta(days=horizonte_dias), as_of)
             if passado <= 0:
                 continue
-            futuro = _soma_proventos(divs, as_of, as_of + timedelta(days=horizonte_dias))
+            futuro = soma(as_of, as_of + timedelta(days=horizonte_dias))
             label = 1 if futuro >= limiar_sustentacao * passado else 0
 
-            fund = _fundamento_em(por_ticker_fund.get(ticker, []), as_of) or {}
+            while idx_fund < len(funds) and datas_fund[idx_fund] <= as_of:
+                for chave, valor in funds[idx_fund].items():
+                    if valor is not None:
+                        fund_mesclado[chave] = valor
+                idx_fund += 1
+            fund = fund_mesclado
             missing: List[str] = []
 
             lucro = fund.get("lucro_por_acao")
@@ -129,28 +177,23 @@ def build_samples(
                 missing.append("roe")
 
             f_perenidade = float(fund.get("perenidade", 0.85))
-            # Margem/volatilidade nao entram aqui: sao derivadas de preco
-            # futuro no fluxo atual e vazariam informacao (auditoria).
-            anos = len({ _parse(d["data"]).year for d in divs if _parse(d["data"]) <= as_of })
+            anos = bisect_right(anos_inicio, as_of)
             f_anos = min(anos / 10.0, 1.0)
 
-            # Tendencia: proventos dos ultimos 12m vs 12m anteriores.
-            anterior = _soma_proventos(
-                divs, as_of - timedelta(days=2 * horizonte_dias),
+            anterior = soma(
+                as_of - timedelta(days=2 * horizonte_dias),
                 as_of - timedelta(days=horizonte_dias))
             if anterior > 0:
                 f_tendencia = min(max(passado / anterior, 0.0), 2.0) / 2.0
             else:
                 f_tendencia = 0.5
-            # Regularidade: fracao dos ultimos 12 meses com provento.
-            meses = {(_parse(d["data"]).year, _parse(d["data"]).month)
-                     for d in divs
-                     if as_of - timedelta(days=horizonte_dias) < _parse(d["data"]) <= as_of}
+            ini_mes = bisect_right(
+                datas_div, as_of - timedelta(days=horizonte_dias))
+            fim_mes = bisect_right(datas_div, as_of)
+            meses = {(d.year, d.month)
+                     for d in datas_div[ini_mes:fim_mes]}
             f_regularidade = min(len(meses) / 12.0, 1.0)
 
-            # Preco: se o snapshot mais recente ate as_of ja traz metricas
-            # diarias point-in-time (COTAHIST), usa diretamente; senao
-            # calcula tendencia 12m e volatilidade dos snapshots mensais.
             if (
                 fund.get("preco_tendencia_diaria") is not None
                 and fund.get("volatilidade_diaria") is not None
@@ -158,17 +201,13 @@ def build_samples(
                 f_preco_tendencia = float(fund["preco_tendencia_diaria"])
                 f_volatilidade = float(fund["volatilidade_diaria"])
             else:
-                precos = sorted(
-                    (_parse(f["data"]),
-                     float(f.get("preco_ajustado") or f["preco"]))
-                    for f in por_ticker_fund.get(ticker, [])
-                    if f.get("preco") and _parse(f["data"]) <= as_of)
-                if len(precos) >= 13:
-                    p_atual = precos[-1][1]
-                    p_12m = precos[-13][1]
+                n_precos = bisect_right(datas_preco, as_of)
+                if n_precos >= 13:
+                    p_atual = precos[n_precos - 1][1]
+                    p_12m = precos[n_precos - 13][1]
                     f_preco_tendencia = min(max(p_atual / p_12m, 0.0), 2.0) / 2.0 if p_12m else 0.5
                     retornos = [precos[i][1] / precos[i - 1][1] - 1.0
-                                for i in range(max(1, len(precos) - 12), len(precos))
+                                for i in range(max(1, n_precos - 12), n_precos)
                                 if precos[i - 1][1] > 0]
                     if retornos:
                         media = sum(retornos) / len(retornos)
@@ -180,15 +219,14 @@ def build_samples(
                     f_preco_tendencia = 0.5
                     f_volatilidade = 0.5
 
-            # Historico de corte: ja cortou >20% alguma vez no passado?
             f_sem_corte = 1.0
             for ano_offset in range(1, 6):
                 fim_janela = as_of - timedelta(days=horizonte_dias * (ano_offset - 1))
-                soma = _soma_proventos(divs, fim_janela - timedelta(days=horizonte_dias), fim_janela)
-                soma_ant = _soma_proventos(
-                    divs, fim_janela - timedelta(days=2 * horizonte_dias),
+                soma_j = soma(fim_janela - timedelta(days=horizonte_dias), fim_janela)
+                soma_ant = soma(
+                    fim_janela - timedelta(days=2 * horizonte_dias),
                     fim_janela - timedelta(days=horizonte_dias))
-                if soma_ant > 0 and soma < 0.8 * soma_ant:
+                if soma_ant > 0 and soma_j < 0.8 * soma_ant:
                     f_sem_corte = 0.0
                     break
 
@@ -203,7 +241,6 @@ def build_samples(
                 missing=missing,
             ))
     return amostras
-
 
 def walk_forward_splits(
     samples: Sequence[Sample], n_janelas: int = 3

@@ -321,16 +321,37 @@ def historico_bruto(
     }
 
 
+_resumo_cache: Dict[str, Any] = {}
+
+
 def resumo(db_path: str) -> Dict[str, Any]:
-    """O que ja foi importado: anos, tickers, linhas e periodo."""
-    conn = sqlite3.connect(db_path)
-    conn.row_factory = sqlite3.Row
-    try:
+    """O que ja foi importado: anos, tickers, linhas e periodo.
+
+    Uma varredura so (totais derivados do por_ticker) e cache
+    invalidado por (inode, mtime, tamanho) do banco: a varredura
+    das 192 mil linhas custava ~680 ms na TV Box e o dado so muda
+    em importacao, que muda o stat.
+    """
+    caminho = os.path.abspath(db_path)
+    def _stat():
+        try:
+            st = os.stat(caminho)
+            base = (st.st_ino, st.st_mtime_ns, st.st_size)
+        except OSError:
+            base = (0, 0, 0)
+        try:
+            wal = os.stat(caminho + "-wal")
+            return base + (wal.st_mtime_ns, wal.st_size)
+        except OSError:
+            return base + (0, 0)
+
+    stat = _stat()
+    guardado = _resumo_cache.get(caminho)
+    if guardado and guardado[0] == stat:
+        return guardado[1]
+    from barsi.adapters.history.conexao import conexao
+    with conexao(caminho) as conn:
         garantir_tabelas(conn)
-        total = conn.execute(
-            "SELECT COUNT(*) AS linhas, COUNT(DISTINCT ticker) AS tickers,"
-            " MIN(data_pregao) AS data_min, MAX(data_pregao) AS data_max"
-            " FROM precos_brutos_b3").fetchone()
         anos = [dict(r) for r in conn.execute(
             "SELECT ano, linhas_lidas, linhas_gravadas, data_min,"
             " data_max, bytes_zip, importado_em"
@@ -339,14 +360,16 @@ def resumo(db_path: str) -> Dict[str, Any]:
             "SELECT ticker, COUNT(*) AS pregoes, MIN(data_pregao) AS de,"
             " MAX(data_pregao) AS ate FROM precos_brutos_b3"
             " GROUP BY ticker ORDER BY ticker")]
-    finally:
-        conn.close()
-    return {
+    resultado = {
         "fonte": "COTAHIST B3 (precos brutos oficiais, nao ajustados)",
-        "linhas": total["linhas"], "tickers": total["tickers"],
-        "data_min": total["data_min"], "data_max": total["data_max"],
+        "linhas": sum(t["pregoes"] for t in por_ticker),
+        "tickers": len(por_ticker),
+        "data_min": min((t["de"] for t in por_ticker), default=None),
+        "data_max": max((t["ate"] for t in por_ticker), default=None),
         "anos": anos, "por_ticker": por_ticker,
     }
+    _resumo_cache[caminho] = (_stat(), resultado)
+    return resultado
 
 
 def _anos_do_texto(texto: str) -> List[int]:
